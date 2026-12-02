@@ -1,0 +1,66 @@
+.class public final synthetic Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;
+.super Ljava/lang/Object;
+.source "D8$$SyntheticClass"
+
+# interfaces
+.implements Ljava/lang/Runnable;
+
+
+# instance fields
+.field public final synthetic f$0:Landroid/app/Dialog;
+
+.field public final synthetic f$1:Lorg/json/JSONArray;
+
+.field public final synthetic f$2:Landroid/widget/TextView;
+
+.field public final synthetic f$3:Landroid/content/Context;
+
+.field public final synthetic f$4:Landroid/widget/LinearLayout;
+
+.field public final synthetic f$5:Landroid/widget/TextView;
+
+
+# direct methods
+.method public synthetic constructor <init>(Landroid/app/Dialog;Lorg/json/JSONArray;Landroid/widget/TextView;Landroid/content/Context;Landroid/widget/LinearLayout;Landroid/widget/TextView;)V
+    .locals 0
+
+    .line 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+    iput-object p1, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$0:Landroid/app/Dialog;
+
+    iput-object p2, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$1:Lorg/json/JSONArray;
+
+    iput-object p3, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$2:Landroid/widget/TextView;
+
+    iput-object p4, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$3:Landroid/content/Context;
+
+    iput-object p5, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$4:Landroid/widget/LinearLayout;
+
+    iput-object p6, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$5:Landroid/widget/TextView;
+
+    return-void
+.end method
+
+
+# virtual methods
+.method public final run()V
+    .locals 6
+
+    .line 0
+    iget-object v0, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$0:Landroid/app/Dialog;
+
+    iget-object v1, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$1:Lorg/json/JSONArray;
+
+    iget-object v2, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$2:Landroid/widget/TextView;
+
+    iget-object v3, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$3:Landroid/content/Context;
+
+    iget-object v4, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$4:Landroid/widget/LinearLayout;
+
+    iget-object v5, p0, Lcom/jmgo/setting/recovery/OutdoorWeather$$ExternalSyntheticLambda4;->f$5:Landroid/widget/TextView;
+
+    invoke-static/range {v0 .. v5}, Lcom/jmgo/setting/recovery/OutdoorWeather;->lambda$showSettings$8(Landroid/app/Dialog;Lorg/json/JSONArray;Landroid/widget/TextView;Landroid/content/Context;Landroid/widget/LinearLayout;Landroid/widget/TextView;)V
+
+    return-void
+.end method

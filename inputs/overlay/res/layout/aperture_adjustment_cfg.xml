@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.jmgo.setting.widget.ConfigLinearLayout android:orientation="vertical" android:id="@id/aperture_adjustment_cfg" style="@style/thirdly_bottom_layout_style"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <RelativeLayout android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:background="@drawable/shape_aperture_bg" android:focusable="false" android:layout_width="@dimen/dp264" android:layout_height="@dimen/dp78" android:layout_marginBottom="@dimen/dp17" android:layout_above="@id/ll_container" android:layout_centerHorizontal="true">
+            <RelativeLayout android:layout_width="@dimen/dp60" android:layout_height="match_parent">
+                <ImageView android:id="@id/iv_aperture" android:layout_width="@dimen/dp44" android:layout_height="@dimen/dp44" android:src="@drawable/ic_aperture_f2" android:layout_centerVertical="true" android:layout_marginStart="@dimen/dp12" />
+                <com.jmgo.setting.widget.SkinLottieAnimationView android:id="@id/lottie_daper" android:layout_width="@dimen/dp44" android:layout_height="@dimen/dp44" android:layout_centerVertical="true" android:layout_marginStart="@dimen/dp12" />
+                <TextView android:textSize="@dimen/sp8" android:textColor="@color/black" android:id="@id/tv_aperture_dual" android:background="@drawable/aperture_adjustment_dual_bg" android:paddingTop="@dimen/dp2" android:paddingBottom="@dimen/dp2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/dp8" android:text="@string/aperture_adjustment_dual" android:paddingStart="@dimen/dp3" android:paddingEnd="@dimen/dp3" android:layout_marginStart="@dimen/dp8" />
+            </RelativeLayout>
+            <LinearLayout android:orientation="vertical" android:id="@id/ll_aperture_info" android:focusable="false" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/dp8">
+                <TextView android:textSize="@dimen/sp14" android:textColor="@color/third_bottom_title_textColor" android:id="@id/tv_aperture" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/aperture_adjustment_value" />
+                <SeekBar android:id="@id/seek_light" android:focusable="false" android:layout_width="@dimen/dp180" android:layout_height="@dimen/dp6" android:layout_marginTop="@dimen/dp6" android:max="100" android:progress="30" android:progressDrawable="@drawable/seekbar_aperture_adjust" android:thumb="@drawable/seekbar_thumb_aperture_adjust" android:splitTrack="false" />
+                <TextView android:textSize="@dimen/sp10" android:textColor="@color/operation_tips_textColor_2" android:id="@id/tv_light" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/dp4" android:text="@string/aperture_adjustment_light" />
+                <SeekBar android:id="@id/seek_contrast" android:focusable="false" android:layout_width="@dimen/dp180" android:layout_height="@dimen/dp6" android:layout_marginTop="@dimen/dp6" android:max="100" android:progress="100" android:progressDrawable="@drawable/seekbar_aperture_adjust" android:thumb="@drawable/seekbar_thumb_aperture_adjust" android:splitTrack="false" />
+                <TextView android:textSize="@dimen/sp10" android:textColor="@color/operation_tips_textColor_2" android:id="@id/tv_contrast" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/dp4" android:text="@string/aperture_adjustment_contrast" />
+            </LinearLayout>
+            <TextView android:textSize="@dimen/sp12" android:textColor="@color/operation_tips_textColor_2" android:id="@id/tv_dynamic_aperture_summary" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/dynamic_aperture_summary" android:layout_marginEnd="@dimen/dp12" />
+        </LinearLayout>
+        <LinearLayout android:id="@id/ll_container" android:layout_height="wrap_content" android:layout_alignParentBottom="true" style="@style/third_content_selection_style">
+            <com.jmgo.setting.widget.ConfigHorizontalScrollView android:scrollbars="none" android:layout_marginBottom="@dimen/dp18" android:paddingStart="@dimen/dp12" android:paddingEnd="@dimen/dp12" app:MAXWidth="@dimen/thirty_bottom_max_width" style="@style/thirdly_bottom_content_style">
+                <com.jmgo.setting.widget.ConfigLinearLayout android:id="@id/item_video_aperture_adjustment_group" app:childAnimation="false" style="@style/thirdly_bottom_layout_style">
+                    <TextView android:text="@string/aperture_adjustment" style="@style/third_bottom_title_style" />
+                    <View android:layout_gravity="center_vertical" android:background="@color/operation_tips_lineColor_2" android:layout_width="@dimen/operation_tips_line_width" android:layout_height="@dimen/dp16" />
+                </com.jmgo.setting.widget.ConfigLinearLayout>
+            </com.jmgo.setting.widget.ConfigHorizontalScrollView>
+            <include layout="@layout/third_content_ok_reset_back_layout" />
+        </LinearLayout>
+    </RelativeLayout>
+</com.jmgo.setting.widget.ConfigLinearLayout>

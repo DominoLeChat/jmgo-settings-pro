@@ -1,0 +1,9 @@
+out/
+keys/
+*.log
+public/out/
+public/keys/
+public/tools/*.jar
+public/tools/dl/
+*.jks
+*.keystore

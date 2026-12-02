@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="bluetooth_names">
+        <item>JmGO_Bluetooth</item>
+        <item>JMGO на улице</item>
+        <item>JMGO в гостиной</item>
+        <item>JMGO в спальне</item>
+        <item>JMGO в кабинете</item>
+        <item>Своё имя</item>
+    </string-array>
+    <string-array name="bluetooth_names_vimgo">
+        <item>Bluetooth</item>
+        <item>Проектор на улице</item>
+        <item>Проектор в гостиной</item>
+        <item>Проектор в спальне</item>
+        <item>Проектор в кабинете</item>
+        <item>Своё имя</item>
+    </string-array>
+    <string-array name="color_mode_descriptions">
+        <item>Насыщенные цвета</item>
+        <item>Естественные цвета, как их видит глаз</item>
+        <item>Цвета, оптимизированные для цифрового контента</item>
+    </string-array>
+    <string-array name="color_mode_names">
+        <item>Яркий (по умолчанию)</item>
+        <item>Естественный</item>
+        <item>Стандартный</item>
+    </string-array>
+    <string-array name="special_locale_names">
+        <item>中文 (简体)</item>
+        <item>中文 (繁體)</item>
+    </string-array>
+    <string-array name="support_language_int_label_name">
+        <item>中文 (简体)</item>
+        <item>中文 (繁體)</item>
+        <item>English</item>
+        <item>Français</item>
+        <item>Deutsch</item>
+        <item>日本語</item>
+        <item>한국어</item>
+        <item>Español</item>
+    </string-array>
+    <string-array name="tts_rate_entries">
+        <item>Очень медленно</item>
+        <item>Медленно</item>
+        <item>Обычно</item>
+        <item>Быстро</item>
+        <item>Ещё быстрее</item>
+        <item>Очень быстро</item>
+        <item>Сверхбыстро</item>
+        <item>Предельно быстро</item>
+        <item>Максимально быстро</item>
+    </string-array>
+    <string-array name="wifi_status">
+        <item></item>
+        <item>Сканирование...</item>
+        <item>Подключение...</item>
+        <item>Проверка...</item>
+        <item>Получение IP...</item>
+        <item>Подключено</item>
+        <item>Пауза</item>
+        <item>Отключение...</item>
+        <item>Отключено</item>
+        <item>Ошибка</item>
+        <item>Отключено</item>
+        <item>Временно отключено</item>
+    </string-array>
+</resources>
