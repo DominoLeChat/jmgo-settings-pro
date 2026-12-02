@@ -4,13 +4,14 @@
 # Checkpoints (hash lists) stop the build at the first deviation: no silent drift.
 set -euo pipefail
 H="$(cd "$(dirname "$0")" && pwd)"
+. "$H/tools_env.sh"; pin_env   # JDK 17 + C.UTF-8 + file.encoding=UTF-8, stops if JDK 17 is absent (JDK 21 breaks checkpoint 1)
 STOCK_SHA256=47ccbf02ca7f748c5b58c4da077cdd98eb33b021eeb21669007102708f8f4cc6   # JmGOSetting_OS8.0.apk 8.1.1158, firmware 1.1.52.6
 STOCK="$H/inputs/stock/JmGOSetting_OS8.0.apk"; OUT="$H/out"; TREE_ONLY=0; REF=""
 while [ $# -gt 0 ]; do case "$1" in --stock) STOCK="$2"; shift 2;; --out) OUT="$2"; shift 2;; --tree-only) TREE_ONLY=1; shift;; --reference) REF="$2"; shift 2;; *) echo "unknown $1" >&2; exit 2;; esac; done
 GOT=$(sha256sum "$STOCK" | cut -d' ' -f1)
 if [ "$GOT" != "$STOCK_SHA256" ]; then echo "STOCK MISMATCH: $GOT (expected $STOCK_SHA256). This pipeline is pinned to stock 8.1.1158 / firmware 1.1.52.6; see PIPELINE_FEASIBILITY.md section C." >&2; exit 1; fi
 T="$H/public/tools"; [ -f "$T/apktool_3.0.3.jar" ] || { echo "run ./setup.sh first" >&2; exit 1; }
-mkdir -p "$OUT/tmp"; AT="java -Djava.io.tmpdir=$OUT/tmp -jar $T/apktool_3.0.3.jar"; L2="$OUT/layer2_tree"; rm -rf "$L2"
+mkdir -p "$OUT/tmp"; AT="java -Dfile.encoding=UTF-8 -Djava.io.tmpdir=$OUT/tmp -jar $T/apktool_3.0.3.jar"; L2="$OUT/layer2_tree"; rm -rf "$L2"
 echo "[L1] decode ORIGINAL stock (layer 1 = vendor code)"; $AT d -f --frame-path "$H/inputs/frameworks" -o "$L2" "$STOCK" >"$OUT/decode.log" 2>&1; rm -rf "$L2/build" "$L2/original"
 echo "[L2] apply community-mod delta: delete $(wc -l < "$H/layer2/delete.txt") files, patch, copy added/binary"
 while read -r f; do [ -n "$f" ] && rm -f "$L2/$f"; done < "$H/layer2/delete.txt"
