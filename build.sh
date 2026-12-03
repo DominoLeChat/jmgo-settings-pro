@@ -27,6 +27,14 @@ echo "[checkpoint 2] final tree must equal L11's source tree"
 [ "$TREE_ONLY" = 1 ] && exit 0
 APK="$(ls "$OUT"/l3/JMGO_SettingsPlus_*.apk)"
 echo "[checkpoint 3] APK entries (signature aside) must equal L11's"
-python3 -I "$H/tools_compare_apk.py" "$APK" <(zcat "$H/checkpoints/L11_apk_entries.sha256.gz") 2>&1 | head -3
-[ -n "$REF" ] && python3 -I "$H/tools_compare_apk.py" "$APK" "$REF"
+# exit status checked explicitly (no pipe): any differing/missing/extra entry fails the build
+if python3 -I "$H/tools_compare_apk.py" "$APK" <(zcat "$H/checkpoints/L11_apk_entries.sha256.gz") >"$OUT/cp3.diff" 2>&1; then
+  echo "  OK: identical ($(head -1 "$OUT/cp3.diff"))"
+else echo "  FAIL: see $OUT/cp3.diff" >&2; head -25 "$OUT/cp3.diff" >&2; exit 1; fi
+if [ -n "$REF" ]; then
+  echo "[checkpoint 3b] APK entries must equal the reference APK $REF"
+  if python3 -I "$H/tools_compare_apk.py" "$APK" "$REF" >"$OUT/cp3ref.diff" 2>&1; then echo "  OK: identical ($(head -1 "$OUT/cp3ref.diff"))"
+  else echo "  FAIL: see $OUT/cp3ref.diff" >&2; head -25 "$OUT/cp3ref.diff" >&2; exit 1; fi
+fi
+# reached only if checkpoints 1, 2 and 3 (and 3b if --reference) all passed
 echo "RESULT: 1:1 reproduction confirmed. APK: $APK"
