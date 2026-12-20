@@ -19,9 +19,11 @@ import android.widget.Toast;
 import android.os.SystemClock;
 import org.json.JSONObject;
 
-/** Passive diagnostic view. No binder, hardware, network, file or timer access. */
+/** Cached monitor view with a separate user-requested service report. */
 public final class Dlp {
     private Dlp() {}
+    private static ControllerReport report, markedReport;
+    private static long nextRead;
     private static volatile Sample latest;
     private static volatile Sample reference;
 
@@ -33,13 +35,15 @@ public final class Dlp {
 
     private static final class Sample {
         final long received = SystemClock.elapsedRealtime();
-        final String summary, details;
+        final String summary, details, identity;
         final boolean usable;
         Sample(JSONObject o) {
             JSONObject t = o.optJSONObject("thermal"), limits = o.optJSONObject("limits");
             Object pref = o.opt("al_enabled");
             String stored = Boolean.TRUE.equals(pref) ? "ON" : Boolean.FALSE.equals(pref) ? "OFF" : "unknown";
             usable = !o.has("error") && o.optLong("ts",0)>0;
+            identity="DLP   "+value(o,"dlp_model")+"   "+value(o,"dlp_version")+
+                "   ·   "+value(o,"chip")+"   ·   FW "+value(o,"firmware_version");
             summary = "AI DBL saved   " + stored
                 + "\nBrightness (menu / estimate)   " + value(o,"brightness_menu") + " / " + value(o,"brightness_actual")
                 + "\nRGB current %   " + value(o,"laser_current_pct") + "    Aperture   F/" + value(o,"aperture");
@@ -47,8 +51,12 @@ public final class Dlp {
                 + "\nDMD source / shutdown °C   " + value(limits,"dmd_source") + " / " + value(limits,"dmd_shutdown")
                 + "\nThermal data fresh   " + value(t,"fresh") + "    Age   " + value(t,"age")
                 + "\nLaser °C   " + value(t,"lasers") + "\nFans RPM   " + value(o,"fan1") + " / " + value(o,"fan2")
-                + "\nDLP   " + value(o,"dlp_model") + "   " + value(o,"dlp_version")
-                + "\nFirmware   " + value(o,"firmware_version");
+                + "\nLaser max / derate / shutdown °C   "+value(t,"laser_max")+" / "+value(limits,"laser_derate")+" / "+value(limits,"laser_shutdown")
+                + "\nFan mode / duty   "+value(t,"fan_mode")+" / "+value(t,"fan_duty")+"   PID targets   "+value(limits,"pid_targets")
+                + "\nOverlap level   "+value(t,"overlap_level")+"   B/W status   "+value(o,"bw_status")
+                + "\nBrightness % / mode   "+value(o,"brightness_pct")+" / "+value(o,"brightness_mode")
+                + "\nInput   "+value(o,"input_rslt")+"   FPS   "+value(o,"input_fps")+"   VRR   "+value(o,"input_vrr")
+                + "\nAndroid display   "+value(o,"output_width")+" × "+value(o,"output_height")+"   "+value(o,"output_hz")+" Hz";
         }
         long age() { return (SystemClock.elapsedRealtime()-received)/1000; }
         String report() {
@@ -106,18 +114,77 @@ public final class Dlp {
             b.setTextColor(focus ? 0xff102034 : Color.WHITE);
             b.setBackgroundColor(focus ? 0xff94ecdf : 0xff34445c);
         }
+        boolean wakePage;
+        volatile boolean closed;
+        String feedback="";
+        Button page,read,restart;
+        void readOnce() {
+            long now=SystemClock.elapsedRealtime();
+            android.os.Handler h=DblWake.reader();
+            if (h==null || now<nextRead) {
+                Toast.makeText(context,h==null?"Worker unavailable or wake pending":
+                    "Read again in "+((nextRead-now+999)/1000)+"s",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            wakePage=false;
+            nextRead=now+60000;
+            long epoch=DblWake.epoch();
+            ControllerReport result=new ControllerReport(now);
+            feedback="Reading JMGO service…";
+            render();
+            android.os.Handler ui=new android.os.Handler(android.os.Looper.getMainLooper());
+            Runnable task=new Runnable() {
+                void done(String message) {
+                    ui.post(() -> {
+                        if (closed) return;
+                        feedback=message;
+                        if (result.complete()) {
+                            report=result;
+                            shown=latest;
+                        }
+                        if (!wakePage) render();
+                    });
+                }
+                public void run() {
+                    if (closed) return;
+                    try {
+                        android.os.PowerManager pm=(android.os.PowerManager)context.getSystemService(Context.POWER_SERVICE);
+                        if (DblWake.reader()!=h || DblWake.epoch()!=epoch || pm==null || !pm.isInteractive()
+                                || SystemClock.elapsedRealtime()-now>15000) {
+                            done("Read interrupted · previous results retained");
+                            return;
+                        }
+                        result.next((method,index) -> Class.forName("com.jmgo.setting.recovery.OemDlpBinderClient")
+                            .getMethod(method,int.class).invoke(null,index));
+                        if (result.complete()) done("");
+                        else if (!h.postDelayed(this,500)) done("Reader stopped");
+                    } catch (Exception | LinkageError e) { done("Read failed · "+e.getClass().getSimpleName()); }
+                }
+            };
+            if (!h.post(task)) { feedback="Reader unavailable"; render(); }
+        }
         void render() {
             Sample ref = reference;
             boolean ok = shown!=null && shown.usable;
             String message = ok ? "Snapshot · "+shown.report()+"\n"+shown.details
                 : "No usable sample. Open the quick panel and wait for readings, then return here.";
             if (ref!=null) message+="\n\nMarked snapshot · "+ref.report()+"\n"+ref.details;
-            if (DblWake.supported()) message="Restart AI DBL on boot / wake · "+
-                (DblWake.enabled(context) ? "ON" : "OFF")+"\n"+DblWake.status(context)+"\n\n"+message;
+            if (page!=null) {
+                restart.setVisibility(wakePage?View.VISIBLE:View.GONE);
+                page.setText(wakePage?"Controller":"Wake log");
+                String wake="Restart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
+                if (wakePage) message=wake+"\n"+DblWake.status(context);
+                else {
+                    String info=report==null?"Select Read DLP for service settings":
+                        report.display(SystemClock.elapsedRealtime(),markedReport);
+                    message=(ok?shown.identity+"\n":"")+(feedback.isEmpty()?"":feedback+"\n")+
+                        info+"\nService values · physical state unverified\n\n"+message;
+                }
+            }
             readings.setText(message);
             if (mark.hasFocus() || clear.hasFocus()) refresh.requestFocus();
-            mark.setVisibility(ok && shown.age()<=30 ? View.VISIBLE : View.GONE);
-            clear.setVisibility(ref!=null ? View.VISIBLE : View.GONE);
+            mark.setVisibility(!wakePage && ok && shown.age()<=30 ? View.VISIBLE : View.GONE);
+            clear.setVisibility(!wakePage && ref!=null ? View.VISIBLE : View.GONE);
             viewport.scrollTo(0,0);
         }
         Panel(View anchor) {
@@ -151,16 +218,21 @@ public final class Dlp {
             actions=new LinearLayout(context);
             root.addView(actions,new LinearLayout.LayoutParams(-1,-2));
             refresh=action("Refresh",v -> { shown=latest; render(); });
-            mark=action("Mark sample",v -> {
+            if (DblWake.supported()) {
+                read=action("Read DLP",v -> readOnce());
+                page=action("Wake log",v -> { wakePage=!wakePage; render(); });
+            }
+            mark=action("Mark",v -> {
                 if (shown!=null && shown.usable && shown.age()<=30) {
                     reference=shown;
+                    markedReport=report!=null && SystemClock.elapsedRealtime()-report.start<=30000?report:null;
                     Toast.makeText(context,"Snapshot marked",Toast.LENGTH_SHORT).show();
                 } else Toast.makeText(context,"Refresh before marking",Toast.LENGTH_SHORT).show();
                 render();
             });
-            clear=action("Clear mark",v -> { reference=null; render(); });
+            clear=action("Clear",v -> { reference=null; markedReport=null; render(); });
             if (DblWake.supported()) {
-                Button restart=action("DBL restart",v -> {
+                restart=action("DBL restart",v -> {
                     boolean enable=!DblWake.enabled(context);
                     DblWake.enable(context,enable);
                     render();
@@ -190,12 +262,13 @@ public final class Dlp {
     public static void show(View anchor) {
         if (anchor.getWindowToken()==null) return;
         try {
-            Dialog dialog=new Panel(anchor).dialog;
+            Panel panel=new Panel(anchor);
+            Dialog dialog=panel.dialog;
             View.OnAttachStateChangeListener callback=new View.OnAttachStateChangeListener() {
                 public void onViewAttachedToWindow(View v) {}
                 public void onViewDetachedFromWindow(View v) { if (dialog.isShowing()) dialog.dismiss(); }
             };
-            dialog.setOnDismissListener(d->anchor.removeOnAttachStateChangeListener(callback));
+            dialog.setOnDismissListener(d->{ panel.closed=true; anchor.removeOnAttachStateChangeListener(callback); });
             dialog.show();
             anchor.addOnAttachStateChangeListener(callback);
         } catch (RuntimeException ignored) {

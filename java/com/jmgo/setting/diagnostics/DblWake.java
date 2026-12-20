@@ -57,7 +57,7 @@ public final class DblWake extends BroadcastReceiver {
             PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
             long now=SystemClock.elapsedRealtime(), up=SystemClock.uptimeMillis(), target=due;
             int boot=bootId(c);
-            return "App 1.0.6 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
+            return "App 1.0.7 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
                 "\nWorker "+(worker!=null && worker.getLooper().getThread().isAlive() ? "OK" : "missing")+
                 " · app init "+(started<0 ? "missing" : (now-started)/1000+"s ago")+
                 " · interactive "+(power==null ? "?" : power.isInteractive())+
@@ -91,6 +91,7 @@ public final class DblWake extends BroadcastReceiver {
     }
     public static void init(Context c,Handler h) {
         if (!supported() || worker!=null) return;
+        app=c.getApplicationContext();
         worker=h;
         started=SystemClock.elapsedRealtime();
         IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);
@@ -109,6 +110,17 @@ public final class DblWake extends BroadcastReceiver {
         }
         if (enabled(c)) note(c,"Process init · elapsed "+started/1000+"s");
     }
+    private static volatile Context app;
+    private static volatile boolean sleeping;
+    static Handler reader() { return sleeping || due!=0 ? null : worker; }
+    static long epoch() { return generation; }
+    public static void monitorSleep(boolean off) {
+        Context c=app;
+        if (c==null || sleeping==off) return;
+        sleeping=off;
+        new Handler(android.os.Looper.getMainLooper()).post(() ->
+            receive(c,off,false,false,off?"Monitor sleep":"Monitor wake"));
+    }
     private static void cancel() {
         generation++;
         if (pending!=null && worker!=null) worker.removeCallbacks(pending);
@@ -124,6 +136,9 @@ public final class DblWake extends BroadcastReceiver {
         boolean androidOn=Intent.ACTION_SCREEN_ON.equals(action);
         if (!off && !boot && !androidOn && !STR_ON.equals(action)) return;
         String reason=boot ? "Boot" : (action.startsWith("com.jmgo.") ? "STR " : "Android ")+(off?"OFF":"ON");
+        receive(c,off,boot,androidOn,reason);
+    }
+    private static void receive(Context c,boolean off,boolean boot,boolean androidOn,String reason) {
         if (off) {
             gate.reset();
             boolean waiting=due!=0;
@@ -182,7 +197,7 @@ public final class DblWake extends BroadcastReceiver {
         }
         public boolean ready() {
             PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
-            return event==generation && enabled(c) && power!=null && power.isInteractive();
+            return !sleeping && event==generation && enabled(c) && power!=null && power.isInteractive();
         }
         public boolean unchanged() { return revision==adjustments.get(); }
         public int saved() {
