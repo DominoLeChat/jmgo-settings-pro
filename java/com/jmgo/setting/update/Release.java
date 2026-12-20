@@ -5,7 +5,7 @@ import java.net.URL;
 import java.util.regex.Pattern;
 
 final class Release {
-    static final String REPO = "DominoLeChat/jmgo-workbench";
+    static final String REPO = "DominoLeChat/jmgo-settings-pro";
     static final long LIMIT = 150L * 1024 * 1024;
     private static final Pattern SEMVER = Pattern.compile("(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}");
     final String version, url, sha;

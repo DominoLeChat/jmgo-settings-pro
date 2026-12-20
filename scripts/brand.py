@@ -7,13 +7,13 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3866').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.0.1'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3867').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.0.2'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
-    if 'name="app_name"' not in s: continue
+    if not any('name="'+k+'"' in s for k in ('app_name','dash_app_name')): continue
     for key in ('app_name','dash_app_name'):
-        s=re.sub(r'(<string name="'+key+r'">)[^<]*(</string>)',r'\1JMGO Setting Pro\2',s)
+        s=re.sub(r'(<string name="'+key+r'">)[^<]*(</string>)',r'\1'+('All Settings' if key=='dash_app_name' else 'JMGO Setting Pro')+r'\2',s)
     f.write_text(s)
     names+=1
 if not names: sys.exit('No application labels found')
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.0.1,',names,'resource sets')
+print('JMGO Setting Pro 1.0.2,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -52,3 +52,33 @@ once(src/'AndroidManifest.xml','    <application ','''    <uses-permission andro
     <application ''')
 once(src/'AndroidManifest.xml','    </application>','''        <provider android:name="com.jmgo.setting.update.ApkProvider" android:authorities="com.jmgo.setting.clone.updates" android:exported="false" android:grantUriPermissions="true"/>
     </application>''')
+
+# Center the existing focusable column within the measured space. Its parent
+# already has CENTER gravity. Keep the original fallback without a button.
+telemetry=src/'smali_classes3/com/jmgo/setting/recovery/DashboardTelemetry.smali'
+def scoped(path,method,before,after):
+    body=path.read_text().split(method,1)[1].split('.end method',1)[0]
+    assert body.count(before)==1
+    once(path,method+body,method+body.replace(before,after))
+scoped(telemetry,'.method private compactHeaderContent()V',
+       'const/high16 v1, 0x41700000    # 15.0f','const/high16 v1, 0x41200000    # 10.0f')
+scoped(telemetry,'.method private setupIndicators()V',
+       'iput v6, v4, Landroid/widget/RelativeLayout$LayoutParams;->rightMargin:I',
+       '''const/4 v6, 0x0
+    iput v6, v4, Landroid/widget/RelativeLayout$LayoutParams;->rightMargin:I
+    iget-object v6, p0, Lcom/jmgo/setting/recovery/DashboardTelemetry;->outsideTemp:Landroid/widget/TextView;
+    invoke-virtual {v6}, Landroid/widget/TextView;->getId()I
+    move-result v6
+    const/4 v7, 0x1
+    invoke-virtual {v4, v7, v6}, Landroid/widget/RelativeLayout$LayoutParams;->addRule(II)V''')
+
+# Observe completed samples only. Never acquire Monitor or start another reader.
+monitor=src/'smali_classes3/io/github/jmgotemp/Monitor.smali'
+publish='    iput-object v0, p0, Lio/github/jmgotemp/Monitor;->latest:Lorg/json/JSONObject;\n\n    .line 171\n    monitor-enter p0'
+once(monitor,publish,publish.replace('    monitor-enter p0',
+    '    invoke-static {v0}, Lcom/jmgo/setting/diagnostics/Dlp;->observe(Lorg/json/JSONObject;)V\n\n    monitor-enter p0'))
+diag=row.replace('$UpdateOpen','$DlpOpen').replace('Check for app updates','DLP diagnostics').replace(
+    'Lcom/jmgo/setting/update/Updates;->manual','Lcom/jmgo/setting/diagnostics/Dlp;->show')
+(system/'SystemPage$DlpOpen.smali').write_text(diag)
+entry=hook.replace('$MqttOpen','$UpdateOpen')
+once(system/'SystemPage.smali',entry,entry+'\n\n'+entry.replace('$UpdateOpen','$DlpOpen'))

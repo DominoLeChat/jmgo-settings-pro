@@ -3,7 +3,7 @@
 import argparse, base64, getpass, hashlib, os, re, subprocess, sys
 from pathlib import Path
 
-REPO = "DominoLeChat/jmgo-workbench"
+REPO = "DominoLeChat/jmgo-settings-pro"
 OLD = Path.home() / "projector-apk/workspace/keys/test.jks"
 NEW = Path.home() / "jmgo-private/setting-pro.p12"
 L13 = "b05da421ac41ef786545c18fc7bacf2337115906a72cd42ad82122a8f96f543e"

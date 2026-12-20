@@ -2,18 +2,18 @@
   <img src="docs/setting-pro.svg" width="900" alt="JMGO Setting Pro for the N5S Ultra Max">
 </p>
 <p align="center">
-  <a href="https://github.com/DominoLeChat/jmgo-workbench/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DominoLeChat/jmgo-workbench?color=16867e"></a>
-  <a href="https://github.com/DominoLeChat/jmgo-workbench/actions/workflows/release.yml"><img alt="Android build" src="https://github.com/DominoLeChat/jmgo-workbench/actions/workflows/release.yml/badge.svg"></a>
+  <a href="https://github.com/DominoLeChat/jmgo-settings-pro/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DominoLeChat/jmgo-settings-pro?color=16867e"></a>
+  <a href="https://github.com/DominoLeChat/jmgo-settings-pro/actions/workflows/release.yml"><img alt="Android build" src="https://github.com/DominoLeChat/jmgo-settings-pro/actions/workflows/release.yml/badge.svg"></a>
 </p>
 <p align="center">
-  <strong><a href="https://github.com/DominoLeChat/jmgo-workbench/releases/latest">Download the latest APK</a></strong> ·
+  <strong><a href="https://github.com/DominoLeChat/jmgo-settings-pro/releases/latest">Download the latest APK</a></strong> ·
   <a href="#installation">Installation</a> · <a href="#updates">Updates</a> ·
   <a href="#home-assistant">Home Assistant</a> · <a href="#building">Build from source</a>
 </p>
 
 **JMGO Setting Pro** brings English settings to the Chinese **JMGO N5S Ultra Max**. Adjust the dynamic iris while watching a film, switch to low latency for a game or see the projector’s temperature in Home Assistant. The app runs alongside JMGO’s original Settings app.
 
-Built for **KD11CN running firmware 1.1.52.6**. Version 1.0.0 was tested on this combination. The new updater in 1.0.1 still needs an on-device test. Other models, international editions and firmware versions are unverified.
+Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. The new layout and diagnostics in 1.0.2 still need on-device testing. Other models, international editions and firmware versions are unverified.
 
 ## ✨ Features
 
@@ -31,25 +31,25 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 ## ⬇️ Installation
 
 1. Check the model and firmware in the projector’s system information. Take a photo of your current picture settings and keep a copy of your MQTT configuration.
-2. Open [Releases](https://github.com/DominoLeChat/jmgo-workbench/releases/latest) and download the **JMGO-Setting-Pro-…apk** asset. Skip the source archives and any file labelled **unsigned**.
+2. Open [Releases](https://github.com/DominoLeChat/jmgo-settings-pro/releases/latest) and download the **JMGO-Setting-Pro-…apk** asset. Skip the source archives and any file labelled **unsigned**.
 3. Copy the APK to a USB drive, open it in the projector’s file manager and confirm installation. If prompted, allow that file manager to install apps.
 4. Open **JMGO Setting Pro** from the launcher. Keep the original JMGO Settings app installed.
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 | Install 1.0.1 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 or 1.0.1 | Install 1.0.2 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.1.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.2.
 
 ```bash
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.1.apk
-adb install -r JMGO-Setting-Pro-1.0.1.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.2.apk
+adb install -r JMGO-Setting-Pro-1.0.2.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,11 +65,17 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**Install 1.0.1 manually once.** Starting with this version, opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**Install 1.0.2 manually once.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, just below **MQTT**. Choose **Download** or **Later**. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
+
+## 🔍 DLP diagnostics
+
+Open the quick panel and wait for readings. Choose **All Settings → System → DLP diagnostics**. Use **Mark sample** to keep one recent snapshot in memory, then reopen the panel to compare readings. **Clear mark** removes the reference. Closing the app process also clears it.
+
+The panel reuses existing telemetry without sending additional commands to the controller. **AI DBL saved** shows the stored preference. **AI DBL on chip** remains **UNKNOWN** because a reliable hardware readback is unavailable. Neither a brightness estimate nor laser current proves activation. This version does not force AI DBL on at startup.
 
 <a id="home-assistant"></a>
 ## 🏠 Home Assistant
@@ -98,7 +104,7 @@ See the [entity definitions](java/com/jmgo/setting/mqtt/Ent.java) and [MQTT impl
 - **A VPN prompt appears.** Region Guard is an optional local network filter. Leave it disabled if you do not need it. App updates do not require it.
 - **An update fails.** Check connectivity and free space, then try the manual check. If the signature differs, verify the release before changing the installed app.
 
-[Report an issue](https://github.com/DominoLeChat/jmgo-workbench/issues) with your exact model, firmware, app version, input format and steps to reproduce it. Remove credentials, device IDs and network details from logs.
+[Report an issue](https://github.com/DominoLeChat/jmgo-settings-pro/issues) with your exact model, firmware, app version, input format and steps to reproduce it. Remove credentials, device IDs and network details from logs.
 
 <a id="building"></a>
 ## 🛠️ Building
@@ -106,8 +112,8 @@ See the [entity definitions](java/com/jmgo/setting/mqtt/Ent.java) and [MQTT impl
 Use Linux x86-64, a full JDK 17, Python 3.9+, Bash, GNU coreutils, tar, xz, zip and Android build tools with `aapt2`, `zipalign` and `apksigner` on your PATH.
 
 ```bash
-git clone https://github.com/DominoLeChat/jmgo-workbench.git
-cd jmgo-workbench
+git clone https://github.com/DominoLeChat/jmgo-settings-pro.git
+cd jmgo-settings-pro
 bash scripts/prepare.sh
 bash scripts/build.sh
 bash scripts/compare.sh
@@ -121,7 +127,7 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
-- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.1. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
+- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.2. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
 - The signed workflow runs on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 

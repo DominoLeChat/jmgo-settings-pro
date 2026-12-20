@@ -14,7 +14,7 @@ public class ReleaseTest {
             try { Release.newer(invalid,"1.0.1"); throw new AssertionError(); }
             catch (IOException expected) {}
         }
-        String url="https://github.com/DominoLeChat/jmgo-workbench/releases/download/v1.0.0/JMGO-Setting-Pro-1.0.0.apk";
+        String url="https://github.com/DominoLeChat/jmgo-settings-pro/releases/download/v1.0.0/JMGO-Setting-Pro-1.0.0.apk";
         String digest="sha256:83edf2c993e8dbd8e053092eb1b68afe2c92ff16a83738f26d2826d43c398c50";
         require(new Release("1.0.0",url,digest,53279709).sha.equals(digest.substring(7)));
         require(Release.allowed(new URL("https://release-assets.githubusercontent.com/a")));
