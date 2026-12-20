@@ -93,6 +93,7 @@ public final class DblWake extends BroadcastReceiver {
         if (!supported() || worker!=null) return;
         app=c.getApplicationContext();
         worker=h;
+        com.jmgo.setting.mqtt.WhiteBalance.start(app);
         started=SystemClock.elapsedRealtime();
         IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
