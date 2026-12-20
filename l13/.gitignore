@@ -1,0 +1,14 @@
+/work/
+/keys/
+/src/
+/out/
+/reference/
+/tools/*.jar
+*.jks
+*.keystore
+*.p12
+*.pem
+*.idsig
+.env*
+__pycache__/
+/dist/

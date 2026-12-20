@@ -1,0 +1,4 @@
+url: https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar
+version: 3.0.3
+sha256 matches GitHub release digest (same origin; not independent authenticity proof)
+r8-8.0.40.jar: Google Maven, sha1 verified; android-34.jar: platform-34-ext7_r03.zip from dl.google.com, sha1 1f2e9478... verified

@@ -1,0 +1,56 @@
+name: JMGO Settings+ L13
+on:
+  push:
+    branches: [settingsplus-l13, main, "l13/**"]
+    paths: ["l13/**", ".github/workflows/jmgo-l13.yml"]
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Allow a modified APK after static checks (default requires exact L13)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: l13
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Locate Android build tools
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -type f -name zipalign | sort -V | tail -1)
+          test -x "$tools"
+          dirname "$tools" >> "$GITHUB_PATH"
+      - name: Restore and build
+        run: |
+          bash scripts/prepare.sh
+          bash scripts/build.sh
+      - name: Compare all entries to the L13 reference
+        if: inputs.candidate != true
+        run: bash scripts/compare.sh
+      - name: Verify static baseline
+        run: bash scripts/ci-check.sh
+      - name: Prepare unsigned output
+        run: |
+          mkdir -p dist
+          cp work/L13_aligned.apk "dist/SettingsPlus-${GITHUB_SHA:0:12}-unsigned.apk"
+          cd dist
+          sha256sum *.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SettingsPlus-unsigned-${{ github.run_id }}
+          path: l13/dist/
+          if-no-files-found: error
+          retention-days: 14
