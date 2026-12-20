@@ -108,7 +108,7 @@ jobs:
                 if (!actual.equals(args[1])) throw new SecurityException("Signer mismatch");
               }
             }
-            JAVA
+          JAVA
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
             if [[ "$pin" != "$original" ]]; then echo "REINSTALL=yes" >> "$GITHUB_ENV"; fi
