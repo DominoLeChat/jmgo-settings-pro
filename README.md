@@ -13,7 +13,7 @@
 
 **JMGO Setting Pro** brings English settings to the Chinese **JMGO N5S Ultra Max**. Adjust the dynamic iris while watching a film, switch to low latency for a game or see the projector’s temperature in Home Assistant. The app runs alongside JMGO’s original Settings app.
 
-Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.8 driver trace and LSR readings still need on-device testing. Other models, international editions and firmware versions are unverified.
+Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.9 LSR checks and optional trial still need on-device testing. Other models, international editions and firmware versions are unverified.
 
 ## ✨ Features
 
@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.0.7 | Install 1.0.8 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.0.8 | Install 1.0.9 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.8.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.9.
 
 ```bash
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.8.apk
-adb install -r JMGO-Setting-Pro-1.0.8.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.9.apk
+adb install -r JMGO-Setting-Pro-1.0.9.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,7 +65,7 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.0.8 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.0.9 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, just below **MQTT**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
@@ -89,6 +89,14 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 | 0x202, 0x207 | Experimental LSR enable and wheel speed, raw values only |
 
 The two LSR identifiers come from JMGO's bundled JmGOOSConfig. An unsupported getter can return zero. Neither the speed unit nor the meaning of zero is established on KD11CN. There is no wheel control. **Driver nodes** lists names visible in the driver's sysfs directory without opening unknown files.
+
+### Laser speckle reduction
+
+Select **LSR** on KD11CN firmware 1.1.52.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
+
+Only two confirmed OFF values offer **Test ON · 10s**. This optional experiment is untested on hardware. **STOP** or **Back** requests early restoration to OFF. Software cannot guarantee a hardware stop. Keep the panel open until the result appears. After interruption reopen LSR to verify the flags. See [trial limitations and recovery](docs/LSR.md). There is no speed control.
+
+### RGB history
 
 **RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred.
 
@@ -164,7 +172,7 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
-- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.8. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
+- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.9. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
 - The signed workflow runs on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 

@@ -57,7 +57,7 @@ public final class DblWake extends BroadcastReceiver {
             PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
             long now=SystemClock.elapsedRealtime(), up=SystemClock.uptimeMillis(), target=due;
             int boot=bootId(c);
-            return "App 1.0.8 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
+            return "App 1.0.9 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
                 "\nWorker "+(worker!=null && worker.getLooper().getThread().isAlive() ? "OK" : "missing")+
                 " · app init "+(started<0 ? "missing" : (now-started)/1000+"s ago")+
                 " · interactive "+(power==null ? "?" : power.isInteractive())+
@@ -141,6 +141,7 @@ public final class DblWake extends BroadcastReceiver {
     }
     private static void receive(Context c,boolean off,boolean boot,boolean androidOn,String reason) {
         if (off) {
+            LsrPanel.sleep();
             gate.reset();
             boolean waiting=due!=0;
             cancel();

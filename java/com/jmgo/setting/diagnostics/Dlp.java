@@ -167,7 +167,7 @@ public final class Dlp {
                     if (closed) return;
                     try {
                         android.os.PowerManager pm=(android.os.PowerManager)context.getSystemService(Context.POWER_SERVICE);
-                        if (DblWake.reader()!=h || DblWake.epoch()!=epoch || pm==null || !pm.isInteractive()
+                        if (LsrPanel.busy() || DblWake.reader()!=h || DblWake.epoch()!=epoch || pm==null || !pm.isInteractive()
                                 || SystemClock.elapsedRealtime()-now>15000) {
                             done("Read interrupted · previous results retained");
                             return;
@@ -240,6 +240,7 @@ public final class Dlp {
             refresh=action("Refresh",v -> { shown=latest; render(); });
             if (DblWake.supported()) {
                 read=action("Read DLP",v -> readOnce());
+                action("LSR",v -> LsrPanel.open(anchor));
                 history=action("RGB trace",v -> { tracePage=!tracePage; wakePage=false; render(); });
                 page=action("Wake log",v -> { wakePage=!wakePage; tracePage=false; render(); });
             }
@@ -289,7 +290,7 @@ public final class Dlp {
                 public void onViewAttachedToWindow(View v) {}
                 public void onViewDetachedFromWindow(View v) { if (dialog.isShowing()) dialog.dismiss(); }
             };
-            dialog.setOnDismissListener(d->{ panel.closed=true; anchor.removeOnAttachStateChangeListener(callback); });
+            dialog.setOnDismissListener(d->{ panel.closed=true; LsrPanel.sleep(); anchor.removeOnAttachStateChangeListener(callback); });
             dialog.show();
             anchor.addOnAttachStateChangeListener(callback);
         } catch (RuntimeException ignored) {
