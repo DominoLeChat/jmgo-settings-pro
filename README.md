@@ -13,7 +13,7 @@
 
 **JMGO Setting Pro** brings English settings to the Chinese **JMGO N5S Ultra Max**. Adjust the dynamic iris while watching a film, switch to low latency for a game or see the projector’s temperature in Home Assistant. The app runs alongside JMGO’s original Settings app.
 
-Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. The new layout and diagnostics in 1.0.2 still need on-device testing. Other models, international editions and firmware versions are unverified.
+Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The new scrollable panel in 1.0.3 still needs on-device testing. Other models, international editions and firmware versions are unverified.
 
 ## ✨ Features
 
@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 or 1.0.1 | Install 1.0.2 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.0.2 | Install 1.0.3 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.2.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.3.
 
 ```bash
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.2.apk
-adb install -r JMGO-Setting-Pro-1.0.2.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.3.apk
+adb install -r JMGO-Setting-Pro-1.0.3.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,7 +65,7 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**Install 1.0.2 manually once.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.0.3 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, just below **MQTT**. Choose **Download** or **Later**. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
@@ -73,7 +73,7 @@ The check contacts GitHub without a GitHub account or token. It only updates thi
 
 ## 🔍 DLP diagnostics
 
-Open the quick panel and wait for readings. Choose **All Settings → System → DLP diagnostics**. Use **Mark sample** to keep one recent snapshot in memory, then reopen the panel to compare readings. **Clear mark** removes the reference. Closing the app process also clears it.
+Open the quick panel and wait for readings. Choose **All Settings → System → DLP diagnostics**. Use **Up / Down** to scroll, **Left / Right** to select an action and **OK** to confirm. **Refresh** displays the latest cached sample without requesting a new reading. **Mark sample** keeps a snapshot up to 30 seconds old in memory. Refresh or reopen the panel to compare readings. **Back** closes the panel. **Clear mark** removes the reference. Closing the app process also clears it.
 
 The panel reuses existing telemetry without sending additional commands to the controller. **AI DBL saved** shows the stored preference. **AI DBL on chip** remains **UNKNOWN** because a reliable hardware readback is unavailable. Neither a brightness estimate nor laser current proves activation. This version does not force AI DBL on at startup.
 
@@ -127,7 +127,7 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
-- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.2. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
+- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.3. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
 - The signed workflow runs on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 
