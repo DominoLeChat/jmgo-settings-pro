@@ -1,0 +1,78 @@
+--- a/smali_classes3/com/jmgo/setting/recovery/GamingMode.smali
++++ b/smali_classes3/com/jmgo/setting/recovery/GamingMode.smali
+@@ -545,6 +545,8 @@
+ .method static doOn(Landroid/content/Context;)V
+     .locals 8
+ 
++    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingDbl;->begin(Landroid/content/Context;)V
++
+     const/4 v4, 0x1
+ 
+     invoke-static {p0}, Lcom/jmgo/setting/recovery/GamingMode;->rdVrr(Landroid/content/Context;)I
+@@ -668,7 +670,7 @@
+     invoke-static {v5, v6}, Lcom/jmgo/setting/recovery/GamingMode;->pause(J)V
+ 
+     :cond_hfr_ok
+-    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingContrast;->on(Landroid/content/Context;)V
++    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingDbl;->on(Landroid/content/Context;)V
+ 
+     return-void
+ .end method
+@@ -677,7 +679,7 @@
+ .method static doOff(Landroid/content/Context;)V
+     .locals 8
+ 
+-    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingContrast;->off(Landroid/content/Context;)V
++    invoke-static {}, Lcom/jmgo/setting/mqtt/GamingDbl;->stop()V
+ 
+     const/4 v4, 0x1
+ 
+@@ -788,6 +790,8 @@
+     goto :goto_retry
+ 
+     :cond_done
++    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingDbl;->restore(Landroid/content/Context;)V
++
+     return-void
+ .end method
+ 
+--- a/smali/com/jmgo/setting/module/video/VideoPage.smali
++++ b/smali/com/jmgo/setting/module/video/VideoPage.smali
+@@ -2517,10 +2517,6 @@
+ 
+     if-eqz v0, :cond_3
+ 
+-    if-eqz v1, :cond_3
+-
+-    if-eqz v4, :cond_3
+-
+     const/4 v0, 0x1
+ 
+     goto :goto_3
+--- a/apktool.yml
++++ b/apktool.yml
+@@ -7,8 +7,8 @@
+   minSdkVersion: 21
+   targetSdkVersion: 28
+ versionInfo:
+-  versionCode: 3863
+-  versionName: JMGO Settings+ L12
++  versionCode: 3864
++  versionName: JMGO Settings+ L13
+ resourcesInfo:
+   packageId: 127
+ doNotCompress:
+--- a/java/Cmds.java
++++ b/java/Cmds.java
+@@ -63,10 +63,8 @@
+                 return "ok";
+             }
+             case "ai_dbl": {
+-                // same greying rules as the Video page: blocked while VRR / high refresh rate / office overlap
++                // L13: VRR / high refresh rate no longer block AI DBL (no such check in the firmware code); office overlap still blocks
+                 if (on) {
+-                    if (Rf.i(Rf.call(Rf.single(TV, c), "getVrrMode"), 0) == 1) return "blocked: VRR is on";
+-                    if (Rf.i(Rf.call(Rf.single(PIC, c), "getAutoHighRefreshRate"), 0) == 1) return "blocked: high refresh rate is on";
+                     Object pm = Rf.call(Rf.single(PIC, c), "getPictureMode");
+                     if (pm != null && ((Enum<?>) pm).name().equals("OFFICEOVERLAP")) return "blocked: office overlap picture mode";
+                 }

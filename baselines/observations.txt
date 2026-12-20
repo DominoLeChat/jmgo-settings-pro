@@ -1,0 +1,8 @@
+classes: 13523 | distinct errors: 121 | of which NOT in baseline: n/a
+classes: 13523 | observe sites checked: 265 | casts followed: 11545 | type errors: 160
+new link errors vs L4 baseline: 8
+new type errors vs L4 baseline: 0
+components: 36 | classes missing: []
+switch audit skipped (set SWITCH_REF=<decoded L2 tree>)
+resource-id constants checked: 4999 | unknown ids: 2
+asset-like names referenced: 34 | missing: 2

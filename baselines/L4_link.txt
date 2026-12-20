@@ -1,0 +1,114 @@
+classes: 13455 | distinct errors: 113 | of which NOT in baseline: n/a
+MISSING_METHOD           Lcom/jmgo/setting/module/system/TimeCfg;->a(Lcom/jmgo/setting/module/system/TimeCfg;Lcom/jmgo/setting/module/s <- m; 
+MISSING_METHOD           Lcom/jmgo/setting/module/system/LanguageCfg;->a(Lcom/jmgo/setting/module/system/LanguageCfg;Lcom/jmgo/setting/ <- c; 
+MISSING_METHOD           Lkotlin/time/Duration$Companion;->getZERO-UwyO8pc()D <- DelayKt; (+1)
+MISSING_METHOD           Lkotlin/time/Duration;->compareTo-LRDsOJo(DD)I <- DelayKt; 
+MISSING_METHOD           Lkotlin/time/Duration;->toLongMilliseconds-impl(D)J <- DelayKt; (+1)
+MISSING_METHOD           Lkotlin/time/Duration;->unbox-impl()D <- FlowKt__DelayKt$debounce$3; 
+MISSING_METHOD           Lkotlin/time/Duration$Companion;->getINFINITE-UwyO8pc()D <- SharingStartedKt; 
+MISSING_CLASS            Lorg/bouncycastle/jsse/provider/BouncyCastleJsseProvider; <- BouncyCastlePlatform; 
+MISSING_CLASS            Lorg/bouncycastle/jsse/BCSSLSocket; <- BouncyCastlePlatform; (+2)
+MISSING_CLASS            Lorg/bouncycastle/jsse/BCSSLParameters; <- BouncyCastlePlatform; (+1)
+MISSING_CLASS            Lorg/openjsse/net/ssl/OpenJSSE; <- OpenJSSEPlatform; 
+MISSING_CLASS            Lorg/openjsse/javax/net/ssl/SSLSocket; <- OpenJSSEPlatform; 
+MISSING_CLASS            Lorg/openjsse/javax/net/ssl/SSLParameters; <- OpenJSSEPlatform; 
+MISSING_CLASS            Lorg/conscrypt/ConscryptHostnameVerifier; <- ConscryptPlatform; 
+MISSING_CLASS            Lorg/conscrypt/Conscrypt; <- ConscryptPlatform$Companion; (+3)
+MISSING_CLASS            Lorg/conscrypt/Conscrypt$Version; <- ConscryptPlatform$Companion; 
+MISSING_CLASS            Lcom/system/middleware/net/SysEthernetManager; <- SysEthernetManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/net/CostarLinkProperties; <- CostarEthernetManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/net/CostarLinkAddress; <- CostarEthernetManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/net/CostarEthernetManager; <- CostarEthernetManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/net/wifi/CostarWifiConfiguration; <- CostarWifiManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/net/wifi/CostarScanResult; <- CostarScanResultImpl; (+1)
+MISSING_CLASS            Lcom/costar/middleware/net/wifi/CostarWifiManager; <- ApiWifiManager; (+1)
+MISSING_CLASS            Lcom/system/middleware/net/wifi/SysScanResult; <- SysScanResultImpl; (+1)
+MISSING_CLASS            Lcom/system/middleware/net/wifi/SysWifiManager; <- ApiWifiManager; (+1)
+MISSING_CLASS            Lcom/costar/middleware/net/wifi/CostarWifiInfo; <- CostarWifiInfoImpl; 
+MISSING_CLASS            Lcom/system/middleware/net/wifi/SysWifiInfo; <- SysWifiInfoImpl; 
+MISSING_CLASS            Lcom/system/middleware/net/wifi/SysWifiConfiguration; <- SysWifiManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/net/wifi/SysWifiManager$ActionListener; <- SysWifiManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/tv/SysDataStorage; <- SysDataStorageImpl; 
+MISSING_CLASS            Lcom/system/middleware/storage/SysStorageVolume; <- SysStorageVolumeImpl; 
+MISSING_CLASS            Lcom/system/middleware/storage/SysStorageManager; <- ApiStorageManager; (+1)
+MISSING_CLASS            Lcom/costar/middleware/storage/CostarStorageManager; <- ApiStorageManager; (+1)
+MISSING_CLASS            Lcom/costar/middleware/storage/CostarStorageVolume; <- CostarStorageVolumeImpl; 
+MISSING_CLASS            Lcom/system/middleware/tv/SysPictureManager$EN_PICTURE_MODE; <- SysPictureManagerImpl$WhenMappings; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarSoundManager; <- CostarSoundManagerImpl; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarSoundManager$EN_COSTAR_SOUND_MODE; <- CostarSoundManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarSoundManager$EN_COSTAR_SPDIF_MODE; <- CostarSoundManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarSoundManager$EN_COSTAR_EQ_BAND; <- CostarSoundManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/tv/SysSoundManager; <- SysSoundManagerImpl; (+1)
+MISSING_CLASS            Lcom/system/middleware/tv/SysPictureManager; <- SysDlpManagerImpl; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarCommonManager$EN_COSTAR_HDMI_EDID_VERSION; <- CostarTVManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_3D_LR_EYE_MODE; <- CostarTVManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_3D_MODE; <- CostarTVManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarCommonManager$EN_COSTAR_INPUT_SOURCE; <- CostarTVManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager; <- CostarPictureManagerImpl; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_COLOR_TEMPERATURE_MODE; <- CostarPictureManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_HDR_MODE; <- CostarPictureManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_MPEG_DNR_MODE; <- CostarPictureManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_DNR_MODE; <- CostarPictureManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$EN_COSTAR_PICTURE_MODE; <- CostarPictureManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarPictureManager$COSTAR_ColorTemperatureExData; <- CostarPictureManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/tv/SysCommonManager; <- SysDlpManagerImpl; (+1)
+MISSING_CLASS            Lcom/system/middleware/tv/SysCommonManager$TV_SOURCE; <- SysTVManagerImpl$WhenMappings; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarCommonManager; <- CostarDlpManagerImpl; (+1)
+MISSING_CLASS            Lcom/system/middleware/tv/SysNodesUtils; <- ApiNodeUtils$Holder; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_COSTAR_BRIGHTNESS_MODE; <- CostarDlpManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_COSTAR_BATTERY_STATUS; <- CostarDlpManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_COSTAR_PROJECTOR_MOUNT_MODE; <- CostarDlpManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$OPTICAL_DISPLAY_SCALE; <- CostarDlpManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_COSTAR_POWERSAVING_MODE; <- CostarDlpManagerImpl$1; (+1)
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager; <- CostarDlpManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarFactoryManager; <- CostarDlpManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_AUTO_CALIBRATION_CMD; <- CostarDlpManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_COSTAR_CORRECT_POINT; <- CostarDlpManagerImpl; 
+MISSING_CLASS            Lcom/costar/middleware/tv/CostarProjectorManager$EN_COSTAR_USED_TIME_TYPE; <- CostarDlpManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/tv/SysPictureManager$EN_DISPLAY_MODE; <- SysDlpManagerImpl$WhenMappings; (+1)
+MISSING_CLASS            Lcom/system/middleware/tv/SysProjectorManager; <- SysDlpManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/tv/SysFactoryManager; <- SysDlpManagerImpl; 
+MISSING_CLASS            Lcom/system/middleware/telephony/SysTelePhonyManager; <- ApiTelephonyManager; (+1)
+MISSING_CLASS            Lcom/costar/middleware/bluetooth/CostarBluetoothAdapter; <- ApiBluetoothAdapter; (+1)
+MISSING_CLASS            Lcom/system/middleware/bluetooth/SysBluetoothAdapter; <- ApiBluetoothAdapter; (+1)
+MISSING_CLASS            Lcom/system/middleware/util/SysUtils; <- SysSystemPropImpl; 
+MISSING_CLASS            Lcom/costar/middleware/util/CostarUtils; <- CostarSystemPropImpl; 
+MISSING_METHOD           Lcom/jmgo/vendor/middleware/hide/LinkPropertiesWrapper;->getAllAddresses(Landroid/net/LinkProperties;)Ljava/ut <- JmGOLinkProperties; 
+MISSING_METHOD           Lcom/jmgo/vendor/middleware/hide/LinkPropertiesWrapper;->hasIPv4Address(Landroid/net/LinkProperties;)Z <- JmGOLinkProperties; 
+MISSING_METHOD           Lcom/jmgo/vendor/middleware/hide/LinkPropertiesWrapper;->hasGlobalIPv6Address(Landroid/net/LinkProperties;)Z <- JmGOLinkProperties; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/bumptech/glide/signature/EmptySignature; equals(Ljava/lang/Object;)Z (from Lcom/bumptech/glide/load/Key;) <- EmptySignature; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/bumptech/glide/signature/EmptySignature; hashCode()I (from Lcom/bumptech/glide/load/Key;) <- EmptySignature; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/bumptech/glide/load/engine/prefill/BitmapPreFillRunner$UniqueKey; equals(Ljava/lang/Object;)Z (from Lcom/ <- BitmapPreFillRunner$UniqueKey; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/bumptech/glide/load/engine/prefill/BitmapPreFillRunner$UniqueKey; hashCode()I (from Lcom/bumptech/glide/l <- BitmapPreFillRunner$UniqueKey; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/bumptech/glide/load/resource/UnitTransformation; equals(Ljava/lang/Object;)Z (from Lcom/bumptech/glide/lo <- UnitTransformation; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/bumptech/glide/load/resource/UnitTransformation; hashCode()I (from Lcom/bumptech/glide/load/Key;) <- UnitTransformation; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/google/android/material/badge/BadgeDrawable; getState()[I (from Lcom/google/android/material/internal/Tex <- BadgeDrawable; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/google/android/material/chip/ChipDrawable; getState()[I (from Lcom/google/android/material/internal/TextD <- ChipDrawable; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/google/android/material/internal/NavigationMenuItemView; setEnabled(Z)V (from Landroidx/appcompat/view/me <- NavigationMenuItemView; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/google/android/material/tooltip/TooltipDrawable; getState()[I (from Lcom/google/android/material/internal <- TooltipDrawable; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/constraintlayout/motion/widget/MotionLayout; getNestedScrollAxes()I (from Landroidx/core/view/Nested <- MotionLayout; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/constraintlayout/motion/widget/MotionLayout; onNestedPreScroll(Landroid/view/View;II[I)V (from Landr <- MotionLayout; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/constraintlayout/motion/widget/MotionLayout; onNestedScroll(Landroid/view/View;IIII)V (from Landroid <- MotionLayout; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/constraintlayout/motion/widget/MotionLayout; onNestedScrollAccepted(Landroid/view/View;Landroid/view <- MotionLayout; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/constraintlayout/motion/widget/MotionLayout; onStartNestedScroll(Landroid/view/View;Landroid/view/Vi <- MotionLayout; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/constraintlayout/motion/widget/MotionLayout; onStopNestedScroll(Landroid/view/View;)V (from Landroid <- MotionLayout; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/appcompat/view/menu/ActionMenuItemView; setEnabled(Z)V (from Landroidx/appcompat/view/menu/MenuView$ <- ActionMenuItemView; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/appcompat/view/menu/ListMenuItemView; setEnabled(Z)V (from Landroidx/appcompat/view/menu/MenuView$It <- ListMenuItemView; 
+ABSTRACT_NOT_IMPLEMENTED Landroidx/appcompat/graphics/drawable/AnimatedStateListDrawableCompat; setTint(I)V (from Landroidx/core/graphi <- AnimatedStateListDrawableCompat; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$UnboundedReplayBuffer; compareAndSet(Ljava/lang/Object;Ljava/lang/Object; <- ReplaySubject$UnboundedReplayBuffer; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$UnboundedReplayBuffer; get()Ljava/lang/Object; (from Lio/reactivex/subjec <- ReplaySubject$UnboundedReplayBuffer; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeBoundReplayBuffer; compareAndSet(Ljava/lang/Object;Ljava/lang/Object; <- ReplaySubject$SizeBoundReplayBuffer; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeBoundReplayBuffer; get()Ljava/lang/Object; (from Lio/reactivex/subjec <- ReplaySubject$SizeBoundReplayBuffer; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeAndTimeBoundReplayBuffer; compareAndSet(Ljava/lang/Object;Ljava/lang/ <- ReplaySubject$SizeAndTimeBoundReplayBuffer; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeAndTimeBoundReplayBuffer; get()Ljava/lang/Object; (from Lio/reactivex <- ReplaySubject$SizeAndTimeBoundReplayBuffer; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/internal/operators/maybe/MaybeMergeArray$ClqSimpleQueue; peek()Ljava/lang/Object; (from Lio/reac <- MaybeMergeArray$ClqSimpleQueue; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/internal/operators/maybe/MaybeMergeArray$ClqSimpleQueue; clear()V (from Lio/reactivex/internal/f <- MaybeMergeArray$ClqSimpleQueue; 
+ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/internal/operators/maybe/MaybeMergeArray$ClqSimpleQueue; isEmpty()Z (from Lio/reactivex/internal <- MaybeMergeArray$ClqSimpleQueue; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/net/wifi/ApiScanResult; toString()Ljava/lang/String; (from Lcom/jmgo/systemlibrary/net <- ApiScanResult; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/storage/SysStorageVolumeImpl; equals(Ljava/lang/Object;)Z (from Lcom/jmgo/systemlibrar <- SysStorageVolumeImpl; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/storage/SysStorageVolumeImpl; hashCode()I (from Lcom/jmgo/systemlibrary/storage/IStora <- SysStorageVolumeImpl; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/storage/SysStorageVolumeImpl; toString()Ljava/lang/String; (from Lcom/jmgo/systemlibra <- SysStorageVolumeImpl; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/bo; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- bo; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/bu; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- bu; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/bq; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- bq; 
+ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/br; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- br; 

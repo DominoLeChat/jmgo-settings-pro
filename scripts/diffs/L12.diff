@@ -1,0 +1,270 @@
+--- a/smali_classes3/io/github/jmgotemp/Monitor.smali
++++ b/smali_classes3/io/github/jmgotemp/Monitor.smali
+@@ -177,6 +177,20 @@
+ 
+ .field private zeroFan2:I
+ 
++.field private fanDutyCache:[I
++
++.field private fanLogAt:J
++
++.field private fanModeCache:Ljava/lang/Integer;
++
++.field private fanNow:Z
++
++.field private fanReal:I
++
++.field private fanSnaps:I
++
++.field private nextFanAt:J
++
+ 
+ # direct methods
+ .method public static synthetic $r8$lambda$kn_lFUzqJE6zV62GRxJEcc60yjU(Lio/github/jmgotemp/Monitor;)V
+@@ -5162,7 +5176,7 @@
+     :goto_6
+     const/16 v0, 0xa7
+ 
+-    invoke-direct {v1, v0}, Lio/github/jmgotemp/Monitor;->getArray(I)[I
++    invoke-direct {v1, v0}, Lio/github/jmgotemp/Monitor;->fanArray(I)[I
+ 
+     move-result-object v0
+ 
+@@ -5197,7 +5211,7 @@
+     :cond_d
+     const/16 v0, 0x70
+ 
+-    invoke-direct {v1, v0}, Lio/github/jmgotemp/Monitor;->getInt(I)Ljava/lang/Integer;
++    invoke-direct {v1, v0}, Lio/github/jmgotemp/Monitor;->fanModeInt(I)Ljava/lang/Integer;
+ 
+     move-result-object v0
+ 
+@@ -5416,11 +5430,9 @@
+ 
+     move-object v5, v10
+ 
+-    iget-wide v9, v1, Lio/github/jmgotemp/Monitor;->nextTachAt:J
++    iget-boolean v0, v1, Lio/github/jmgotemp/Monitor;->fanNow:Z
+ 
+-    cmp-long v0, v13, v9
+-
+-    if-ltz v0, :cond_16
++    if-eqz v0, :cond_16
+ 
+     .line 749
+     const-wide/16 v9, 0x1388
+@@ -7611,6 +7623,181 @@
+ 
+ 
+ # virtual methods
++# L12: single gate for every fan-state read (duty array, fan mode, tachometer):
++# at most one read cycle every 30-35 s, otherwise the cached values are reused.
++.method private fanDue()V
++    .locals 7
++
++    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
++
++    move-result-wide v0
++
++    iget-wide v2, p0, Lio/github/jmgotemp/Monitor;->fanLogAt:J
++
++    const-wide/16 v4, 0x0
++
++    cmp-long v6, v2, v4
++
++    if-nez v6, :cond_win
++
++    iput-wide v0, p0, Lio/github/jmgotemp/Monitor;->fanLogAt:J
++
++    goto :cond_cnt
++
++    :cond_win
++    sub-long v2, v0, v2
++
++    const-wide/32 v4, 0x36ee80
++
++    cmp-long v6, v2, v4
++
++    if-ltz v6, :cond_cnt
++
++    new-instance v2, Ljava/lang/StringBuilder;
++
++    invoke-direct {v2}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v3, "last hour: snapshots="
++
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v2
++
++    iget v3, p0, Lio/github/jmgotemp/Monitor;->fanSnaps:I
++
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    move-result-object v2
++
++    const-string v3, " real_fan_reads="
++
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v2
++
++    iget v3, p0, Lio/github/jmgotemp/Monitor;->fanReal:I
++
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    move-result-object v2
++
++    const-string v3, " (tach+duty+mode per read, min interval 30 s)"
++
++    invoke-virtual {v2, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v2
++
++    invoke-virtual {v2}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v2
++
++    const-string v3, "FanRead"
++
++    invoke-static {v3, v2}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
++
++    const/4 v2, 0x0
++
++    iput v2, p0, Lio/github/jmgotemp/Monitor;->fanSnaps:I
++
++    iput v2, p0, Lio/github/jmgotemp/Monitor;->fanReal:I
++
++    iput-wide v0, p0, Lio/github/jmgotemp/Monitor;->fanLogAt:J
++
++    :cond_cnt
++    iget v2, p0, Lio/github/jmgotemp/Monitor;->fanSnaps:I
++
++    add-int/lit8 v2, v2, 0x1
++
++    iput v2, p0, Lio/github/jmgotemp/Monitor;->fanSnaps:I
++
++    iget-wide v2, p0, Lio/github/jmgotemp/Monitor;->nextFanAt:J
++
++    cmp-long v6, v0, v2
++
++    if-ltz v6, :cond_not
++
++    iget-object v2, p0, Lio/github/jmgotemp/Monitor;->rnd:Ljava/util/Random;
++
++    const v3, 0x1389
++
++    invoke-virtual {v2, v3}, Ljava/util/Random;->nextInt(I)I
++
++    move-result v2
++
++    int-to-long v2, v2
++
++    const-wide/32 v4, 0x7530
++
++    add-long/2addr v2, v4
++
++    add-long/2addr v2, v0
++
++    iput-wide v2, p0, Lio/github/jmgotemp/Monitor;->nextFanAt:J
++
++    const/4 v2, 0x1
++
++    iput-boolean v2, p0, Lio/github/jmgotemp/Monitor;->fanNow:Z
++
++    iget v2, p0, Lio/github/jmgotemp/Monitor;->fanReal:I
++
++    add-int/lit8 v2, v2, 0x1
++
++    iput v2, p0, Lio/github/jmgotemp/Monitor;->fanReal:I
++
++    return-void
++
++    :cond_not
++    const/4 v2, 0x0
++
++    iput-boolean v2, p0, Lio/github/jmgotemp/Monitor;->fanNow:Z
++
++    return-void
++.end method
++
++.method private fanArray(I)[I
++    .locals 1
++
++    invoke-direct {p0}, Lio/github/jmgotemp/Monitor;->fanDue()V
++
++    iget-boolean v0, p0, Lio/github/jmgotemp/Monitor;->fanNow:Z
++
++    if-eqz v0, :cond_ret
++
++    invoke-direct {p0, p1}, Lio/github/jmgotemp/Monitor;->getArray(I)[I
++
++    move-result-object v0
++
++    if-eqz v0, :cond_ret
++
++    iput-object v0, p0, Lio/github/jmgotemp/Monitor;->fanDutyCache:[I
++
++    :cond_ret
++    iget-object v0, p0, Lio/github/jmgotemp/Monitor;->fanDutyCache:[I
++
++    return-object v0
++.end method
++
++.method private fanModeInt(I)Ljava/lang/Integer;
++    .locals 1
++
++    iget-boolean v0, p0, Lio/github/jmgotemp/Monitor;->fanNow:Z
++
++    if-eqz v0, :cond_ret
++
++    invoke-direct {p0, p1}, Lio/github/jmgotemp/Monitor;->getInt(I)Ljava/lang/Integer;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_ret
++
++    iput-object v0, p0, Lio/github/jmgotemp/Monitor;->fanModeCache:Ljava/lang/Integer;
++
++    :cond_ret
++    iget-object v0, p0, Lio/github/jmgotemp/Monitor;->fanModeCache:Ljava/lang/Integer;
++
++    return-object v0
++.end method
++
+ .method public declared-synchronized acquire()V
+     .locals 1
+ 
+--- a/smali_classes3/com/jmgo/setting/recovery/GamingMode.smali
++++ b/smali_classes3/com/jmgo/setting/recovery/GamingMode.smali
+@@ -668,6 +668,8 @@
+     invoke-static {v5, v6}, Lcom/jmgo/setting/recovery/GamingMode;->pause(J)V
+ 
+     :cond_hfr_ok
++    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingContrast;->on(Landroid/content/Context;)V
++
+     return-void
+ .end method
+ 
+@@ -675,6 +677,8 @@
+ .method static doOff(Landroid/content/Context;)V
+     .locals 8
+ 
++    invoke-static {p0}, Lcom/jmgo/setting/mqtt/GamingContrast;->off(Landroid/content/Context;)V
++
+     const/4 v4, 0x1
+ 
+     invoke-static {p0}, Lcom/jmgo/setting/recovery/GamingMode;->rdVrr(Landroid/content/Context;)I
+--- a/apktool.yml
++++ b/apktool.yml
+@@ -7,8 +7,8 @@
+   minSdkVersion: 21
+   targetSdkVersion: 28
+ versionInfo:
+-  versionCode: 3862
+-  versionName: JMGO Settings+ L11
++  versionCode: 3863
++  versionName: JMGO Settings+ L12
+ resourcesInfo:
+   packageId: 127
+ doNotCompress:

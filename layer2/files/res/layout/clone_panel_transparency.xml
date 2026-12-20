@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:orientation="vertical" android:background="@drawable/first_item_bg1" android:paddingTop="8.0dp" android:paddingBottom="4.0dp" android:focusable="true" android:addStatesFromChildren="true" android:descendantFocusability="afterDescendants" android:layout_width="@dimen/second_item_width" android:layout_height="wrap_content" android:paddingStart="@dimen/dp16" android:paddingEnd="@dimen/dp16" android:layout_marginStart="@dimen/dp16" android:layout_marginEnd="@dimen/dp16"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <TextView android:textSize="@dimen/config_item_title_textSize" android:textColor="@color/second_item_color" android:id="@id/clone_panel_transparency_value" android:layout_width="match_parent" android:layout_height="wrap_content" android:importantForAccessibility="no" />
-    <com.jmgo.setting.widget.ConfigSeekBar android:id="@id/clone_panel_transparency_seek" android:focusable="true" android:layout_width="match_parent" android:layout_height="32.0dp" android:maxHeight="3.0dp" android:max="20" android:progressDrawable="@drawable/clone_panel_transparency_track" android:minHeight="3.0dp" android:thumb="@drawable/clone_panel_transparency_thumb" android:paddingStart="8.0dp" android:paddingEnd="8.0dp" android:splitTrack="false" />
-</LinearLayout>
