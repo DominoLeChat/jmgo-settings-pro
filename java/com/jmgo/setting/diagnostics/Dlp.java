@@ -113,7 +113,7 @@ public final class Dlp {
                 : "No usable sample. Open the quick panel and wait for readings, then return here.";
             if (ref!=null) message+="\n\nMarked snapshot · "+ref.report()+"\n"+ref.details;
             if (DblWake.supported()) message="Restart AI DBL on boot / wake · "+
-                (DblWake.enabled(context) ? "ON\n"+DblWake.status(context) : "OFF")+"\n\n"+message;
+                (DblWake.enabled(context) ? "ON" : "OFF")+"\n"+DblWake.status(context)+"\n\n"+message;
             readings.setText(message);
             if (mark.hasFocus() || clear.hasFocus()) refresh.requestFocus();
             mark.setVisibility(ok && shown.age()<=30 ? View.VISIBLE : View.GONE);
