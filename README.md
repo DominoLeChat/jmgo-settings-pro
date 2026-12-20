@@ -77,12 +77,18 @@ Le [workflow](.github/workflows/release.yml) réagit aux changements de compilat
 | Configuration | Résultat visé |
 |---|---|
 | Aucun secret | Préversion v1.0.0-unsigned avec APK aligné à signer localement et SHA256SUMS |
-| Clé historique configurée | Version v1.0.0 avec APK signé et SHA256SUMS |
+| Clé configurée et certificat conforme | Version v1.0.0 avec APK signé et SHA256SUMS |
 | Configuration partielle, certificat différent ou échec de contrôle | Arrêt avant publication du paquet concerné |
 
 Une version existante est conservée. Le workflow fournit aussi l’artefact non signé pendant 14 jours. Pour une nouvelle livraison, mettre à jour le nom et le code dans scripts/brand.py, la vérification de contenu dans scripts/compare.sh, les contrôles de version, les noms et tags du workflow et cette documentation. Ne jamais écraser une release différente.
 
 ### Signature
+
+[Assistant de configuration Linux](maintenance/jmgo-signing.py) · JDK 17 et Python 3.9+. Lancer `python3 maintenance/jmgo-signing.py check` sur la VM pour vérifier test.jks puis `python3 maintenance/jmgo-signing.py publish` pour configurer Actions et lancer la compilation avec GitHub CLI authentifié. Le script suppose un seul alias privé. Les mots de passe sont saisis localement.
+
+Si la clé L13 est définitivement perdue, `python3 maintenance/jmgo-signing.py new` crée un coffre distinct dans ~/jmgo-private. Le sauvegarder hors VM avec son mot de passe conservé séparément. Utiliser ensuite `python3 maintenance/jmgo-signing.py publish --new-key`. Le script définit la variable Actions JMGO_SIGNER_SHA256 avec l’empreinte publique en hexadécimal minuscule. En son absence, Actions exige la signature L13. Vérifier la concordance avec les notes de version. Les scripts check-key.sh et sign-local.sh restent réservés au certificat L13.
+
+Avec une nouvelle signature, sauvegarder les réglages, puis désinstaller uniquement com.jmgo.setting.clone avant la première installation. Conserver le même nouveau coffre pour toutes les mises à jour suivantes. Ne jamais désinstaller les paramètres système.
 
 La clé reste hors Git. Pour signer localement, télécharger l’APK unsigned et accepter les invites de mot de passe des outils Android. Le script contrôle le certificat avant de copier le résultat.
 
@@ -139,6 +145,7 @@ Avant diffusion, tester le démarrage, les menus en anglais, la sortie du mode j
 ## Récupération et études
 
 - [Sauvegarde de la VM et fichiers manquants](docs/FIRMWARE.md)
+- [Index des 39 fichiers de la VM et méthode de portage](docs/REPRISE.md)
 - [Analyse du firmware 1.1.31.25](docs/analysis/FIRMWARE_ANALYSIS.fr.md) et [étude HDR, iris et jeu](docs/analysis/HDR_GAMING_IRIS_STUDY.fr.md)
 - [Passage à 1.1.52.6](docs/analysis/I1_NOTES.md) et [différences avec les réglages officiels](docs/analysis/REPORT_DIFF_OFFICIEL.fr.md)
 - [Inventaire historique des fonctions](docs/analysis/FEATURES.fr.md) et [rapport initial de transfert](docs/HANDOFF-L13.md)

@@ -62,9 +62,10 @@ jobs:
         with:
           name: unsigned
           path: staging
-      - name: Sign only with the original certificate
+      - name: Verify signing certificate against the configured fingerprint
         shell: bash
         env:
+          PIN: ${{ vars.JMGO_SIGNER_SHA256 }}
           STORE: ${{ secrets.JMGO_KEYSTORE_B64 }}
           KS_PASS: ${{ secrets.JMGO_KS_PASS }}
           KEY_PASS: ${{ secrets.JMGO_KEY_PASS }}
@@ -86,7 +87,12 @@ jobs:
             signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
             "$signer" sign --ks "$ks" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out staging/signed.apk "$apk"
             "$signer" verify --verbose --print-certs staging/signed.apk > staging/cert.txt
-            grep -Fx 'Signer #1 certificate SHA-256 digest: b05da421ac41ef786545c18fc7bacf2337115906a72cd42ad82122a8f96f543e' staging/cert.txt
+            original=b05da421ac41ef786545c18fc7bacf2337115906a72cd42ad82122a8f96f543e
+            pin=${PIN:-$original}
+            [[ "$pin" =~ ^[0-9a-f]{64}$ ]]
+            grep -Fx "Signer #1 certificate SHA-256 digest: $pin" staging/cert.txt
+            echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
+            if [[ "$pin" != "$original" ]]; then echo "REINSTALL=yes" >> "$GITHUB_ENV"; fi
             cp staging/signed.apk dist/JMGO-Setting-Pro-1.0.0.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
@@ -103,8 +109,13 @@ jobs:
           if [[ "$FLAVOR" == unsigned ]]; then
             tag=v1.0.0-unsigned
             title="$title (unsigned)"
-            notes="$notes Requires local signing with the original L13 certificate before installation."
+            notes="$notes Requires local signing before installation. Use the original L13 certificate for in-place upgrades."
             extra+=(--prerelease)
+          else
+            notes="$notes Certificate SHA-256 $CERT_SHA256."
+            if [[ "${REINSTALL:-}" == yes ]]; then
+              notes="$notes New signing key. Back up preferences and uninstall the L13 clone before installing. Keep the system Settings app."
+            fi
           fi
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."

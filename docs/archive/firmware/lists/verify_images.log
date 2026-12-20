@@ -1,0 +1,8 @@
+3rd_a       size OK sha256 OK
+factory_a   size OK sha256 OK
+product     size OK sha256 OK
+system      size OK sha256 OK
+system_ext  size OK sha256 OK
+tvconfig    size OK sha256 OK
+tvservice   size OK sha256 OK
+vendor      size OK sha256 OK
