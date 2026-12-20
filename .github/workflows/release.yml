@@ -86,11 +86,30 @@ jobs:
             unset STORE
             signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
             "$signer" sign --ks "$ks" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out staging/signed.apk "$apk"
-            "$signer" verify --verbose --print-certs staging/signed.apk > staging/cert.txt
+            "$signer" verify --verbose --print-certs staging/signed.apk | tee staging/cert.txt
             original=b05da421ac41ef786545c18fc7bacf2337115906a72cd42ad82122a8f96f543e
             pin=${PIN:-$original}
             [[ "$pin" =~ ^[0-9a-f]{64}$ ]]
-            grep -Fx "Signer #1 certificate SHA-256 digest: $pin" staging/cert.txt
+            # Compare the DER certificate itself, independent of CLI output formatting.
+            cat > staging/CheckSigner.java <<'JAVA'
+            import com.android.apksig.ApkVerifier;
+            import java.io.File;
+            import java.security.MessageDigest;
+            import java.util.HexFormat;
+            class CheckSigner {
+              public static void main(String[] args) throws Exception {
+                var result = new ApkVerifier.Builder(new File(args[0])).build().verify();
+                var certs = result.getSignerCertificates();
+                if (!result.isVerified() || certs.size() != 1)
+                  throw new SecurityException("Expected one verified APK signer");
+                var hash = MessageDigest.getInstance("SHA-256").digest(certs.get(0).getEncoded());
+                String actual = HexFormat.of().formatHex(hash);
+                System.out.println("Verified APK signer SHA-256 " + actual);
+                if (!actual.equals(args[1])) throw new SecurityException("Signer mismatch");
+              }
+            }
+            JAVA
+            java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
             if [[ "$pin" != "$original" ]]; then echo "REINSTALL=yes" >> "$GITHUB_ENV"; fi
             cp staging/signed.apk dist/JMGO-Setting-Pro-1.0.0.apk
