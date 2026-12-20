@@ -39,14 +39,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/tests
-          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java
+          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java
           java -cp work/tests com.jmgo.setting.update.ReleaseTest
+          java -cp work/tests com.jmgo.setting.diagnostics.DblCycleTest
           bash scripts/prepare.sh
           bash scripts/build.sh
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3869' versionName='JMGO Setting Pro 1.0.4'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3870' versionName='JMGO Setting Pro 1.0.5'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -78,7 +79,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.0.4-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.0.5-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -115,7 +116,7 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.0.4.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.0.5.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
           (cd dist && sha256sum *.apk > SHA256SUMS)
@@ -124,12 +125,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.0.4
-          title="JMGO Setting Pro 1.0.4"
-          notes="KD11CN · 1.1.52.6 · versionCode 3869. Redesigned the update dialog for TV remotes. Track downloaded MB, progress and verification. Hide the panel and reopen it in System → Check for app updates. The new interface appears on downloads started from 1.0.4 onwards."
+          tag=v1.0.5
+          title="JMGO Setting Pro 1.0.5"
+          notes="KD11CN · 1.1.52.6 · versionCode 3870. Optional AI DBL restart after boot or wake. Off by default. Enable with System → DLP diagnostics → DBL restart. Only runs if AI DBL is saved ON and the picture settings pass the checks. The cycle may briefly change brightness. Check your settings after first use. No confirmation of hardware activation."
           extra=()
           if [[ "$FLAVOR" == unsigned ]]; then
-            tag=v1.0.4-unsigned
+            tag=v1.0.5-unsigned
             title="$title (unsigned)"
             notes="$notes Requires local signing before installation."
             extra+=(--prerelease)

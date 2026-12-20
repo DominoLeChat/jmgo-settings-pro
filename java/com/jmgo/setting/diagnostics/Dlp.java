@@ -112,6 +112,8 @@ public final class Dlp {
             String message = ok ? "Snapshot · "+shown.report()+"\n"+shown.details
                 : "No usable sample. Open the quick panel and wait for readings, then return here.";
             if (ref!=null) message+="\n\nMarked snapshot · "+ref.report()+"\n"+ref.details;
+            if (DblWake.supported()) message="Restart AI DBL on boot / wake · "+
+                (DblWake.enabled(context) ? "ON\n"+DblWake.status(context) : "OFF")+"\n\n"+message;
             readings.setText(message);
             if (mark.hasFocus() || clear.hasFocus()) refresh.requestFocus();
             mark.setVisibility(ok && shown.age()<=30 ? View.VISIBLE : View.GONE);
@@ -157,6 +159,16 @@ public final class Dlp {
                 render();
             });
             clear=action("Clear mark",v -> { reference=null; render(); });
+            if (DblWake.supported()) {
+                Button restart=action("DBL restart",v -> {
+                    boolean enable=!DblWake.enabled(context);
+                    DblWake.enable(context,enable);
+                    render();
+                    Toast.makeText(context,enable ? "Boot / wake cycle enabled for saved AI DBL ON" :
+                        "Boot / wake cycle disabled",Toast.LENGTH_LONG).show();
+                });
+                restart.setTextSize(12);
+            }
             action("Close",v -> dialog.dismiss());
             dialog.setOnKeyListener((d,key,event) -> {
                 if (key!=KeyEvent.KEYCODE_DPAD_DOWN && key!=KeyEvent.KEYCODE_DPAD_UP) return false;

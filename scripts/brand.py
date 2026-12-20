@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3869').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.0.4'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3870').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.0.5'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.0.4,',names,'resource sets')
+print('JMGO Setting Pro 1.0.5,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -82,3 +82,24 @@ diag=row.replace('$UpdateOpen','$DlpOpen').replace('Check for app updates','DLP 
 (system/'SystemPage$DlpOpen.smali').write_text(diag)
 entry=hook.replace('$MqttOpen','$UpdateOpen')
 once(system/'SystemPage.smali',entry,entry+'\n\n'+entry.replace('$UpdateOpen','$DlpOpen'))
+
+# Distinguish an unavailable Binder from the valid brightness mode -1.
+client=base/'recovery/OemDlpBinderClient.smali'
+getter=client.read_text().split('.method public static get(I)I',1)[1].split('.end method',1)[0]
+assert getter.count('const/4 v0, -0x1')==2
+client.write_text(client.read_text()+'\n.method public static getChecked(I)I'+
+    getter.replace('const/4 v0, -0x1','const v0, -0x80000000')+'.end method\n')
+auto=src/'smali_classes3/com/jmgo/setting/recovery/AutoRestore.smali'
+handler='    sput-object v3, Lcom/jmgo/setting/recovery/AutoRestore;->handler:Landroid/os/Handler;'
+once(auto,handler,handler+'\n\n    invoke-static {p0, v3}, Lcom/jmgo/setting/diagnostics/DblWake;->init(Landroid/content/Context;Landroid/os/Handler;)V')
+setter='.method public final setDynamicBlack(I)V\n    .locals 1'
+once(base/'data/video/brightness/BrightnessData.smali',setter,setter+
+     '\n\n    invoke-static {}, Lcom/jmgo/setting/diagnostics/DblWake;->adjustment()V')
+once(src/'AndroidManifest.xml','    </application>','''        <receiver android:name="com.jmgo.setting.diagnostics.DblWake" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="com.jmgo.action.STR_SCREEN_ON"/>
+                <action android:name="com.jmgo.action.STR_SCREEN_OFF"/>
+            </intent-filter>
+        </receiver>
+    </application>''')
