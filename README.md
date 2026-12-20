@@ -13,7 +13,7 @@
 
 **JMGO Setting Pro** brings English settings to the Chinese **JMGO N5S Ultra Max**. Adjust the dynamic iris while watching a film, switch to low latency for a game or see the projector’s temperature in Home Assistant. The app runs alongside JMGO’s original Settings app.
 
-Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.7 controller report and wake changes still need on-device testing. Other models, international editions and firmware versions are unverified.
+Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.8 driver trace and LSR readings still need on-device testing. Other models, international editions and firmware versions are unverified.
 
 ## ✨ Features
 
@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.0.6 | Install 1.0.7 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.0.7 | Install 1.0.8 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.7.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.0.8.
 
 ```bash
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.7.apk
-adb install -r JMGO-Setting-Pro-1.0.7.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.0.8.apk
+adb install -r JMGO-Setting-Pro-1.0.8.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,7 +65,7 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.0.7 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.0.8 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, just below **MQTT**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
@@ -77,7 +77,7 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 
 **Refresh** shows the latest cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
 
-**Read DLP** is a manual, read-only snapshot for KD11CN on 1.1.52.6. Allow about five seconds. The app asks the JMGO service for ten values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed integer transport. No register sweep, automatic retries or new polling. Service values can reflect saved policy. AI DBL activation on the chip and physical iris movement remain unverified.
+**Read DLP** is a manual, read-only snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. Service values can reflect saved policy. AI DBL activation on the chip and physical iris movement remain unverified.
 
 | JMGO service getter | Meaning |
 | --- | --- |
@@ -86,6 +86,14 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 | 0x200, 0x64 | Brightness and raw mode (−1 can be valid) |
 | 0x213, 0x212 | Reported aperture in hundredths and raw gear list |
 | 0x205 | FPGA version string, if available |
+| 0x202, 0x207 | Experimental LSR enable and wheel speed, raw values only |
+
+The two LSR identifiers come from JMGO's bundled JmGOOSConfig. An unsupported getter can return zero. Neither the speed unit nor the meaning of zero is established on KD11CN. There is no wheel control. **Driver nodes** lists names visible in the driver's sysfs directory without opening unknown files.
+
+**RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred.
+
+For a comparison, play the same moving SDR sequence twice at identical brightness, picture mode and aperture settings, once with DBL off and once on. Close the menu during playback to avoid changing picture brightness. Open **RGB trace** immediately afterwards and press **Refresh**. Keep the projector settings unchanged during each run. A single sample cannot establish modulation. The trace stays in RAM and is excluded from MQTT.
+
 
 Press **Mark** after reading to keep a fresh monitor sample and any service report up to 30 seconds old. After the cooldown press **Read DLP** again. Changed service values show the previous value in parentheses. **Clear** removes the mark. Samples live only in process memory.
 
@@ -156,7 +164,7 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
-- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.7. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
+- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Six entries may change in 1.0.8. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
 - The signed workflow runs on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 

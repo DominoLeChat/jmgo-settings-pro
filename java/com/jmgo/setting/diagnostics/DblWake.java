@@ -57,7 +57,7 @@ public final class DblWake extends BroadcastReceiver {
             PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
             long now=SystemClock.elapsedRealtime(), up=SystemClock.uptimeMillis(), target=due;
             int boot=bootId(c);
-            return "App 1.0.7 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
+            return "App 1.0.8 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
                 "\nWorker "+(worker!=null && worker.getLooper().getThread().isAlive() ? "OK" : "missing")+
                 " · app init "+(started<0 ? "missing" : (now-started)/1000+"s ago")+
                 " · interactive "+(power==null ? "?" : power.isInteractive())+
@@ -118,6 +118,7 @@ public final class DblWake extends BroadcastReceiver {
         Context c=app;
         if (c==null || sleeping==off) return;
         sleeping=off;
+        if (!off) Dlp.trace.wake(SystemClock.elapsedRealtime());
         new Handler(android.os.Looper.getMainLooper()).post(() ->
             receive(c,off,false,false,off?"Monitor sleep":"Monitor wake"));
     }
@@ -180,11 +181,13 @@ public final class DblWake extends BroadcastReceiver {
                 else result=DblCycle.run(device);
             }
         } catch (Exception | LinkageError e) { result="Check AI DBL · "+e.getClass().getSimpleName(); }
+        if (device!=null && device.bothSent) Dlp.trace.sent(SystemClock.elapsedRealtime());
         if (device!=null && device.trace.length()>0) note(c,"Checks"+device.trace);
         note(c,reason+" · "+result);
         Log.i(TAG,reason+" · "+result);
     }
     private static final class Device implements DblCycle.Device {
+        boolean offSent,bothSent;
         final StringBuilder trace=new StringBuilder();
         final Context c;
         final long event,revision;
@@ -214,6 +217,7 @@ public final class DblWake extends BroadcastReceiver {
         public boolean setDbl(int value) throws Exception {
             trace.append(value==0?" OFF":" ON");
             boolean ok=(Boolean)write.invoke(null,DblCycle.DBL,value);
+            if (value==0) offSent=ok; else bothSent=offSent && ok;
             trace.append(ok?" sent":" ?");
             return ok;
         }

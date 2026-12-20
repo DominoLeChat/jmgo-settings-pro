@@ -22,6 +22,21 @@ import org.json.JSONObject;
 /** Cached monitor view with a separate user-requested service report. */
 public final class Dlp {
     private Dlp() {}
+    static final LightTrace trace=new LightTrace();
+    private static final ThreadLocal<int[]> rawRgb=new ThreadLocal<>();
+    public static void beginSample() { rawRgb.remove(); }
+    public static void raw(int[] rgb) { rawRgb.set(rgb); }
+    private static String nodes() {
+        try {
+            String[] files=new java.io.File("/sys/class/jmgo_dlp").list();
+            if (files==null) return "not visible";
+            java.util.Arrays.sort(files);
+            StringBuilder b=new StringBuilder();
+            for (String name:files) if (name.matches("[A-Za-z0-9_-]{1,48}") && b.length()<320)
+                b.append(name).append(" ");
+            return b.length()==0?"none visible":b.toString();
+        } catch (SecurityException e) { return "restricted"; }
+    }
     private static ControllerReport report, markedReport;
     private static long nextRead;
     private static volatile Sample latest;
@@ -42,6 +57,8 @@ public final class Dlp {
             Object pref = o.opt("al_enabled");
             String stored = Boolean.TRUE.equals(pref) ? "ON" : Boolean.FALSE.equals(pref) ? "OFF" : "unknown";
             usable = !o.has("error") && o.optLong("ts",0)>0;
+            if (usable && DblWake.supported() && o.has("laser_current_pct"))
+                trace.add(received,rawRgb.get(),stored,value(o,"brightness_pct"),value(o,"aperture"));
             identity="DLP   "+value(o,"dlp_model")+"   "+value(o,"dlp_version")+
                 "   ·   "+value(o,"chip")+"   ·   FW "+value(o,"firmware_version");
             summary = "AI DBL saved   " + stored
@@ -94,7 +111,7 @@ public final class Dlp {
         Button action(String title, View.OnClickListener listener) {
             Button b = new Button(context);
             b.setText(title);
-            b.setTextSize(14);
+            b.setTextSize(13);
             b.setAllCaps(false);
             b.setGravity(Gravity.CENTER);
             b.setMinWidth(0);
@@ -114,7 +131,8 @@ public final class Dlp {
             b.setTextColor(focus ? 0xff102034 : Color.WHITE);
             b.setBackgroundColor(focus ? 0xff94ecdf : 0xff34445c);
         }
-        boolean wakePage;
+        boolean wakePage,tracePage;
+        Button history;
         volatile boolean closed;
         String feedback="";
         Button page,read,restart;
@@ -126,7 +144,7 @@ public final class Dlp {
                     "Read again in "+((nextRead-now+999)/1000)+"s",Toast.LENGTH_SHORT).show();
                 return;
             }
-            wakePage=false;
+            wakePage=tracePage=false;
             nextRead=now+60000;
             long epoch=DblWake.epoch();
             ControllerReport result=new ControllerReport(now);
@@ -142,7 +160,7 @@ public final class Dlp {
                             report=result;
                             shown=latest;
                         }
-                        if (!wakePage) render();
+                        if (!wakePage && !tracePage) render();
                     });
                 }
                 public void run() {
@@ -156,7 +174,7 @@ public final class Dlp {
                         }
                         result.next((method,index) -> Class.forName("com.jmgo.setting.recovery.OemDlpBinderClient")
                             .getMethod(method,int.class).invoke(null,index));
-                        if (result.complete()) done("");
+                        if (result.complete()) { result.nodes=nodes(); done(""); }
                         else if (!h.postDelayed(this,500)) done("Reader stopped");
                     } catch (Exception | LinkageError e) { done("Read failed · "+e.getClass().getSimpleName()); }
                 }
@@ -170,10 +188,12 @@ public final class Dlp {
                 : "No usable sample. Open the quick panel and wait for readings, then return here.";
             if (ref!=null) message+="\n\nMarked snapshot · "+ref.report()+"\n"+ref.details;
             if (page!=null) {
+                history.setText(tracePage?"Controller":"RGB trace");
                 restart.setVisibility(wakePage?View.VISIBLE:View.GONE);
                 page.setText(wakePage?"Controller":"Wake log");
                 String wake="Restart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
-                if (wakePage) message=wake+"\n"+DblWake.status(context);
+                if (tracePage) message=trace.show(SystemClock.elapsedRealtime());
+                else if (wakePage) message=wake+"\n"+DblWake.status(context);
                 else {
                     String info=report==null?"Select Read DLP for service settings":
                         report.display(SystemClock.elapsedRealtime(),markedReport);
@@ -183,8 +203,8 @@ public final class Dlp {
             }
             readings.setText(message);
             if (mark.hasFocus() || clear.hasFocus()) refresh.requestFocus();
-            mark.setVisibility(!wakePage && ok && shown.age()<=30 ? View.VISIBLE : View.GONE);
-            clear.setVisibility(!wakePage && ref!=null ? View.VISIBLE : View.GONE);
+            mark.setVisibility(!wakePage && !tracePage && ok && shown.age()<=30 ? View.VISIBLE : View.GONE);
+            clear.setVisibility(!wakePage && !tracePage && ref!=null ? View.VISIBLE : View.GONE);
             viewport.scrollTo(0,0);
         }
         Panel(View anchor) {
@@ -220,7 +240,8 @@ public final class Dlp {
             refresh=action("Refresh",v -> { shown=latest; render(); });
             if (DblWake.supported()) {
                 read=action("Read DLP",v -> readOnce());
-                page=action("Wake log",v -> { wakePage=!wakePage; render(); });
+                history=action("RGB trace",v -> { tracePage=!tracePage; wakePage=false; render(); });
+                page=action("Wake log",v -> { wakePage=!wakePage; tracePage=false; render(); });
             }
             mark=action("Mark",v -> {
                 if (shown!=null && shown.usable && shown.age()<=30) {
@@ -254,7 +275,7 @@ public final class Dlp {
             render();
             dialog.setContentView(root);
             DisplayMetrics dm=context.getResources().getDisplayMetrics();
-            w.setLayout(Math.min(dp(660),dm.widthPixels*92/100),dm.heightPixels*88/100);
+            w.setLayout(Math.min(dp(740),dm.widthPixels*92/100),dm.heightPixels*88/100);
             refresh.requestFocus();
         }
     }
