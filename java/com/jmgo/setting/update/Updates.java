@@ -1,6 +1,5 @@
 package com.jmgo.setting.update;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
@@ -10,8 +9,6 @@ import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.Toast;
 import java.io.*;
 import java.net.*;
@@ -24,6 +21,13 @@ public final class Updates {
     private static final AtomicBoolean BUSY = new AtomicBoolean();
     private static final String TITLE = "JMGO Setting Pro ";
     private static final long DAY = 86400000L;
+
+    // Only the main thread owns the panel and transfer state. A hidden panel
+    // can be reopened without starting another HTTP request.
+    private static UpdatePanel panel;
+    private static Release active;
+    private static long received;
+    private static boolean verifying;
 
     private Updates() {}
 
@@ -43,6 +47,10 @@ public final class Updates {
 
     private static void check(View view, boolean manual) {
         Context c = view.getContext().getApplicationContext();
+        if (active!=null) {
+            if (manual) offer(view,active);
+            return;
+        }
         SharedPreferences prefs = c.getSharedPreferences("setting_pro_updates", 0);
         long age = System.currentTimeMillis() - prefs.getLong("last", 0);
         if (!manual && (age>=0 && age<DAY || !view.isAttachedToWindow())) return;
@@ -75,41 +83,40 @@ public final class Updates {
 
     private static boolean offer(View anchor, Release r) {
         if (anchor.getWindowToken()==null) return false;
-        Context c = anchor.getContext();
+        if (panel!=null) return true;
+        Context c = anchor.getContext().getApplicationContext();
         try {
-            AlertDialog d = new AlertDialog.Builder(c, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(TITLE+r.version)
-                .setMessage("Download the app update from GitHub ("+((r.size+999999)/1000000)
-                    +" MB)? Android will ask before installing. Your projector firmware stays unchanged.")
-                .setNegativeButton("Later",null)
-                .setPositiveButton("Download",(dialog,which) -> download(c.getApplicationContext(),r))
-                .create();
-            Window w = d.getWindow();
-            WindowManager.LayoutParams params = w.getAttributes();
-            params.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
-            params.token = anchor.getWindowToken();
-            w.setAttributes(params);
-            View.OnAttachStateChangeListener listener = new View.OnAttachStateChangeListener() {
-                public void onViewAttachedToWindow(View v) {}
-                public void onViewDetachedFromWindow(View v) { if (d.isShowing()) d.dismiss(); }
-            };
-            d.setOnDismissListener(x -> anchor.removeOnAttachStateChangeListener(listener));
-            d.show();
-            anchor.addOnAttachStateChangeListener(listener);
+            panel=new UpdatePanel(anchor,r,() -> download(c,r),() -> panel=null);
+            if (active==r) panel.progress(received,verifying);
             return true;
         } catch (RuntimeException e) { return false; }
     }
 
+    private static void progress(Release r,long bytes,boolean checking) {
+        if (active!=r) return;
+        received=bytes;
+        verifying=checking;
+        if (panel!=null) panel.progress(bytes,checking);
+    }
+
+    private static void finish() {
+        active=null;
+        if (panel!=null) panel.dismiss();
+        BUSY.set(false);
+    }
+
     private static void download(Context c, Release r) {
         if (!BUSY.compareAndSet(false,true)) return;
-        toast(c,"Downloading "+TITLE+r.version+"…");
+        active=r;
+        progress(r,0,false);
         new Thread(() -> {
             File tmp = new File(c.getCacheDir(),"incoming.apk");
             try {
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
                 try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    if (read(r.url, out, md, r.size) != r.size) throw new IOException();
+                    if (read(r.url, out, md, r.size, r) != r.size) throw new IOException();
                 }
+                UI.post(() -> progress(r,r.size,true));
                 StringBuilder hex = new StringBuilder();
                 for (byte b : md.digest()) hex.append(Integer.toHexString((b & 255)+256).substring(1));
                 if (!r.sha.equals(hex.toString())) throw new IOException("Checksum");
@@ -124,6 +131,7 @@ public final class Updates {
                     throw new IOException("Package or signer mismatch");
                 if (!tmp.renameTo(new File(c.getCacheDir(),"update.apk"))) throw new IOException();
                 UI.post(() -> {
+                    finish();
                     try {
                         c.startActivity(new Intent(Intent.ACTION_VIEW)
                             .setDataAndType(ApkProvider.URI, ApkProvider.MIME)
@@ -133,17 +141,18 @@ public final class Updates {
                     }
                 });
             } catch (Exception e) {
-                UI.post(() -> toast(c,"Update download or verification failed. Nothing installed."));
-            } finally {
                 tmp.delete();
-                BUSY.set(false);
+                UI.post(() -> {
+                    finish();
+                    toast(c,"Update download or verification failed. Nothing installed.");
+                });
             }
         }, "JMGO-download").start();
     }
 
     private static Release latest(Context c) throws Exception {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
-        read("https://api.github.com/repos/"+Release.REPO+"/releases/latest",data,null,1048576);
+        read("https://api.github.com/repos/"+Release.REPO+"/releases/latest",data,null,1048576,null);
         JSONObject json = new JSONObject(data.toString("UTF-8"));
         String tag = json.getString("tag_name");
         if (json.getBoolean("draft") || json.getBoolean("prerelease") || !tag.startsWith("v"))
@@ -161,7 +170,7 @@ public final class Updates {
         throw new IOException("No signed APK");
     }
 
-    private static long read(String url, OutputStream out, MessageDigest hash, long max) throws IOException {
+    private static long read(String url, OutputStream out, MessageDigest hash, long max, Release transfer) throws IOException {
         URL next = new URL(url);
         for (int hop=0;hop<5 && Release.allowed(next);hop++) {
             HttpURLConnection conn = (HttpURLConnection)next.openConnection();
@@ -181,12 +190,18 @@ public final class Updates {
                 try (InputStream in = conn.getInputStream()) {
                     byte[] buf = new byte[32768];
                     long total = 0;
-                    int n;
+                    int n, lastPercent=0;
                     while ((n=in.read(buf))!=-1) {
                         total+=n;
                         if (total>max) throw new IOException();
                         if (hash!=null) hash.update(buf,0,n);
                         out.write(buf,0,n);
+                        // At most one UI task per whole percent. Metadata has no progress bar.
+                        if (transfer!=null && transfer.percent(total)>lastPercent) {
+                            lastPercent=transfer.percent(total);
+                            final long written=total;
+                            UI.post(() -> progress(transfer,written,false));
+                        }
                     }
                     return total;
                 }

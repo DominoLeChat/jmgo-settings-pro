@@ -17,6 +17,15 @@ public class ReleaseTest {
         String url="https://github.com/DominoLeChat/jmgo-settings-pro/releases/download/v1.0.0/JMGO-Setting-Pro-1.0.0.apk";
         String digest="sha256:83edf2c993e8dbd8e053092eb1b68afe2c92ff16a83738f26d2826d43c398c50";
         require(new Release("1.0.0",url,digest,53279709).sha.equals(digest.substring(7)));
+        Release r=new Release("1.0.0",url,digest,53279709);
+        require(r.percent(0)==0 && r.percent(r.size-1)==99 && r.percent(r.size)==100);
+        require(r.percent(r.size/2+1)==50 && "53.3".equals(Release.mb(r.size)));
+        require(new Release("1.0.0",url,digest,Release.LIMIT).percent(Release.LIMIT)==100);
+        for (long bad : new long[]{-1,r.size+1}) {
+            try { r.percent(bad); throw new AssertionError(); }
+            catch (IllegalArgumentException expected) {}
+        }
+        require(Release.newer("1.0.4","1.0.3"));
         require(Release.allowed(new URL("https://release-assets.githubusercontent.com/a")));
         for (String bad : new String[]{"http://github.com", "https://github.com.example.com",
                 "https://foo@github.com","https://github.com:789"}) require(!Release.allowed(new URL(bad)));

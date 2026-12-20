@@ -33,6 +33,15 @@ final class Release {
         size = bytes;
     }
 
+    int percent(long bytes) {
+        if (bytes < 0 || bytes > size) throw new IllegalArgumentException();
+        return (int)(bytes * 100L / size);
+    }
+
+    static String mb(long bytes) {
+        return String.format(java.util.Locale.US,"%.1f",bytes/1000000.0);
+    }
+
     static boolean allowed(URL u) {
         String h = u.getHost();
         return "https".equals(u.getProtocol()) && (u.getPort()==-1 || u.getPort()==443)

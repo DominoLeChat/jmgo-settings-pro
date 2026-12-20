@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3868').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.0.3'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3869').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.0.4'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.0.3,',names,'resource sets')
+print('JMGO Setting Pro 1.0.4,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
