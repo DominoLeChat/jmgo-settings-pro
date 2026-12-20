@@ -24,3 +24,15 @@ Les données de la L13 permettent de rebâtir Settings+. Elles ne remplacent pas
 ## Test de sortie de VM
 
 Faire deux copies indépendantes. Restaurer sur un autre système, vérifier les empreintes, reconstruire le paquet, exécuter les contrôles et signer localement. Vérifier le certificat, rouvrir les archives et retrouver les deux Settings originaux. Pour chaque future OTA, consigner modèle, build, provenance, SHA-256, versions de l’application et couches matérielles concernées, puis vérifier les fonctions sur appareil. Attendre une restauration réussie avant de supprimer la VM.
+
+## Collecte assistée dans la VM
+
+Le script [collect-vm.py](../scripts/collect-vm.py) utilise Python 3.9 ou supérieur. Dans la VM, choisir un volume privé monté disposant de plusieurs Go libres. Remplacer le chemin d’exemple. La première commande liste les fichiers sans les copier.
+
+```bash
+python3 collect-vm.py /mnt/nas-prive/JMGO-VM
+python3 collect-vm.py /mnt/nas-prive/JMGO-VM --copy
+(cd /mnt/nas-prive/JMGO-VM && sha256sum --quiet -c SHA256SUMS)
+```
+
+La sélection s’appuie sur les chemins des rapports. Elle ignore les chemins manquants et exclut le coffre de signature et les arbres complets de partitions. Comparer l’inventaire à la liste ci-dessus, notamment les deux OTA. Une copie réussie ne valide pas l’exhaustivité. Conserver cette sauvegarde hors dépôt et examiner les rapports avant de les partager.
