@@ -1,0 +1,52 @@
+package com.jmgo.setting.diagnostics;
+
+/** Compares the requested AI DBL state with the chip, then corrects it at most once. */
+final class DblCheck {
+    /** Anything below zero means that the chip state is not known. */
+    static final int UNKNOWN=-1, OTHER=-2, LATER=-3, HOT=-4;
+
+    interface Chip {
+        /** Selects the DBL register, then reads it. */
+        int read();
+        /** Reads without selecting. Only useful right after a DBL command. */
+        int peek();
+    }
+
+    /** One number is the DBL state. Two are the DMD temperature selected by the JMGO service. */
+    static int parse(String raw) {
+        if (raw==null) return UNKNOWN;
+        String s=raw.trim();
+        if (s.matches("-?[0-9]{1,9}([ \\t]+-?[0-9]{1,9})+")) return OTHER;
+        if (!s.matches("[0-9]{1,9}")) return UNKNOWN;
+        return Integer.parseInt(s)>0 ? 1 : 0;
+    }
+
+    static String name(int state) {
+        switch (state) {
+            case 1: return "ON";
+            case 0: return "OFF";
+            case OTHER: return "busy with temperature";
+            case LATER: return "read less than a minute ago";
+            case HOT: return "not read, temperature high or unknown";
+            default: return "unreadable";
+        }
+    }
+
+    static String run(DblCycle.Device d,Chip chip) throws Exception {
+        if (!d.ready()) return "Skipped · screen inactive or cancelled";
+        int wanted=d.saved();
+        if (wanted!=0 && wanted!=1) return "Skipped · requested state unknown";
+        int actual=chip.read();
+        String seen="Requested "+name(wanted)+" · chip "+name(actual);
+        if (actual<0 || actual==wanted) return seen;
+        String blocked=wanted==1 ? DblCycle.blocked(d) : null;
+        if (blocked!=null) return seen+" · not corrected · "+blocked;
+        if (d.get(DblCycle.DBL)!=wanted || !d.ready() || !d.unchanged() || d.saved()!=wanted)
+            return seen+" · not corrected · state changed";
+        if (!d.setDbl(wanted)) return seen+" · correction unconfirmed";
+        d.settle();
+        int after=chip.peek();
+        if (after<0) return seen+" · corrected · result unverified";
+        return seen+(after==wanted ? " · corrected · chip " : " · correction failed · chip still ")+name(after);
+    }
+}

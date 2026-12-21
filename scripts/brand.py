@@ -92,6 +92,12 @@ client.write_text(client.read_text()+'\n.method public static getChecked(I)I'+
 auto=src/'smali_classes3/com/jmgo/setting/recovery/AutoRestore.smali'
 handler='    sput-object v3, Lcom/jmgo/setting/recovery/AutoRestore;->handler:Landroid/os/Handler;'
 once(auto,handler,handler+'\n\n    invoke-static {p0, v3}, Lcom/jmgo/setting/diagnostics/DblWake;->init(Landroid/content/Context;Landroid/os/Handler;)V')
+# The second cond() call precedes the automatic restore. Hold it while hot or dimmed.
+text=auto.read_text()
+call='    invoke-static {}, Lcom/jmgo/setting/recovery/AutoRestore;->cond()I\n\n    move-result v4\n'
+assert text.count(call)==2
+head,tail=text.rsplit(call,1)
+auto.write_text(head+call+'\n    invoke-static {v4}, Lcom/jmgo/setting/diagnostics/DblThermal;->conditions(I)I\n\n    move-result v4\n'+tail)
 setter='.method public final setDynamicBlack(I)V\n    .locals 1'
 once(base/'data/video/brightness/BrightnessData.smali',setter,setter+
      '\n\n    invoke-static {}, Lcom/jmgo/setting/diagnostics/DblWake;->adjustment()V')

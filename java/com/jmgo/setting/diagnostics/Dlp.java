@@ -38,6 +38,7 @@ public final class Dlp {
         } catch (SecurityException e) { return "restricted"; }
     }
     private static ControllerReport report, markedReport;
+    private static volatile String chip="";
     private static long nextRead;
     private static volatile Sample latest;
     private static volatile Sample reference;
@@ -154,7 +155,7 @@ public final class Dlp {
         Button history;
         volatile boolean closed;
         String feedback="";
-        Button page,read,restart;
+        Button page,read,restart,check;
         void readOnce() {
             long now=SystemClock.elapsedRealtime();
             android.os.Handler h=DblWake.reader();
@@ -193,7 +194,11 @@ public final class Dlp {
                         }
                         result.next((method,index) -> Class.forName("com.jmgo.setting.recovery.OemDlpBinderClient")
                             .getMethod(method,int.class).invoke(null,index));
-                        if (result.complete()) { result.nodes=nodes(); done(""); }
+                        if (result.complete()) {
+                            result.nodes=nodes();
+                            chip=DblWake.checkNow(context);
+                            done("");
+                        }
                         else if (!h.postDelayed(this,500)) done("Reader stopped");
                     } catch (Exception | LinkageError e) { done("Read failed · "+e.getClass().getSimpleName()); }
                 }
@@ -209,15 +214,18 @@ public final class Dlp {
             if (page!=null) {
                 history.setText(tracePage?"Controller":"RGB trace");
                 restart.setVisibility(wakePage?View.VISIBLE:View.GONE);
+                check.setVisibility(wakePage?View.VISIBLE:View.GONE);
                 page.setText(wakePage?"Controller":"Wake log");
-                String wake="Restart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
+                String wake="Chip check on boot / wake · "+(DblWake.checking(context)?"ON":"OFF")+
+                    "\nRestart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
                 if (tracePage) message=trace.show(SystemClock.elapsedRealtime());
                 else if (wakePage) message=wake+"\n"+DblWake.status(context);
                 else {
                     String info=report==null?"Select Read DLP for service settings":
                         report.display(SystemClock.elapsedRealtime(),markedReport);
                     message=(ok?shown.identity+"\n":"")+(feedback.isEmpty()?"":feedback+"\n")+
-                        info+"\nService values · physical state unverified\n\n"+message;
+                        info+"\nService values · physical state unverified"+
+                        (chip.isEmpty()?"":"\nAI DBL on chip · "+chip)+"\n\n"+message;
                 }
             }
             readings.setText(message);
@@ -244,7 +252,7 @@ public final class Dlp {
             root.setBackground(bg);
             root.setPadding(dp(18),dp(10),dp(18),dp(10));
             root.addView(label("DLP diagnostics",20,Color.WHITE));
-            root.addView(label("AI DBL on chip · No hardware readback",14,0xffffd991));
+            root.addView(label("Read DLP compares AI DBL with the chip and corrects it",14,0xffffd991));
             viewport=new ScrollView(context);
             viewport.setVerticalScrollBarEnabled(true);
             viewport.setScrollbarFadingEnabled(false);
@@ -273,6 +281,14 @@ public final class Dlp {
             });
             clear=action("Clear",v -> { reference=null; markedReport=null; render(); });
             if (DblWake.supported()) {
+                check=action("DBL check",v -> {
+                    boolean enable=!DblWake.checking(context);
+                    DblWake.check(context,enable);
+                    render();
+                    Toast.makeText(context,enable ? "Chip check after boot / wake enabled" :
+                        "Chip check after boot / wake disabled",Toast.LENGTH_LONG).show();
+                });
+                check.setTextSize(12);
                 restart=action("DBL restart",v -> {
                     boolean enable=!DblWake.enabled(context);
                     DblWake.enable(context,enable);

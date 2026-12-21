@@ -33,6 +33,8 @@ public final class DblWake extends BroadcastReceiver {
         return c.getSharedPreferences(PREF,Context.MODE_PRIVATE);
     }
     static boolean enabled(Context c) { return supported() && prefs(c).getBoolean("enabled",false); }
+    static boolean checking(Context c) { return supported() && prefs(c).getBoolean("check",true); }
+    private static boolean active(Context c) { return enabled(c) || checking(c); }
     private static volatile String screen="not registered", vendor="manifest";
     private static volatile long started=-1, due;
     private static final WakeTrace gate=new WakeTrace();
@@ -57,7 +59,7 @@ public final class DblWake extends BroadcastReceiver {
             PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
             long now=SystemClock.elapsedRealtime(), up=SystemClock.uptimeMillis(), target=due;
             int boot=bootId(c);
-            return "App 1.0.9 · Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
+            return "Boot #"+boot+" · up "+now/1000+"s · asleep "+(now-up)/1000+"s"+
                 "\nWorker "+(worker!=null && worker.getLooper().getThread().isAlive() ? "OK" : "missing")+
                 " · app init "+(started<0 ? "missing" : (now-started)/1000+"s ago")+
                 " · interactive "+(power==null ? "?" : power.isInteractive())+
@@ -74,13 +76,27 @@ public final class DblWake extends BroadcastReceiver {
         prefs(c).edit().putBoolean("enabled",value).apply();
         note(c,value ? "Restart enabled" : "Restart disabled · timer cleared");
     }
+    static void check(Context c, boolean value) {
+        cancel();
+        gate.reset();
+        prefs(c).edit().putBoolean("check",value).apply();
+        note(c,value ? "Chip check enabled" : "Chip check disabled · timer cleared");
+    }
+    /** Requested by the user from the diagnostics panel. Call on the worker. */
+    static String checkNow(Context c) {
+        String result;
+        try { result=DblCheck.run(new Device(c,generation,adjustments.get(),true),DblChip.CHIP); }
+        catch (Exception | LinkageError e) { result="Check failed · "+e.getClass().getSimpleName(); }
+        note(c,"Manual · "+result);
+        return result;
+    }
     public static void adjustment() { adjustments.incrementAndGet(); }
 
     // Existing public receiver is observation only. Never dispatch writes from here.
     public static void observed(Context c,Intent intent) {
         if (c==null || !supported()) return;
         try {
-            if (!enabled(c)) return;
+            if (!active(c)) return;
             String a=intent.getAction();
             if (STR_ON.equals(a)) note(c,"Observed only · JMGO STR ON");
             else if ("jmgo.intent.action.sys.power.state".equals(a)) {
@@ -111,7 +127,7 @@ public final class DblWake extends BroadcastReceiver {
                 vendor="manifest + runtime";
             } catch (RuntimeException e) { vendor="manifest · "+e.getClass().getSimpleName(); }
         }
-        if (enabled(c)) note(c,"Process init · elapsed "+started/1000+"s");
+        if (active(c)) note(c,"Process init · elapsed "+started/1000+"s");
     }
     private static volatile Context app;
     private static volatile boolean sleeping;
@@ -149,11 +165,11 @@ public final class DblWake extends BroadcastReceiver {
             gate.reset();
             boolean waiting=due!=0;
             cancel();
-            if (enabled(c)) note(c,reason+(waiting ? " · timer cancelled" : ""));
+            if (active(c)) note(c,reason+(waiting ? " · timer cancelled" : ""));
             return;
         }
         com.jmgo.setting.mqtt.Management.resume(c);
-        if (!enabled(c)) return;
+        if (!active(c)) return;
         if (worker==null) { note(c,reason+" · no worker"); return; }
         long now=SystemClock.elapsedRealtime();
         if ((boot && bootSeen) || !gate.accept(boot,androidOn,now,now-SystemClock.uptimeMillis())) {
@@ -169,7 +185,7 @@ public final class DblWake extends BroadcastReceiver {
         else { cancel(); note(c,reason+" · queue failed"); }
     }
     private static void attempt(Context c,long event,long revision,String reason) {
-        if (event!=generation || !enabled(c)) return;
+        if (event!=generation || !active(c)) return;
         due=0;
         String result;
         Device device=null;
@@ -181,10 +197,16 @@ public final class DblWake extends BroadcastReceiver {
             if (remaining>0) result="Skipped · cooldown "+(remaining+999)/1000+"s";
             else if (revision!=adjustments.get()) result="Skipped · DBL edited during delay";
             else {
-                device=new Device(c,event,revision);
+                device=new Device(c,event,revision,false);
                 if (!device.ready()) result="Skipped · screen inactive or cancelled";
                 else if (!p.edit().putInt("boot",boot).putLong("when",now).commit()) result="Skipped · storage error";
-                else result=DblCycle.run(device);
+                else if (enabled(c)) {
+                    result=DblCycle.run(device);
+                    if (device.bothSent) {
+                        device.settle();
+                        result+=" · chip "+DblChip.afterCommand();
+                    }
+                } else result=DblCheck.run(device,DblChip.CHIP);
             }
         } catch (Exception | LinkageError e) { result="Check AI DBL · "+e.getClass().getSimpleName(); }
         if (device!=null && device.bothSent) Dlp.trace.sent(SystemClock.elapsedRealtime());
@@ -197,18 +219,20 @@ public final class DblWake extends BroadcastReceiver {
         final StringBuilder trace=new StringBuilder();
         final Context c;
         final long event,revision;
+        final boolean manual;
         final Method read,write;
-        Device(Context c,long event,long revision) throws Exception {
-            this.c=c; this.event=event; this.revision=revision;
+        Device(Context c,long event,long revision,boolean manual) throws Exception {
+            this.c=c; this.manual=manual; this.event=event; this.revision=revision;
             Class<?> api=Class.forName("com.jmgo.setting.recovery.OemDlpBinderClient");
             read=api.getMethod("getChecked",int.class);
             write=api.getMethod("set",int.class,int.class);
         }
         public boolean ready() {
             PowerManager power=(PowerManager)c.getSystemService(Context.POWER_SERVICE);
-            return !sleeping && event==generation && enabled(c) && power!=null && power.isInteractive();
+            return !sleeping && event==generation && (manual || active(c)) && power!=null && power.isInteractive();
         }
         public boolean unchanged() { return revision==adjustments.get(); }
+        public boolean cool() { return DblThermal.cool(); }
         public int saved() {
             int value=Settings.System.getInt(c.getContentResolver(),"dynamic_black_enabled",-1);
             trace.append(" saved=").append(value);

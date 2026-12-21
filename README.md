@@ -122,7 +122,7 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 
 **Refresh** shows the latest cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
 
-**Read DLP** is a manual, read-only snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. Service values can reflect saved policy. AI DBL activation on the chip and physical iris movement remain unverified.
+**Read DLP** is a manual snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. It ends with the AI DBL chip check described below, which can send one correction. Service values can reflect saved policy. Physical iris movement remains unverified.
 
 | JMGO service getter | Meaning |
 | --- | --- |
@@ -143,7 +143,7 @@ Only two confirmed OFF values offer **Test ON · 10s**. This optional experiment
 
 ### RGB history
 
-**RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred.
+**RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred from them.
 
 For a comparison, play the same moving SDR sequence twice at identical brightness, picture mode and aperture settings, once with DBL off and once on. Close the menu during playback to avoid changing picture brightness. Open **RGB trace** immediately afterwards and press **Refresh**. Keep the projector settings unchanged during each run. A single sample cannot establish modulation. The trace stays in RAM and is excluded from MQTT.
 
@@ -154,25 +154,35 @@ Press **Mark** after reading to keep a fresh monitor sample and any service repo
 
 On KD11CN firmware 1.1.52.6, use the same manual colour temperature and DUV controls as before. Set the white point once with AI DBL on, then once with it off. A new profile starts with the current firmware values. The app remembers both values together for each DBL state within each picture mode. Reset or undo in the editor updates the active pair.
 
-Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. There is no direct chip readback. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
+Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. The chip check is not used here. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
 
 To verify on the projector, close the editor, switch DBL, then reopen it and check both numbers. Switch back and repeat after restarting the app. Hardware validation is pending.
+
+### AI DBL chip check
+
+On KD11CN firmware 1.1.52.6, the app compares the saved AI DBL choice with the state reported by the DLP chip, 30 seconds after boot, 12 seconds after wake and at the end of **Read DLP**. If they differ, it sends the normal command once and reads the chip again. The result appears in **DLP diagnostics** and in **Wake log**. The automatic check starts enabled. Switch it with **DBL check** in **Wake log**.
+
+This was written from static analysis of the firmware and has not been tested on a projector. If the chip cannot be read, the log says so and nothing is sent.
+
+- **Heat comes first.** Turning AI DBL on makes the firmware set brightness to 100, which would cancel its own thermal reduction. The app never turns AI DBL on by itself unless every laser is at or below 55 °C and the DMD at or below 70 °C. A missing temperature counts as hot. This also applies to the restart below, the Gaming mode helper and the automatic restore, which additionally wait for brightness 100. The normal switch is not affected.
+- **Turning on** also requires brightness 100, brightness mode −1, a reported aperture of F/2 to F/5 and Auto Contrast off. Otherwise the difference is only reported.
+- **Reads are rare on purpose.** The driver uses one shared selector for this state and for the DMD temperature. A badly timed read can hide one temperature sample from the firmware, which then shows a sensor warning for about five seconds. Two in a row could shut the projector down, so the app selects the DBL state at most once a minute, never retries and does not poll. Please do not poll `/sys/class/jmgo_dlp/function_param` from other tools.
 
 ### Optional AI DBL restart
 
 On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → Management → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
 
-The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5 or Auto Contrast is on. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
+The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5, Auto Contrast is on or the projector is not known to be cool. When enabled, this restart replaces the automatic chip check for that event and logs the chip state afterwards. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
 
-You may notice a brief brightness change. Firmware rules can disable the anti-rainbow option and affect brightness or aperture when DBL turns on. If the device shuts down or the service fails between requests, check the normal switch. Android must deliver the event and keep the process alive through the delay. The diagnostics panel reports the last attempt, not physical activation. The Gaming mode helper is separate.
+You may notice a brief brightness change. Firmware rules can disable the anti-rainbow option and affect brightness or aperture when DBL turns on. If the device shuts down or the service fails between requests, check the normal switch. Android must deliver the event and keep the process alive through the delay. The Gaming mode helper is separate.
 
 ### Capture a wake report
 
-Open **DLP diagnostics → Wake log** once after installing. Confirm both AI DBL and restart are enabled. Allow at least a minute since the last attempt. Put the projector in standby, wake it, wait 20 seconds and press **Refresh** in **Wake log**. After a cold boot wait 35 seconds. Photograph the top of the panel including the latest log entries. Scroll down for older events. Select **Controller** for the picture snapshot. Refresh only redraws the panel from local state.
+Open **DLP diagnostics → Wake log** once after installing. Confirm AI DBL and either **DBL check** or **DBL restart** are enabled. Allow at least a minute since the last attempt. Put the projector in standby, wake it, wait 20 seconds and press **Refresh** in **Wake log**. After a cold boot wait 35 seconds. Photograph the top of the panel including the latest log entries. Scroll down for older events. Select **Controller** for the picture snapshot. Refresh only redraws the panel from local state.
 
 - **Worker**, **receivers** and **interactive** describe the app and Android at refresh time. **Asleep** is cumulative deep sleep since boot. **DBL edits** counts calls to the normal setter in this process.
 - The newest 12 events are kept locally across app restarts. Process init after a scheduled event without a result can indicate an interrupted timer. **Observed only** means the original app receiver saw a broadcast. That path never starts a DBL cycle.
-- **Checks** lists values in read order. Light is brightness, iris is aperture × 100, AC is auto contrast and ? indicates a missing reading or acknowledgement. Checks stop at the first blocker. **Sent** describes the request. Actual chip state remains unknown.
+- **Checks** lists values in read order. Light is brightness, iris is aperture × 100, AC is auto contrast and ? indicates a missing reading or acknowledgement. Checks stop at the first blocker. **Sent** describes the request. **Chip** is the state reported by the DLP chip, when it could be read.
 - A later Android screen-on can recover from a missed screen-off after 60 seconds. A repeated STR ON without an intervening OFF also requires evidence of deep sleep. The one-minute cooldown still applies.
 
 <a id="home-assistant"></a>

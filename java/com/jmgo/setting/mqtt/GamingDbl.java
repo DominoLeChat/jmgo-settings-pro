@@ -53,6 +53,7 @@ public final class GamingDbl {
         if (iris < 0 || ca < 0) return "iris / Contrast Auto state not readable";
         if (iris == 1) return "dynamic iris is on";
         if (ca == 1) return "Contrast Auto is on";
+        if (!com.jmgo.setting.diagnostics.DblThermal.cool()) return "temperature high or unknown";
         return null;
     }
 
@@ -63,7 +64,7 @@ public final class GamingDbl {
         lastWrite = t0;
         nap(VERIFY_MS);
         log("write(" + v + ", " + why + ") done; readback 0x380=" + rd(dlp, DBL) + " after " + (SystemClock.elapsedRealtime() - t0)
-                + " ms (remembered value, not proof of the circuit state)");
+                + " ms (remembered value); chip " + com.jmgo.setting.diagnostics.DblChip.afterCommand());
     }
 
     /** Start of doOn: memorise the state before Gaming mode touches anything. */
@@ -168,6 +169,7 @@ public final class GamingDbl {
                 int want = app.getSharedPreferences(ARPREFS, 0).getInt("want", -1);
                 if (want == 0) { log("event: AI DBL was switched off by the user during Gaming mode: re-application stopped"); stopInternal(); return; }
                 String skip = exclusion(app, dlp);
+                if (skip == null && !com.jmgo.setting.diagnostics.DblThermal.fullBrightness()) skip = "brightness is below 100, possibly a thermal cut";
                 if (skip != null) { log("event: AI DBL is off but not re-applied: " + skip); return; }
                 long now = SystemClock.elapsedRealtime();
                 if (now - lastWrite < MIN_GAP_MS) { log("event: not re-applied (rate limit: last write " + (now - lastWrite) + " ms ago, minimum " + MIN_GAP_MS + ")"); return; }
