@@ -37,7 +37,7 @@ public final class PhoneMenu {
         catch(Exception e){return "";}
     }
     private static boolean local(String s){
-        return s.toLowerCase(Locale.ROOT).matches(".*(pairing code|web control|read only|forget paired|file manager|mqtt|password|credential|region guard|reset|factory|adb |uninstall|update|power off|lsr|speckle|hcfr generator|clear data|clear cache).*");
+        return s.toLowerCase(Locale.ROOT).matches(".*(pairing code|web control|read only|forget paired|file manager|mqtt|password|credential|region guard|reset|factory|adb |uninstall|update|power off|lsr|speckle|hcfr|clear all app caches|clear data|manage storage|clear data|clear cache).*");
     }
     private static boolean scan(View v,List<View> out){
         if(!v.isShown())return true;

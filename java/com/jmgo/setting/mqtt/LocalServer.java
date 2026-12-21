@@ -81,7 +81,8 @@ final class LocalServer implements Runnable {
         return s==null?notice:s.info+"\n"+s.pairing.display()+(s.reached?"   ·   LAN request received":"   ·   Waiting for browser");
     }
     private boolean active() { return current==this; }
-    private InetAddress address() throws Exception {
+    private InetAddress address() throws Exception {return address(app);}
+    static InetAddress address(Context app) throws Exception {
         android.net.ConnectivityManager cm=(android.net.ConnectivityManager)app.getSystemService(Context.CONNECTIVITY_SERVICE);
         java.util.LinkedHashSet<android.net.Network> networks=new java.util.LinkedHashSet<>();
         networks.add(cm.getActiveNetwork());

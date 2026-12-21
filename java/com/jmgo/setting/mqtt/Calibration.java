@@ -6,7 +6,7 @@ import android.view.*;
 import android.widget.Toast;
 
 /** Unmanaged Android RGB patterns, not an HDR or HDMI range reference. */
-public final class Calibration extends UhdSurface {
+public final class Calibration extends View {
     private final Paint p=new Paint();
     private int index,selection;
     private static final String[] KEYS={"brightness","contrast","saturation","sharpness","white_kelvin","white_duv"};
@@ -17,7 +17,7 @@ public final class Calibration extends UhdSurface {
         Ent item=Ent.find(KEYS[selection]);
         busy=true;
         message="Reading…";
-        redraw();
+        invalidate();
         new Thread(()->{
             String value=null, note="";
             try {
@@ -40,7 +40,7 @@ public final class Calibration extends UhdSurface {
                 }
             }catch(Exception ex){note="Unavailable";}
             final String v=value, n=note;
-            post(()->{reading=v;message=n;busy=false;redraw();});
+            post(()->{reading=v;message=n;busy=false;invalidate();});
         },"JMGO-Pattern").start();
     }
     private boolean labels=true;
@@ -49,8 +49,8 @@ public final class Calibration extends UhdSurface {
     private static final int[] SOLID={0xff808080,Color.RED,Color.GREEN,Color.BLUE,Color.WHITE,Color.BLACK};
     private Calibration(View v) { super(v.getContext()); setFocusable(true); }
     private static int grey(int n) {return Color.rgb(n,n,n);}
-    void paintChart(Canvas c) {
-        int w=c.getWidth(),h=c.getHeight();
+    protected void onDraw(Canvas c) {
+        int w=getWidth(),h=getHeight();
         c.drawColor(Color.BLACK);
         if (index<3) {
             int n=index==0?17:16;
@@ -103,7 +103,7 @@ public final class Calibration extends UhdSurface {
                         if(k==23 || k==66){v.editing=false;v.labels=true;}
                     } else if (k==21 || k==22) v.index=(v.index+NAMES.length+(k==21?-1:1))%NAMES.length;
                     else if (k==23 || k==66) v.labels=!v.labels;
-                    v.redraw();
+                    v.invalidate();
                 }
                 return true;
             });

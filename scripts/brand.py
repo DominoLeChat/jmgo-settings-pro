@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3878').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.3'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3879').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.4'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.3,',names,'resource sets')
+print('JMGO Setting Pro 1.1.4,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -142,7 +142,7 @@ scoped(video/'VideoPage.smali','.method public onViewCreated(Landroid/view/View;
        hook.replace('module/system/SystemPage','module/video/VideoPage').replace('$MqttOpen','$CalibrationOpen').replace('{p0, p1}','{v0, v1}')+'\n\n'+before)
 (src/'assets/jmgo-console.html').write_bytes(Path(__file__).with_name('console.html').read_bytes())
 
-# 1.1.3 · reuse the original view models and existing motor key handlers.
+# 1.1.4 · reuse the original view models and existing motor key handlers.
 recovery=telemetry.parent
 plus=src/'smali_classes4/com/jmgo/setting/plus'
 mqtt='Lcom/jmgo/setting/mqtt/'
@@ -236,7 +236,7 @@ scoped(base/'module/dashboard/GridView.smali','.method private static final inne
 cfg=(recovery/'MqttCfg.smali').read_text()
 opener=(system/'SystemPage$MqttOpen.smali').read_text()
 rows=[]
-for slug,label,num in [('Web','Web control',1),('Apps','Apps',2),('Management','Management',3)]:
+for slug,label,num in [('Web','Web control',1),('Management','Management',3)]:
     (recovery/(slug+'ProCfg.smali')).write_text(cfg.replace('MqttCfg',slug+'ProCfg').replace('->populate(','->populate'+slug+'('))
     action=opener.replace('$MqttOpen','$'+slug+'Open').replace('MqttCfg',slug+'ProCfg').replace('"MQTT"','"'+label+'"')
     (system/('SystemPage$'+slug+'Open.smali')).write_text(action.replace('0x7f0a093e',hex(0x00fe1100+num)))
@@ -256,3 +256,21 @@ scoped(pane,'.method system()V','    .locals 7','''    .locals 7
     iget-object v1, p0, '''+header+'''->controls:Ljava/util/ArrayList;
     invoke-static {v0, v1}, Lcom/jmgo/setting/mqtt/Menu112;->stock(Landroid/widget/LinearLayout;Ljava/util/ArrayList;)V''')
 once(plus/'Plus.smali','.method private static setStockLayout(','.method public static setStockLayout(')
+
+# Extend the firmware's General > App permissions entry and its per-app page.
+perm=base/'permissions/PermissionsPage.smali'
+s=perm.read_text()
+for reg,out,ctx in [('v2','v2','v0'),('v3','v1','v1')]:
+    start=s.index('    const-string '+reg+', "app_permissions_title"')
+    end=s.index('    move-result-object '+out,start)+len('    move-result-object '+out)
+    s=s[:start]+'    const-string '+out+', "Apps"'+s[end:]
+perm.write_text(s)
+for name,extra in [('Apps',''),('Permissions',', v0')]:
+    call='    invoke-direct {p0, p1}, Lcom/jmgo/setting/permissions/PermissionsPage;->build'+name+'(Landroid/widget/LinearLayout;)V'
+    once(perm,call,'    invoke-static {p0, p1'+extra+'}, '+mqtt+'MqttUi;->manage'+name+'(Ljava/lang/Object;Landroid/widget/LinearLayout;'+('Ljava/lang/String;' if extra else '')+')V\n'+call)
+for slug in ['Weather','SystemApps','AudioAI']:
+    (recovery/(slug+'ProCfg.smali')).write_text(cfg.replace('MqttCfg',slug+'ProCfg').replace('->populate(','->populate'+slug+'('))
+once(base/'module/general/GeneralPage.smali','    invoke-static {v1}, Lcom/jmgo/setting/recovery/OutdoorWeather;->attachGeneral(Landroid/view/View;)V',
+     '    invoke-static {v0, v1}, '+mqtt+'MqttUi;->weatherEntry(Ljava/lang/Object;Landroid/view/View;)V')
+once(base/'module/audio/AudioPage.smali','    invoke-static/range {p1 .. p1}, '+mqtt+'Menu112;->audio(Landroid/view/View;)V',
+     '    invoke-static/range {p0 .. p1}, '+mqtt+'MqttUi;->soundEntry(Ljava/lang/Object;Landroid/view/View;)V')

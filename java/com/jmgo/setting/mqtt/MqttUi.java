@@ -320,7 +320,7 @@ public final class MqttUi {
         return null;
     }
     public static void populateWeb(Object page,View root){nativePage(page,root,"Web control");}
-    public static void populateApps(Object page,View root){nativePage(page,root,"Apps");}
+
     public static void populateManagement(Object page,View root){nativePage(page,root,"Management");}
 
     private static void nativePage(Object page,View root,String label){
@@ -331,40 +331,170 @@ public final class MqttUi {
             list.removeAllViews();
             MqttUi ui=new MqttUi(root.getContext(),list,page);
             if(label.equals("Web control"))ui.web(root);
-            else if(label.equals("Apps"))ui.apps(root);
+            else if(label.equals("System apps"))ui.systemList();
+            else if(label.equals("Outdoor weather"))ui.weather();
+            else if(label.equals("AI sound"))ui.sound();
             else {
                 ui.nav("MQTT & Home Assistant","com.jmgo.setting.recovery.MqttCfg",0x7f0a093e);
                 ui.button("Projector health",()->"15 min",()->new Management(root).health());
                 ui.button("DLP diagnostics",()->"",()->com.jmgo.setting.diagnostics.Dlp.show(root));
-                ui.button("HCFR generator",()->"SDR",()->Hcfr.start(root));
+                ui.button("HCFR direct",()->"SDR",()->{
+                    android.content.SharedPreferences pref=LocalServer.options(ui.ctx);
+                    ui.ask("HCFR computer IPv4",pref.getString("hcfr_pc",""),InputType.TYPE_CLASS_TEXT,value->{
+                        try{PGenerator.pc(value.trim());pref.edit().putString("hcfr_pc",value.trim()).apply();}
+                        catch(Exception ignored){}
+                        root.postDelayed(()->{if(root.isShown())Hcfr.direct(root,value);},250);
+                    });
+                });
+                ui.button("HCFR bridge",()->"Python",()->Hcfr.start(root));
             }
             ui.focusFirst(root);
         } catch(Exception e){android.util.Log.w("SettingPro","Page unavailable",e);}
     }
 
-    private void apps(View root)throws Exception{
-
-        button("Android app settings",()->"",()->new Management(root).allApps());
-        button("Include system apps",()->"",()->new Management(root).apps(true));
-        button("Uninstall, data & permissions",()->"Choose an app below",()->new Management(root).apps(false));
-        new Thread(()->{
-            android.content.pm.PackageManager pm=ctx.getPackageManager();
-            java.util.TreeMap<String,android.content.pm.ApplicationInfo> user=new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            try {
-                for(android.content.pm.ApplicationInfo a:pm.getInstalledApplications(0))
-                    if((a.flags&android.content.pm.ApplicationInfo.FLAG_SYSTEM)==0)user.put(a.loadLabel(pm)+"\n"+a.packageName,a);
-            } catch(RuntimeException ignored){}
-            root.post(()->{
-                if(!root.isAttachedToWindow())return;
-                for(String label:user.keySet()){
-                    android.content.pm.ApplicationInfo a=user.get(label);
-                    try{button(label.split("\n")[0],()->a.packageName,()->new Management(root).details(a));}
-                    catch(Exception ignored){}
-                }
-            });
-        },"JMGO-Apps").start();
+    public static void manageApps(Object page,LinearLayout list){
+        try{
+            MqttUi ui=new MqttUi(list.getContext(),list,page);
+            ui.nav("System apps","com.jmgo.setting.recovery.SystemAppsProCfg",0xfe1201);
+            ui.button("Clear all app caches",()->"",()->AppActions.ask(list,null,AppActions.Action.CACHE));
+        }catch(Exception e){android.util.Log.w("Apps","List",e);}
     }
+    public static void managePermissions(Object page,LinearLayout list,String pkg){
+        try{
+            MqttUi ui=new MqttUi(list.getContext(),list,page);
+            android.content.pm.PackageManager pm=ui.ctx.getPackageManager();
+            android.content.pm.ApplicationInfo a=pm.getApplicationInfo(pkg,0);
+            android.content.Intent lean=pm.getLeanbackLaunchIntentForPackage(pkg);
+            android.content.Intent launch=lean!=null?lean:pm.getLaunchIntentForPackage(pkg);
+            if(launch!=null)ui.button("Open",()->"",()->ui.launch(launch));
+            if(a.manageSpaceActivityName!=null)ui.button("Manage storage",()->"",()->ui.launch(new android.content.Intent().setClassName(pkg,a.manageSpaceActivityName)));
+            if((a.flags&129)==0&&a.uid!=android.os.Process.myUid()){
+                for(AppActions.Action op:new AppActions.Action[]{AppActions.Action.DATA,AppActions.Action.REMOVE})
+                    ui.button(op.label,()->"",()->AppActions.ask(list,a,op));
+            }
+        }catch(Exception e){android.util.Log.w("Apps","Package unavailable",e);}
+    }
+    private void launch(android.content.Intent intent){
+        try{ctx.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));}
+        catch(RuntimeException e){android.widget.Toast.makeText(ctx,"App unavailable",0).show();}
+    }
+    private void systemList()throws Exception{
+        android.content.pm.PackageManager pm=ctx.getPackageManager();
+        List<android.content.pm.ApplicationInfo> apps=pm.getInstalledApplications(0);
+        java.util.Collections.sort(apps,new android.content.pm.ApplicationInfo.DisplayNameComparator(pm));
+        for(android.content.pm.ApplicationInfo a:apps)if((a.flags&1)!=0){
+            String name=shortName(a.loadLabel(pm).toString());
+            android.content.Intent lean=pm.getLeanbackLaunchIntentForPackage(a.packageName);
+            android.content.Intent i=lean!=null?lean:pm.getLaunchIntentForPackage(a.packageName);
+            button(name,()->i==null?"":"Open",()->{
+                if(i==null)android.widget.Toast.makeText(ctx,a.packageName,0).show();
+                else launch(i);
+            });
+        }
+    }
+    private static String shortName(String label){
+        return label.length()>24?label.substring(0,23)+"…":label;
+    }
+    private static final String WEATHER="com.jmgo.setting.recovery.OutdoorWeather";
+    private static final String PREF="jmgo_weather_v1";
+    public static void populateSystemApps(Object p,View v){nativePage(p,v,"System apps");}
+    public static void populateWeather(Object p,View v){nativePage(p,v,"Outdoor weather");}
+    public static void populateAudioAI(Object p,View v){nativePage(p,v,"AI sound");}
 
+    private static java.lang.ref.WeakReference<List<View>> audio=new java.lang.ref.WeakReference<>(null);
+    private static void entry(Object page,LinearLayout root,String label,String cls,int id,int pos,List<View> children)throws Exception{
+        Context c=root.getContext();
+        Object row=Class.forName(CI).getConstructor(Context.class).newInstance(c);
+        Rf.call(row,"buildButton","button",label,null,fn1i(item->{
+            try{
+                if(children!=null)audio=new java.lang.ref.WeakReference<>(children);
+                Object sub=Class.forName("com.jmgo.setting.recovery."+cls+"ProCfg").getConstructor(Context.class).newInstance(c);
+                Rf.scall("com.jmgo.setting.recovery.CustomMenuNavigation","openSecondLevel",page,item,sub,id);
+            }catch(Exception e){android.util.Log.w("Settings","Page",e);}
+        }));
+        Rf.scall("com.jmgo.setting.utils.ViewExtKt","addConfigItem",root,row);
+        View v=(View)row;
+        root.removeView(v);root.addView(v,Math.min(pos,root.getChildCount()));
+        if(children==null){
+            Runnable sync=()->{try{Rf.call(row,"setValueString",shortName(c.getSharedPreferences(PREF,0).getString("city","Paris")));}catch(Exception ignored){}};
+            sync.run();
+            v.getViewTreeObserver().addOnGlobalFocusChangeListener((old,next)->{if(next==v)sync.run();});
+        }
+    }
+    public static void weatherEntry(Object page,View root){
+        try{entry(page,(LinearLayout)root,"Outdoor weather","Weather",0xfe1202,2,null);}
+        catch(Exception e){android.util.Log.w("Weather","Entry",e);}
+    }
+    public static void soundEntry(Object page,View root){
+        if(!(root instanceof LinearLayout))return;
+        LinearLayout l=(LinearLayout)root;List<View> rows=new ArrayList<>();
+        for(int i=0;i<l.getChildCount();i++){
+            View v=l.getChildAt(i);
+            if(String.valueOf(v.getTag()).startsWith("settings_plus_ai_")||Menu112.title(v).startsWith("ai "))rows.add(v);
+        }
+        if(rows.isEmpty())return;
+        try{
+            entry(page,l,"AI sound","AudioAI",0xfe1203,l.indexOfChild(rows.get(0)),rows);
+            for(View v:rows)l.removeView(v);
+        }catch(Exception e){android.util.Log.w("Audio","Entry",e);}
+    }
+    private void sound()throws Exception{
+        List<View> rows=audio.get();
+        if(rows!=null)for(View v:rows){
+            if(v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);
+            if(firstItem==null)firstItem=v;
+            group.addView(v);
+        }
+    }
+    private void weather()throws Exception{
+        android.content.SharedPreferences prefs=ctx.getSharedPreferences(PREF,0);
+        button("City",()->shortName(prefs.getString("city","Paris")),()->ask("Search for a city","",InputType.TYPE_CLASS_TEXT,this::search));
+        button("Provider",()->prefs.getString("provider","Open-Meteo"),()->{
+            prefs.edit().putString("provider","Open-Meteo".equals(prefs.getString("provider","Open-Meteo"))?"MET Norway":"Open-Meteo").apply();
+            reloadWeather();
+        });
+        button("Refresh weather",()->"",this::reloadWeather);
+    }
+    private void reloadWeather(){
+        ctx.getSharedPreferences(PREF,0).edit().putLong("attempt",0).apply();
+        try{Rf.scall(WEATHER,"repaint",ctx);Rf.scall(WEATHER,"refresh",ctx);}catch(Exception ignored){}
+        refresh();
+    }
+    private int searchId;
+    private void search(String key){
+        if(key.trim().length()<2)return;
+        final int request=++searchId;
+        android.widget.Toast.makeText(ctx,"Searching…",0).show();
+        new Thread(()->{
+            org.json.JSONArray hits=null;
+            try{
+                java.net.URL url=new java.net.URL("https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&name="+java.net.URLEncoder.encode(key.trim(),"UTF-8"));
+                java.net.URLConnection conn=url.openConnection();conn.setConnectTimeout(5000);conn.setReadTimeout(6000);
+                try(java.util.Scanner in=new java.util.Scanner(conn.getInputStream(),"UTF-8")){
+                    hits=new org.json.JSONObject(in.useDelimiter("\\A").next()).optJSONArray("results");
+                }
+            }catch(Exception ignored){}
+            org.json.JSONArray found=hits;
+            main.post(()->{
+                if(request!=searchId||!group.isAttachedToWindow())return;
+                try{
+                    while(group.getChildCount()>3)group.removeViewAt(3);
+                    while(refreshers.size()>3)refreshers.remove(3);
+                    if(found==null||found.length()==0){android.widget.Toast.makeText(ctx,"No results or connection",0).show();return;}
+                    for(int i=0;i<found.length();i++){
+                        org.json.JSONObject place=found.getJSONObject(i);
+                        String city=place.getString("name");
+                        button(shortName(city+" · "+place.optString("admin1","")),()->place.optString("country_code",""),()->{
+                            ctx.getSharedPreferences(PREF,0).edit().putString("city",city)
+                                .putString("lat",place.optString("latitude")).putString("lon",place.optString("longitude")).apply();
+                            reloadWeather();giveFocus();
+                        });
+                    }
+                    group.getChildAt(3).requestFocus();
+                }catch(Exception e){android.util.Log.w("Weather","Selection",e);}
+            });
+        },"JMGO-City").start();
+    }
     private void web(View root)throws Exception{
         android.content.SharedPreferences pref=LocalServer.options(ctx);
         toggle("Web control",pref.getBoolean("on",false),v->LocalServer.set(ctx,"on",v));
@@ -372,10 +502,10 @@ public final class MqttUi {
         toggle("File manager",pref.getBoolean("files",true),v->LocalServer.set(ctx,"files",v));
         button("Local address",LocalServer::url,()->refresh());
         button("Pairing code",LocalServer::code,()->refresh());
-        button("Connection",LocalServer::state,()->new Management(root).aboutWeb());
+        button("Connection",LocalServer::state,()->android.widget.Toast.makeText(ctx,LocalServer.status(),1).show());
         button("New pairing code",()->"",()->LocalServer.restart(ctx));
         button("Forget paired devices",()->"",()->{LocalServer.stop();Pairing.revoke(ctx);LocalServer.restart(ctx);});
-        button("HTTP on trusted LAN only",()->"Details",()->new Management(root).aboutWeb());
+        button("HTTP · Private LAN only",()->"",()->android.widget.Toast.makeText(ctx,"Unencrypted connection. Do not forward port 8787.",1).show());
         root.post(new Runnable(){public void run(){
             if(!root.isAttachedToWindow())return;
             refresh();root.postDelayed(this,1500);

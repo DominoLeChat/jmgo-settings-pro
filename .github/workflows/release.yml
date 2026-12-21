@@ -43,6 +43,8 @@ jobs:
           java -cp work/tests com.jmgo.setting.mqtt.LocalTest
           node tests/ConsoleTest.js
           python3 -B tests/HcfrTest.py
+          javac -d work/tests java/com/jmgo/setting/mqtt/PGenerator.java tests/PGeneratorTest.java
+          java -cp work/tests com.jmgo.setting.mqtt.PGeneratorTest
           cp scripts/hcfr.py work/hcfr.py
           java -cp work/tests com.jmgo.setting.mqtt.WhitePointTest
           java -cp work/tests com.jmgo.setting.update.ReleaseTest
@@ -56,7 +58,7 @@ jobs:
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3878' versionName='JMGO Setting Pro 1.1.3'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3879' versionName='JMGO Setting Pro 1.1.4'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -90,7 +92,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.1.3-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.1.4-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -127,7 +129,7 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.3.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.4.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
           cp staging/hcfr.py dist/
@@ -137,10 +139,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.1.3
-          title="JMGO Setting Pro 1.1.3"
+          tag=v1.1.4
+          title="JMGO Setting Pro 1.1.4"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3878. System now has native Web control, Apps and Management pages. File manager defaults on inside paired HTTP access. Use only on a trusted LAN. Disable Read only for phone commands. Android confirmations remain local. JMGO Temp now offers Stock layout on its last tab. UHD focus and calibration surfaces. Experimental HCFR SDR generator with optional hcfr.py bridge. Projector and meter verification pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3879. General → Apps now extends the native permissions list with JMGO uninstall and data clearing. Cache clearing is global and requires confirmation. Native weather, AI sound and confirmation dialogs. Restored in-window focus charts. Experimental HCFR direct SDR mode via Raspberry Pi generator with Python fallback. See README for setup. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0

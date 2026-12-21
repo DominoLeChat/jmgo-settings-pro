@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.2 | Install 1.1.3 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.3 | Install 1.1.4 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.3.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.4.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.3.apk
-adb install -r JMGO-Setting-Pro-1.1.3.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.4.apk
+adb install -r JMGO-Setting-Pro-1.1.4.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,26 +65,27 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.3 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.1.4 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.1.3 · Management and calibration
+## 1.1.4 · Management and calibration
 
 This release targets KD11CN on 1.1.52.6 and has not been tested on hardware.
 
 Open **System → Management** for projector health, MQTT, HCFR and DLP diagnostics. Check for app updates is at the top of System. In JMGO Temp, move right to the last tab and press Down then OK to switch Stock layout.
 
-### 1.1.3 · First run and changes
+### 1.1.4 · First run and changes
 
 - **Connecting a phone** — On the projector, open **System → Web control → On**. Wait for the displayed URL and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
 - **File transfer** — File manager defaults on inside Web control. Read only allows browsing and downloads. Turn it off to upload or delete. Go to **System → Projector files → Browse folder**. Upload, download and delete operate on Setting Pro’s private transfer directory. Files remain between sessions until deleted or app data is cleared. Each name needs a letter or digit first, up to 70 letters, digits, underscores or hyphens before a single extension. JPG, JPEG, PNG, WebP, PDF, TXT, MP3 and MP4 are allowed. No overwrite. Limits are 12 MiB each, 64 MiB total and 64 items. Only transfer trusted files. Files are sent in clear text.
-- **Manual focus** — Up/Down uses stock focus commands. Left/Right cycles through concentric targets, line pairs and your transferred photos. Use a landscape 3840 × 2160 JPEG for best results. A dedicated surface requests 3840 × 2160. The footer displays the actual buffer size. Output detail depends on the Android compositor and optical path.
+- **Manual focus** — Up/Down uses stock focus commands. Left/Right cycles through concentric targets, line pairs and your transferred photos. Use a landscape 3840 × 2160 JPEG for best results. The 1.1.2 in-window renderer is restored because the dedicated surface in 1.1.3 could leave this screen blank. The chart uses UHD coordinates at the Android window resolution. Output detail depends on the Android compositor and optical path.
 - **Region Guard** — On first menu opening, the app requests Android VPN consent where necessary. An explicit off setting is preserved. An active VPN takes precedence. The existing boot and update receiver restarts enabled, authorised sessions. Hide legacy dialog remains opt-in because it edits an Android system rule.
-- **System → Apps** lists downloaded apps and can include system apps. Select a package to view requested permissions, open Android app info for storage and cache controls, launch the app or request uninstall for a downloaded app. Android handles removal and app details, including permissions and storage where supported by the firmware.
-- **Projection** asks before opening automatic positioning, alignment and picture recall through supported menu and dashboard actions. Cancel has initial focus. Firmware automation and external controls remain independent. Picture groups Extreme Speed MEMC with Motion compensation. Sound has an expandable AI section. The weather search uses an English keyboard.
+- **General → Apps** extends the existing native permissions page. Choose a downloaded app to open it, request uninstall, clear its data or adjust supported permissions. Some apps also provide their own storage management screen. The separate System apps list is for inspection and launch. The JMGO service provides **Clear all app caches** globally. This affects every app and is separate from **Clear data**, which removes the selected app’s local files and sign-in state. Each destructive request opens a confirmation with Cancel selected. A submitted request does not verify completion. Reopen Apps to check. No dependency on an external Android Settings screen.
+- **General → Outdoor weather** uses a native city search and provider selector. **Sound → AI sound** groups the existing options in a native page. Update and movement prompts use JMGO's common dialog.
+- **Projection** asks before opening automatic positioning, alignment and picture recall through supported menu and dashboard actions. Cancel has initial focus. Firmware automation and external controls remain independent. Picture groups Extreme Speed MEMC with Motion compensation. 
 - **DMD alert** — A fresh sample within 5 °C of the reported shutdown temperature triggers a brief on-screen message. It can repeat after 15 minutes or on escalation. This uses the existing monitor and depends on its availability. It does not replace hardware protection.
 
 ### Management and calibration
@@ -100,13 +101,15 @@ Open **System → Management** for projector health, MQTT, HCFR and DLP diagnost
 
 ### HCFR generator (experimental SDR)
 
-Use the Windows HCFR PGenerator option with the optional [Python bridge](scripts/hcfr.py). It accepts commands from HCFR on the same PC and sends centred 8-bit RGB patches to the app. No probe drivers are needed on Android.
+**Direct mode (no Python or web control required)**
 
-1. Connect the PC and projector to the same trusted private network. Enable **System → Web control**, turn **Read only** off, and select **New pairing code**. Close the web menu.
-2. Open **System → Management → HCFR generator**. Keep the pattern window in front.
-3. Download `hcfr.py` from the same release. With Python 3.9 or newer, run `py hcfr.py 192.168.0.99` using your projector IP. Enter the code when prompted. A black field indicates the bridge sent its first patch.
-4. In HCFR on that PC choose PGenerator at the printed PC address (UDP 1977, TCP 85). Use SDR and verify a single grey, red and green patch before measuring. Allow for network, compositor and meter settling time. Stop if patches lag, change order or remain static.
-5. Press Ctrl+C to exit the bridge and revoke its token. Press Back on the projector to exit the generator. It closes after five idle minutes.
+1. On a trusted private LAN, connect the PC and projector to the same subnet. Open **System → Management → HCFR direct** and enter the **PC's** private IPv4 address. The IP filter limits incoming patterns to that computer. The protocol is unencrypted and has no authentication.
+2. Wait for **Ready**. In HCFR for Windows, select **Raspberry Pi** under Generator configuration. Disable **rPi user pattern** and **Display triplets**. Start displaying SDR patches. HCFR discovers the receiver over UDP 1977 and connects on TCP 85. Test red, green and grey before starting measurements. Stop if the sequence stalls or colours do not match.
+3. Press Back to close the listener. It also closes after five idle minutes or detected sleep. The app accepts centred 8-bit RGB rectangles. The meter stays on the PC.
+
+**Fallback if port 85 or broadcast discovery is unavailable on Android**
+
+Enable **System → Web control**, turn **Read only** off, and select **New pairing code**. Open **System → Management → HCFR bridge**. Download [hcfr.py](scripts/hcfr.py) from the release. On the same Windows PC as HCFR, run `py hcfr.py 192.168.0.99` with the projector address and enter the code. Use the same Raspberry Pi settings above. Press Ctrl+C to exit and revoke the bridge token. Press Back on the projector. Turn off Web control if no longer needed.
 
 The app draws on an Android surface. Output range, resampling, colour management and timing need on-device verification. This path cannot establish HDMI levels or HDR and Dolby Vision accuracy. The bridge controls patches only. HCFR handles measurements. Protocol reference for interoperability — [dogegen](https://github.com/ledoge/dogegen).
 

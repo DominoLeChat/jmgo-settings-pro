@@ -2,33 +2,19 @@ package com.jmgo.setting.mqtt;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.view.*;
+import android.view.View;
 
-abstract class UhdSurface extends SurfaceView implements SurfaceHolder.Callback {
+/** UHD coordinates in the same window as the settings UI, at compositor resolution. */
+abstract class UhdSurface extends View {
     int width,height;
-    UhdSurface(Context c){
-        super(c);
-        SurfaceView layer=this;
-        layer.setZOrderOnTop(true);
-        getHolder().addCallback(this);
-        getHolder().setFixedSize(3840,2160);
-    }
-    public void surfaceCreated(SurfaceHolder h){}
-    public void surfaceDestroyed(SurfaceHolder h){width=height=0;}
-    public void surfaceChanged(SurfaceHolder h,int format,int w,int hgt){redraw();}
+    UhdSurface(Context c){super(c);}
     abstract void paintChart(Canvas c);
+    protected void onDraw(Canvas c){
+        width=getWidth();height=getHeight();
+        paintChart(c);
+    }
     boolean redraw(){
-        SurfaceHolder h=getHolder();
-        if(!h.getSurface().isValid())return false;
-        try{
-            Canvas c=h.lockCanvas();
-            if(c==null)return false;
-            try{width=c.getWidth();height=c.getHeight();paintChart(c);}
-            finally{h.unlockCanvasAndPost(c);}
-            return true;
-        }catch(RuntimeException e){
-            android.util.Log.w("JMGO","Surface unavailable",e);
-            return false;
-        }
+        if(!isShown())return false;
+        invalidate();return true;
     }
 }

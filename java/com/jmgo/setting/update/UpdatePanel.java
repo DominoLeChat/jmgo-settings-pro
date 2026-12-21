@@ -29,7 +29,7 @@ final class UpdatePanel {
     UpdatePanel(View anchor, Release r, Runnable start, Runnable closed) {
         release=r;
         context=anchor.getContext();
-        dialog=new Dialog(context, android.R.style.Theme_Material_NoActionBar);
+        dialog=new Dialog(context, 0x7f1200ea);
         Window w=dialog.getWindow();
         WindowManager.LayoutParams params=w.getAttributes();
         params.type=WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
@@ -38,32 +38,28 @@ final class UpdatePanel {
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         w.setGravity(Gravity.CENTER);
 
-        LinearLayout root=new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(round(NAVY,16));
-        root.setPadding(dp(24),dp(19),dp(24),dp(18));
-        stage=label("APP UPDATE   /   GITHUB",13,MINT);
-        root.addView(stage);
-        TextView title=label("JMGO Setting Pro "+r.version,23,Color.WHITE);
-        title.setPadding(0,dp(5),0,dp(10));
-        root.addView(title);
+        View panel=android.view.LayoutInflater.from(context).inflate(0x7f0d0070,null);
+        stage=panel.findViewById(0x7f0a017f);
+        stage.setText("JMGO Setting Pro "+r.version);
+        stage.setTextSize(18);
+        info=panel.findViewById(0x7f0a017d);
+        info.setText("Download "+Release.mb(r.size)+" MB from GitHub?");
+        info.getLayoutParams().height=-2;
+        LinearLayout root=(LinearLayout)info.getParent();
+        root.getLayoutParams().height=-2;
         bar=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(false);
         bar.setMax(100);
         bar.setProgressTintList(ColorStateList.valueOf(MINT));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff405268));
         bar.setVisibility(View.GONE);
-        root.addView(bar,new LinearLayout.LayoutParams(-1,dp(14)));
-        info=label("Download "+Release.mb(r.size)+" MB from GitHub?\nAndroid will ask before installing.",16,0xffdae5f4);
-        info.setPadding(0,dp(4),0,dp(16));
-        root.addView(info);
-        LinearLayout actions=new LinearLayout(context);
-        root.addView(actions,new LinearLayout.LayoutParams(-1,-2));
-        primary=button(actions,"Download",v -> start.run());
-        secondary=button(actions,"Later",v -> dialog.dismiss());
-        dialog.setContentView(root);
-        DisplayMetrics dm=context.getResources().getDisplayMetrics();
-        w.setLayout(Math.min(dp(490),dm.widthPixels*92/100),-2);
+        root.addView(bar,root.indexOfChild(info),new LinearLayout.LayoutParams(-1,dp(8)));
+        primary=panel.findViewById(0x7f0a017e);
+        secondary=panel.findViewById(0x7f0a017c);
+        primary.setText("Download");secondary.setText("Later");
+        primary.setOnClickListener(v->start.run());secondary.setOnClickListener(v->dialog.dismiss());
+        dialog.setContentView(panel);
+        w.setLayout(-1,-1);
         View.OnAttachStateChangeListener listener=new View.OnAttachStateChangeListener() {
             public void onViewAttachedToWindow(View v) {}
             public void onViewDetachedFromWindow(View v) { dismiss(); }
@@ -78,45 +74,6 @@ final class UpdatePanel {
     }
 
     private int dp(int n) { return Math.round(context.getResources().getDisplayMetrics().density*n); }
-    private GradientDrawable round(int color,int radius) {
-        GradientDrawable bg=new GradientDrawable();
-        bg.setCornerRadius(dp(radius));
-        bg.setColor(color);
-        return bg;
-    }
-    private TextView label(String text,int size,int color) {
-        TextView v=new TextView(context);
-        v.setTextSize(size);
-        v.setTextColor(color);
-        v.setSingleLine(false);
-        v.setMaxLines(Integer.MAX_VALUE);
-        v.setEllipsize(null);
-        v.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        v.setText(text);
-        return v;
-    }
-    private void focus(Button b,boolean selected) {
-        com.jmgo.setting.mqtt.Skin.button(b);
-        b.setPadding(dp(6),dp(4),dp(6),dp(4));
-    }
-    private Button button(LinearLayout actions,String text,View.OnClickListener click) {
-        Button b=new Button(context);
-        b.setAllCaps(false);
-        b.setText(text);
-        b.setTextSize(16);
-        b.setGravity(Gravity.CENTER);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setFocusable(true);
-        b.setOnClickListener(click);
-        b.setOnFocusChangeListener((v,f) -> focus(b,f));
-        focus(b,false);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1f);
-        lp.setMargins(dp(4),0,dp(4),0);
-        actions.addView(b,lp);
-        return b;
-    }
-
     void progress(long bytes,boolean verifying) {
         if (!dialog.isShowing()) return;
         if (bar.getVisibility()!=View.VISIBLE) {

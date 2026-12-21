@@ -7,7 +7,7 @@ import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.*;
 
-public final class FocusChart extends UhdSurface {
+public final class FocusChart extends View {
     private static WeakReference<FocusChart> current=new WeakReference<>(null);
     private final Paint p=new Paint();
     private final ArrayList<File> photos=new ArrayList<>();
@@ -37,7 +37,7 @@ public final class FocusChart extends UhdSurface {
     }
     private void next(int delta){
         int count=photos.size()+2;
-        index=(index+delta+count)%count;photo=null;redraw();
+        index=(index+delta+count)%count;photo=null;invalidate();
         int selected=index;
         if(selected<2)return;
         loader.execute(()->{
@@ -51,12 +51,12 @@ public final class FocusChart extends UhdSurface {
             while(opts.outWidth/opts.inSampleSize>3840||opts.outHeight/opts.inSampleSize>2160)opts.inSampleSize*=2;
             opts.inJustDecodeBounds=false;
             Bitmap image=BitmapFactory.decodeFile(name,opts);
-            post(()->{if(isAttachedToWindow()&&index==selected){photo=image;redraw();}});
+            post(()->{if(isAttachedToWindow()&&index==selected){photo=image;invalidate();}});
         });
     }
-    void paintChart(Canvas c){
+    protected void onDraw(Canvas c){
         c.drawColor(0xff151515);
-        c.scale(c.getWidth()/3840f,c.getHeight()/2160f);
+        c.scale(getWidth()/3840f,getHeight()/2160f);
         if(index==0){
             p.setColor(0xff696969);
             for(int x=0;x<3840;x+=120)c.drawRect(x,0,x+2,2160,p);
@@ -80,7 +80,7 @@ public final class FocusChart extends UhdSurface {
         }
         p.setColor(0xff121920);c.drawRect(1170,2010,2670,2110,p);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(42);p.setColor(Color.WHITE);p.setAntiAlias(true);
-        c.drawText("↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+2)+"     "+width+" × "+height,1920,2074,p);
+        c.drawText("↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+2)+"     Back to close",1920,2074,p);
         p.setAntiAlias(false);
     }
 }

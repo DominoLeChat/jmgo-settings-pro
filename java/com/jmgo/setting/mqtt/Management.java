@@ -78,15 +78,6 @@ public final class Management {
         dialog.getWindow().setLayout(Math.min(dp(660),m.widthPixels*9/10),m.heightPixels*9/10);
         first.requestFocus();
     }
-    void leave(Runnable r) {dialog.dismiss();anchor.post(r);}
-    void aboutWeb(){
-        text("Web control",23,Color.WHITE);
-        text(LocalServer.status(),17,Color.WHITE);
-        text("Use the displayed HTTP address on a trusted LAN. Traffic is unencrypted. Pair within five minutes. Read only blocks commands, uploads and deletion. File browsing and downloads are still available when enabled.",16,Color.WHITE);
-        text("Changing access mode requires the matching pairing. Web control resumes after wake until switched off.",16,Color.WHITE);
-        open(button("Close",dialog::dismiss));
-    }
-    void allApps(){launch(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));}
     void health() {
         text("Projector health",22,Color.WHITE);
         status=text("Reading…",16,0xffcfe9f5);
@@ -113,67 +104,6 @@ public final class Management {
             }});
         },"JMGO-Health").start();
     }
-    void apps(boolean all) {
-        text(all?"All apps":"Installed apps",23,Color.WHITE);
-        Button filter=button(all?"Show downloaded apps":"Include system apps",()->leave(()->new Management(anchor).apps(!all)));
-        button("Android app settings",()->launch(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
-        TextView progress=text("Loading apps…",14,0xffeadbff);
-        open(filter); PhoneMenu.track(dialog);
-        new Thread(()->{
-            android.content.pm.PackageManager pm=ctx.getPackageManager();
-            java.util.TreeMap<String,android.content.pm.ApplicationInfo> entries=new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-            try {
-                for(android.content.pm.ApplicationInfo a:pm.getInstalledApplications(0)){
-                    if(!all&&(a.flags&android.content.pm.ApplicationInfo.FLAG_SYSTEM)!=0)continue;
-                    entries.put(a.loadLabel(pm)+"  ·  "+a.packageName,a);
-                }
-            }catch(RuntimeException ignored){}
-            progress.post(()->{
-                if(!dialog.isShowing())return;
-                progress.setText(entries.size()+" apps visible");
-                for(String label:entries.keySet()){
-                    android.content.pm.ApplicationInfo a=entries.get(label);
-                    button(label,()->new Management(anchor).details(a));
-                }
-            });
-        },"JMGO-Apps").start();
-    }
-    void details(android.content.pm.ApplicationInfo a){
-        String name=a.packageName;
-        android.net.Uri uri=android.net.Uri.fromParts("package",name,null);
-        text(a.loadLabel(ctx.getPackageManager()).toString(),22,Color.WHITE);
-        text(name+(a.enabled?"":" · Disabled"),15,0xffeadbff);
-        text("Use Android app info to manage permissions, clear data or cache, or force stop. Options depend on the firmware.",15,0xffc7dae7);
-        Button first=button("Android app info · Clear cache, data & permissions",()->launch(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,uri)));
-        button("View requested permissions",()->{
-            Management sheet=new Management(anchor);
-            sheet.text("Requested permissions",22,Color.WHITE);
-            Button back=sheet.button("Back",sheet.dialog::dismiss);
-            try{
-                android.content.pm.PackageManager pm=ctx.getPackageManager();
-                String[] names=pm.getPackageInfo(name,android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
-                if(names==null||names.length==0)sheet.text("None requested",16,Color.WHITE);
-                if(names!=null)for(String permission:names){
-                    boolean granted=pm.checkPermission(permission,name)==android.content.pm.PackageManager.PERMISSION_GRANTED;
-                    sheet.text((granted?"Granted   ":"Denied   ")+permission,15,Color.WHITE);
-                }
-            }catch(Exception e){sheet.text("Unavailable",16,Color.WHITE);}
-            sheet.open(back);
-            PhoneMenu.track(sheet.dialog);
-        });
-        android.content.Intent lean=ctx.getPackageManager().getLeanbackLaunchIntentForPackage(name);
-        android.content.Intent app=lean!=null?lean:ctx.getPackageManager().getLaunchIntentForPackage(name);
-        if(app!=null)button("Open",()->launch(app));
-        if((a.flags&android.content.pm.ApplicationInfo.FLAG_SYSTEM)==0)button("Uninstall…",()->launch(new android.content.Intent(android.content.Intent.ACTION_DELETE,uri)));
-        button("Back",dialog::dismiss);
-        open(first); PhoneMenu.track(dialog);
-    }
-    private void launch(android.content.Intent intent){
-        try{
-            ctx.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-            dialog.dismiss();
-        }catch(RuntimeException e){Toast.makeText(ctx,"Android has no available handler for this action",Toast.LENGTH_LONG).show();}
-    }
     private static boolean considered;
     public static void ready(Context context){
         resume(context);
@@ -186,11 +116,11 @@ public final class Management {
             android.net.ConnectivityManager cm=(android.net.ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);
             android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
             if(caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN))return;
-            if(prefs.getBoolean("asked_3878",false)&&android.net.VpnService.prepare(c)!=null)return;
+            if(prefs.getBoolean("asked_3879",false)&&android.net.VpnService.prepare(c)!=null)return;
             considered=true;
             c.startActivity(new android.content.Intent().setClassName(c,"com.jmgo.setting.recovery.RegionGuardConsentActivity")
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-            prefs.edit().putBoolean("asked_3878",true).apply();
+            prefs.edit().putBoolean("asked_3879",true).apply();
         }catch(RuntimeException ignored){}
     }
 }
