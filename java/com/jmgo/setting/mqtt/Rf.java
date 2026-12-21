@@ -7,7 +7,7 @@ import java.util.Map;
 
 /** Small reflection helper: the module talks to app/firmware classes through the same entry points as the UI. */
 final class Rf {
-    private static final Map<String, Method> CACHE = new HashMap<>();
+    private static final Map<String, Method> CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     static Class<?> cls(String n) throws Exception { return Class.forName(n); }
 
@@ -33,7 +33,7 @@ final class Rf {
         Method m = CACHE.get(key);
         if (m == null || !fits(m, a)) {
             m = null;
-            for (Method x : k.getMethods()) if (x.getName().equals(name) && fits(x, a)) { m = x; break; }
+            for (Method x : k.getMethods()) if (x.getName().equals(name) && fits(x, a)) { m = x; if (!java.lang.reflect.Modifier.isPublic(k.getModifiers())) m.setAccessible(true); break; }
             if (m == null) for (Method x : k.getDeclaredMethods()) if (x.getName().equals(name) && fits(x, a)) { m = x; m.setAccessible(true); break; }
             if (m == null) throw new NoSuchMethodException(k.getName() + "." + name + "/" + a.length);
             CACHE.put(key, m);

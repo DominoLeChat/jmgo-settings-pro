@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3875').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.0'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3876').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.1'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.0,',names,'resource sets')
+print('JMGO Setting Pro 1.1.1,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -121,3 +121,23 @@ color=src/'smali_classes6/com/jmgo/setting/data/video/brightness/ColorBean.smali
 for method,field in [('setCct(I)V','iput p1, p0, Lcom/jmgo/setting/data/video/brightness/ColorBean;->cct:I'),
                      ('setDuv(Ljava/lang/String;)V','iput-object p1, p0, Lcom/jmgo/setting/data/video/brightness/ColorBean;->duv:Ljava/lang/String;')]:
     scoped(color,'.method public final '+method,field,field+'\n\n    invoke-static {}, Lcom/jmgo/setting/mqtt/WhiteBalance;->edited()V')
+
+# Reuse native ConfigItem styling and hand off to the existing MQTT callback.
+manage=row.replace('$UpdateOpen','$ManagementOpen').replace('Check for app updates','Management')
+manage=manage.replace('    invoke-static {p1}, Lcom/jmgo/setting/update/Updates;->manual(Landroid/view/View;)V','''    iget-object v0, p0, Lcom/jmgo/setting/module/system/SystemPage$ManagementOpen;->page:Lcom/jmgo/setting/module/system/SystemPage;
+    new-instance v1, Lcom/jmgo/setting/module/system/SystemPage$MqttOpen;
+    invoke-direct {v1, v0}, Lcom/jmgo/setting/module/system/SystemPage$MqttOpen;-><init>(Lcom/jmgo/setting/module/system/SystemPage;)V
+    invoke-static {p1, v1}, Lcom/jmgo/setting/mqtt/Management;->show(Landroid/view/View;Ljava/lang/Object;)V''')
+(system/'SystemPage$ManagementOpen.smali').write_text(manage)
+page=system/'SystemPage.smali'
+once(page,hook+'\n\n'+entry+'\n\n'+entry.replace('$UpdateOpen','$DlpOpen'),'')
+first='    iget-boolean v0, p0, Lcom/jmgo/setting/module/system/SystemPage;->hasDeviceName:Z'
+scoped(page,'.method public onViewCreated(Landroid/view/View;)V',first,entry+'\n\n'+hook.replace('$MqttOpen','$ManagementOpen')+'\n\n'+first)
+video=base/'module/video'
+pattern=row.replace('module/system/SystemPage','module/video/VideoPage').replace('$UpdateOpen','$CalibrationOpen').replace(
+    'Check for app updates','Calibration patterns').replace('Lcom/jmgo/setting/update/Updates;->manual','Lcom/jmgo/setting/mqtt/Calibration;->show')
+(video/'VideoPage$CalibrationOpen.smali').write_text(pattern)
+before='    sget-boolean v2, Lcom/jmgo/setting/module/video/VideoPage;->hasLBL:Z'
+scoped(video/'VideoPage.smali','.method public onViewCreated(Landroid/view/View;)V',before,
+       hook.replace('module/system/SystemPage','module/video/VideoPage').replace('$MqttOpen','$CalibrationOpen').replace('{p0, p1}','{v0, v1}')+'\n\n'+before)
+(src/'assets/jmgo-console.html').write_bytes(Path(__file__).with_name('console.html').read_bytes())

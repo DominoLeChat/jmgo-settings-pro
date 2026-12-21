@@ -11,8 +11,8 @@ with zipfile.ZipFile(sys.argv[2]) as z:
 diff=[n for n in sorted(expected.keys()|actual.keys()) if expected.get(n)!=actual.get(n)]
 print('L13 reference',len(expected),'rebuilt',len(actual),'differences',len(diff))
 print(*diff[:20],sep='\n')
-allowed={'AndroidManifest.xml','resources.arsc','classes.dex','classes3.dex','classes4.dex','classes6.dex','classes7.dex'}
-if set(diff)!=allowed or len(expected)!=3728 or set(actual)!=set(expected):
+allowed={'AndroidManifest.xml','resources.arsc','assets/jmgo-console.html','classes.dex','classes3.dex','classes4.dex','classes6.dex','classes7.dex'}
+if set(diff)!=allowed or len(expected)!=3728 or set(actual)!=set(expected)|{'assets/jmgo-console.html'}:
     sys.exit('Unexpected difference from Settings+ L13')
-print('Only the seven expected entries changed.')
+print('Only the eight expected entries changed.')
 PY

@@ -143,6 +143,7 @@ public final class DblWake extends BroadcastReceiver {
     private static void receive(Context c,boolean off,boolean boot,boolean androidOn,String reason) {
         if (off) {
             LsrPanel.sleep();
+            com.jmgo.setting.mqtt.Management.sleep();
             gate.reset();
             boolean waiting=due!=0;
             cancel();

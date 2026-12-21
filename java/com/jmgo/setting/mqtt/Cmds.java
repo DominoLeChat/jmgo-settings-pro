@@ -20,7 +20,31 @@ final class Cmds {
         try { return Boolean.TRUE.equals(Rf.scall(GM, "isBusy")); } catch (Throwable t) { return false; }
     }
 
-    static String exec(Context c, Ent e, String v) throws Exception {
+    private static long lastHardware=-5000;
+    private static String white(Context c,String key,String value) throws Exception {
+        java.util.concurrent.FutureTask<String> edit=new java.util.concurrent.FutureTask<>(()->{
+            if (Rf.i(Rf.call(Rf.single(PIC,c),"getColorTempAuto"),-1)!=0) return "manual colour required";
+            Object bean=Rf.call(Rf.kt("com.jmgo.setting.data.video.brightness.ColorData",c),"getData");
+            boolean kelvin=key.equals("white_kelvin");
+            if (kelvin) Rf.call(bean,"setCct",Integer.parseInt(value));
+            else Rf.call(bean,"setDuv",value);
+            String read=String.valueOf(Rf.call(bean,kelvin?"getCct":"getDuv"));
+            return value.equals(Controls.normalize(Ent.find(key),read))?"ok":"unconfirmed";
+        });
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(edit);
+        try { return edit.get(2,java.util.concurrent.TimeUnit.SECONDS); }
+        finally { edit.cancel(false); }
+    }
+    static synchronized String exec(Context c, Ent e, String v) throws Exception {
+        v=Controls.normalize(e,v);
+        if (v==null) return "invalid";
+        if (e.level==3) {
+            long now=android.os.SystemClock.elapsedRealtime();
+            if (now-lastHardware<5000) return "rate limited";
+            lastHardware=now;
+            if (!"responding".equals(Health.mcu().get("mcu_lsr_status"))) return "iris MCU unavailable";
+        }
+        Sources.invalidate(e.key);
         boolean on = v.equals("ON");
         switch (e.key) {
             case "gaming_mode": {
@@ -42,6 +66,14 @@ final class Cmds {
                     Rf.call(d, "changeAutoLowLatencyMode", 2);
                 return "ok";
             }
+            case "memc": case "hdr_mode": {
+                if(gamingBusy() || Boolean.TRUE.equals(Rf.scall(GM,"isOn",c)))return "leave Gaming first";
+                boolean hdr=e.key.equals("hdr_mode");
+                if((hdr && Rf.i(Rf.call(Rf.single(PIC,c),"getHdrStatus"),0)<=0)
+                    || (!hdr && Rf.i(Rf.scall("com.jmgo.setting.recovery.OemSoundBinderClient","getTvValue",0x40f,-1),-1)!=0))return "unavailable in this mode";
+                return Boolean.TRUE.equals(Rf.scall("com.jmgo.setting.recovery.OemSoundBinderClient","setTvValue",
+                    hdr?0x11:0xf,java.util.Arrays.asList(e.options).indexOf(v),0))?"ok":"refused";
+            }
             case "picture_mode": {
                 Object en = Rf.enumVal(PIC + "$SYSTEM_PICTURE_MODE", v.toUpperCase(Locale.US));
                 if (en == null) return "invalid";
@@ -52,6 +84,19 @@ final class Cmds {
                 Object en = Rf.enumVal(TV + "$SYS_TV_SOURCE", v);
                 if (en == null) return "invalid";
                 return Boolean.TRUE.equals(Rf.call(Rf.single(TV, c), "setInputSource", en)) ? "ok" : "refused by firmware";
+            }
+            case "mute": {
+                AudioManager audio=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,on ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE,0);
+                return "ok";
+            }
+            case "brightness": case "contrast": case "saturation": case "sharpness": {
+                String op=e.key.equals("brightness")?"Bright":e.key.substring(0,1).toUpperCase(Locale.US)+e.key.substring(1);
+                return Boolean.TRUE.equals(Rf.call(Rf.single(PIC,c),"set"+op,Integer.parseInt(v)))?"ok":"refused by firmware";
+            }
+            case "white_kelvin": case "white_duv": {
+                if (!com.jmgo.setting.diagnostics.DblWake.supported() || gamingBusy()) return "unsupported or busy";
+                return white(c,e.key,v);
             }
             case "volume": {
                 int pct;
@@ -73,12 +118,12 @@ final class Cmds {
                 return "ok";
             }
             case "contrast_auto": {
-                if (on && Rf.i(Rf.call(Rf.single(DLP, c), "get", 0x214), 0) == 1) return "blocked: dynamic iris is on";
+                if (on && Rf.i(Rf.call(Rf.single(DLP, c), "get", 0x214), -1) != 0) return "blocked: dynamic iris is on";
                 Rf.call(Rf.single(DLP, c), "set", 0x3b1, on ? 1 : 0);
                 return "ok";
             }
             case "iris": {
-                if (on && Rf.i(Rf.call(Rf.single(DLP, c), "get", 0x3b1), 0) == 1) return "blocked: Contrast Auto is on";
+                if (on && Rf.i(Rf.call(Rf.single(DLP, c), "get", 0x3b1), -1) != 0) return "blocked: Contrast Auto is on";
                 Rf.call(Rf.kt("com.jmgo.setting.data.video.ApertureAdjustData", c), "setDAper", on ? 1 : 0);
                 return "ok";
             }

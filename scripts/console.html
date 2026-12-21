@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JMGO Setting Pro · Local control</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1119;--panel:#131e2a;--edge:#283849;--dim:#a7bacb;--mint:#79e3c6;--gold:#ffcb86}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f7fa;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}header,main{max-width:1180px;margin:auto;padding:0 4vw}header{display:flex;align-items:center;gap:12px;padding-block:22px;border-bottom:1px solid var(--edge)}
+header strong{font-size:18px;letter-spacing:-.4px}svg{color:var(--mint)}small,p,footer{color:var(--dim)}small{font-size:13px;display:block}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.8px;font-weight:630}h2{font-size:18px}
+button,input,select{font:inherit;border:1px solid #405469;border-radius:9px;color:inherit;padding:10px 14px;background:#1a2939;min-height:44px}
+button,select{cursor:pointer}button:hover{border-color:var(--mint)}:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+button.primary{background:var(--mint);color:#091d21;border-color:transparent;font-weight:650}button:disabled{opacity:.55}
+#lock{margin-left:auto}#pair{max-width:460px;margin:10vh auto;background:var(--panel);padding:30px;border:1px solid var(--edge);border-radius:20px}
+#pair p{margin:12px 0 24px}#pair input,#pair button{width:100%;margin-top:10px}#pair input{font-family:monospace;font-size:18px;text-transform:uppercase;letter-spacing:1px}
+.intro,footer,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.intro{margin:26px 0 20px}
+#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,section{background:var(--panel);border:1px solid var(--edge);border-radius:15px;overflow:hidden}.card{padding:16px 18px}
+.card strong{display:block;color:var(--mint);font-size:clamp(23px,3vw,33px);font-weight:550;margin-top:3px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}nav button{background:transparent;border-color:transparent;color:var(--dim);padding:9px 13px}nav button[aria-pressed=true]{background:#203b3d;color:#93f0d7}
+section{padding:17px 20px}section p{font-size:14px;margin:4px 0 14px}.line{padding:12px 0;border-top:1px solid var(--edge);min-height:55px}.line>span{overflow-wrap:anywhere}
+output{font-weight:550;overflow-wrap:anywhere;text-align:right}.actions{gap:7px;flex-shrink:0}.actions input{width:110px}.actions select{max-width:155px}
+footer{padding:18px 0 30px;flex-wrap:wrap;font-size:13px}
+#notice{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#d7ede8;color:#091d21;padding:12px 20px;border-radius:12px;max-width:90%;width:max-content;box-shadow:0 4px 30px #0007}
+.bad{color:var(--gold)!important}#offline{margin:14px 0}#hint{font-size:13px;margin-top:8px}
+@media(max-width:740px){#cards{grid-template-columns:repeat(2,1fr);gap:8px}.card{padding:12px}.intro,footer{flex-wrap:wrap}.line{flex-wrap:wrap}.actions{justify-content:flex-end;flex:1 0 auto}.actions input,.actions select{max-width:130px}nav{gap:1px}nav button{padding:8px}section{padding:15px}header{padding-block:14px}#pair{margin:6vh auto;padding:21px}}
+#game{margin-bottom:12px;background:linear-gradient(110deg,#184341,#112636)}#game .line{padding:0;border:none;font-size:19px;font-weight:600}
+#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card strong{font-size:clamp(20px,5vw,30px)}#age{margin:9px 0}
+details{border-top:1px solid var(--edge)}summary{cursor:pointer;color:var(--mint);padding:15px 0;font-weight:600}summary::marker{font-size:12px}
+.toggle{border-radius:30px;width:78px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:bold;padding:7px 10px}
+.toggle:after{content:'';border-radius:50%;background:currentColor;width:19px;height:19px;order:-1}
+.toggle[aria-checked=true]{background:var(--mint);color:#082122}.toggle[aria-checked=true]:after{order:1}
+.range{flex-wrap:wrap}.range .actions{width:100%;display:flex}.range input{flex:1;min-width:0;background:none;accent-color:var(--mint);padding:0;max-width:none;cursor:pointer}
+.range output{color:var(--mint)}.actions button:disabled{opacity:.42}.trend{width:100%;height:78px;margin:6px 0 16px}
+#rows .line>span{flex:1}#rows .line>output{max-width:60%}nav{gap:4px}nav button{padding:9px}
+@media(max-width:540px){input,select{font-size:16px}header strong{font-size:16px}header{gap:8px}header svg{width:30px}#lock{font-size:12px;padding:7px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:5px 1px;font-size:13px}#notice{bottom:calc(16px + env(safe-area-inset-bottom))}.card{padding:10px}#rows .line{gap:8px}.actions select{max-width:145px}}
+</style></head>
+<body><header><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><path id="blade" d="M5 12h19l5 8"/><use href="#blade" transform="rotate(60 20 20)"/><use href="#blade" transform="rotate(120 20 20)"/><use href="#blade" transform="rotate(180 20 20)"/><use href="#blade" transform="rotate(240 20 20)"/><use href="#blade" transform="rotate(300 20 20)"/></svg>
+<div><strong>JMGO Setting Pro</strong><small>Local control · KD11CN</small></div><button hidden id="lock">Forget device</button></header>
+<main><form id="pair"><h1>Connect to projector</h1><p>Open System → Management → Local web control. Use a trusted private network only. HTTP is unencrypted. This browser will be remembered for 30 days in this access mode.</p>
+<label for="code">Pairing code</label><input id="code" autocomplete="off" spellcheck="false" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+<button class="primary">Connect</button><div id="hint" role="status"></div></form>
+<div id="dash" hidden><div class="intro"><div><h1>N5S Ultra Max</h1><p id="subtitle"></p></div><button id="refresh">Refresh</button></div>
+<p class="bad" role="alert" id="offline" hidden></p><section id="game"></section><div id="cards"></div><small id="age"></small><nav aria-label="Settings"></nav>
+<section><h2 id="title"></h2><p id="note"></p><div id="rows"></div></section>
+<footer><span id="stamp"></span><button id="export">Export readings</button></footer></div></main><div id="notice" role="status" hidden></div>
+<script>
+'use strict';
+const q=s=>document.querySelector(s),create=(tag,s,cls)=>{const x=document.createElement(tag);if(s!=null)x.textContent=s;if(cls)x.className=cls;return x};
+let token='',data,tab='Picture',timer,busy=false,writing=false,epoch=0,base=0;
+const storageKey='jmgo.device.v1', undo=new Map(),historyRows=[],expanded=new Map();
+const groups={
+ Projection:{'Picture assistant':'@Low-loss_picture @IMAX_mode','Focus':'@Auto_focus @Manual_focus @Focus_settings','Keystone':'@Auto_keystone @Manual_keystone @Edge_smoothing','Position':'@Shift_and_zoom @Screen_alignment @Reset_picture @Picture_memory','Gimbal':'@Rotation_limit @Switch_to_Pro_mode'},
+ Picture:{'Light & aperture':'@Laser_brightness aperture_f iris','Picture mode':'picture_mode brightness contrast saturation sharpness','Colour temperature':'cct white_kelvin white_duv','Image processing':'@Profiles @AI_football @Rainbow_moire_suppression ai_dbl contrast_auto','HDR':'hdr_detected hdr_mode hdr_mapping @Dolby_Vision','Game mode':'low_latency low_latency_active @Smart_clarity high_refresh','Motion compensation':'memc','Advanced colour & 3D':'@11-point_white_balance @HSV @3D_mode allm vrr','Calibration patterns':'@Grey_steps @Near_black @Near_white @Focus_and_geometry @50%_grey @Red @Green @Blue @White @Black'},
+ Sound:{'Audio output':'volume mute @Audio_output @Sound_mode @Reduce_bass','Effects & delay':'@Key_sounds @Startup_sound @SPDIF_delay @DTS_DRC'},
+ Network:{'Connection':'wifi_rssi @WLAN @Ethernet @Hotspot'},
+ Bluetooth:{'Bluetooth':'@Paired_devices @Add_device'},
+ Inputs:{'Inputs':'source input input_signal input_fps','HDMI':'@Color_range @Auto_refresh_rate @HDMI-CEC @EDID_version'},
+ General:{'Preferences':'@Time_zone @Remote_buttons @Remote_settings @UI_theme @Shortcuts @Energy_saving @Lab_features @Eye_protection @Power_boot @Voice_assistant @Infrared @Ambient_light @Indicator @One-click_acceleration @Fan @Gestures @Gesture_guide @JMGO_Player @Shutdown_timer @HiLink @Power_off @Standby_time @Standby_space @Focus_restriction'},
+ System:{'Management':'@Check_for_app_updates @Local_web_control @DLP_diagnostics','Health':'thermal_fresh sample_age dmd_temp laser_max dmd_margin laser_margin laser_shutdown_margin','Cooling':'laser1_temp laser2_temp laser3_temp laser4_temp lens_temp fan_duty fan1_rpm fan2_rpm fan_mode laser_current','Processor & storage':'system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time','Controllers':'mcu_lsr_version mcu_motor_version mcu_lsr_status mcu_motor_status mcu_fault lsr_reported','MQTT & Home Assistant':'mqtt_cpu_ms mqtt_publishes mqtt_reconnects mqtt_bytes','Automation':'autorestore_memory autorestore_pending region_guard','About':'power firmware dlp_version dlp_model apk_version @Device_name @System_update @Phone_transfer @Reset @User_agreement @Privacy_policy'}
+};
+const by=k=>data.items.find(e=>e.key===k), fmt=e=>e?.value==null?'—':e.value+(e.unit?' '+e.unit:'');
+function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>q('#notice').hidden=true,3600)}
+function logout(){
+ epoch++;try{localStorage.removeItem(storageKey)}catch{}
+ token='';data=null;undo.clear();historyRows.length=0;
+ q('#pair').hidden=false;q('#dash').hidden=q('#lock').hidden=true;
+ for(const id of ['#rows','#cards','#game','#subtitle','#stamp','#age'])q(id).replaceChildren();
+ q('#code').value='';q('#hint').textContent=''
+}
+async function api(path,body){
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),14500),seq=epoch;
+ try{
+  const res=await fetch('/'+path,{method:body?'POST':'GET',body,headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store',signal:ctrl.signal});
+  if(seq!==epoch)throw Error('Signed out');
+  if(res.status===401){logout();throw Error('Check code or restart local control on the projector.')}
+  if(!res.ok)throw Error('Request declined');
+  return await res.json()
+ }finally{clearTimeout(timeout)}
+}
+function age(){
+ if(!data)return;
+ const elapsed=Math.max(0,Math.floor((Date.now()-base)/1000));
+ q('#age').textContent=data.sample?'Measured '+Math.floor(elapsed/60)+' min '+elapsed%60+' s ago · 15 min interval':'No thermal sample';
+ const out=q('#sample_age');if(out)out.textContent=data.sample?elapsed+' s':'—';
+ q('#age').className=elapsed>930?'bad':''
+}
+async function load(force=false){
+ if(!token||busy||(!force&&(writing||document.hidden||document.activeElement.matches('input:active,select:focus'))))return;
+ busy=true;const seq=epoch;q('#refresh').disabled=true;
+ try{
+  const next=await api('state');if(seq!==epoch)return;
+  data=next;base=Date.now()-Number(data.age||0);
+  q('#pair').hidden=true;q('#dash').hidden=q('#lock').hidden=false;q('#offline').hidden=true;
+  if(data.sample && by('thermal_fresh')?.value==='ON' && historyRows[historyRows.length-1]?.sample!==data.sample){
+   historyRows.push({sample:data.sample,dmd_temp:by('dmd_temp')?.value,laser_max:by('laser_max')?.value,fan1_rpm:by('fan1_rpm')?.value,fan2_rpm:by('fan2_rpm')?.value});
+   if(historyRows.length>96)historyRows.shift()
+  }
+  render()
+ }catch(e){if(seq!==epoch&&token)return;q('#hint').textContent=e.message;q('#offline').hidden=false;q('#offline').textContent='Connection lost · showing previous readings.'}
+ finally{busy=false;q('#refresh').disabled=false;q('#pair button').disabled=false}
+}
+function slot(k){return [k,by('input')?.value,by('picture_mode')?.value,by('ai_dbl')?.value].join('/')}
+async function command(k,v,restore=false){
+ if(!token||busy||writing||!q('#offline').hidden){if(data)render();toast('Wait for refresh or reconnect');return}
+ const seq=epoch,prev=by(k).value,id=slot(k);
+ if(String(prev)===String(v))return;
+ writing=true;
+ try{
+  const r=await api('command',k+'='+v);if(seq!==epoch)return;
+  if(r.result!=='ok')toast(r.result);
+  else {
+   if(by(k).type==='number'){if(restore)undo.delete(id);else undo.set(id,{before:prev,after:v})}
+   if(k==='gaming_mode'||k==='ai_dbl')for(const ms of [2200,6000,10500])setTimeout(()=>{if(seq===epoch)load()},ms)
+  }
+  await load(true);
+  if(data&&r.result==='ok'&&String(by(k)?.value)!==String(v))toast('Requested · awaiting confirmation')
+ }catch(e){toast(e.message);if(data)await load(true)}
+ finally{writing=false;if(data)render()}
+}
+function row(k,root){
+ const r=create('div',null,'line');root.append(r);
+ if(k.startsWith('@')){r.append(create('span',k.slice(1).replace(/_/g,' ')),create('small','On projector'));return}
+ const e=by(k);if(!e){r.remove();return}
+ r.append(create('span',e.name));
+ if(!e.type||e.value==null){
+  const out=create('output',fmt(e),['invalid response','unavailable','unknown'].includes(e.value)||k==='mcu_fault'&&e.value==='ON'?'bad':'');
+  if(k==='sample_age')out.id=k;r.append(out);return
+ }
+ const a=create('div',null,'actions'),num=e.type==='number',sw=e.type==='switch';
+ const f=create(sw?'button':num?'input':'select');
+ f.setAttribute('aria-label',e.name);f.disabled=writing;
+ if(sw){
+  const on=e.value==='ON';f.className='toggle';f.setAttribute('role','switch');f.setAttribute('aria-checked',String(on));f.textContent=e.value;
+  f.onclick=()=>command(k,on?'OFF':'ON')
+ }else if(num){
+  r.classList.add('range');const o=create('output',fmt(e));r.append(o);
+  f.type='range';f.min=e.min;f.max=e.max;f.step=e.step;f.value=e.value;
+  f.oninput=()=>{o.textContent=f.value+(e.unit?' '+e.unit:'')};
+  f.onchange=()=>command(k,f.value);
+  const u=create('button','Undo'),last=undo.get(slot(k));
+  u.disabled=writing||!last||Number(last.after)!==Number(e.value);
+  u.setAttribute('aria-label','Undo '+e.name);u.onclick=()=>command(k,last.before,true);a.append(f,u)
+ }else{
+  for(const val of e.options)f.add(new Option(k==='memc'?['Off','Low','Middle','High'][val]:val,val));
+  f.value=e.value;f.onchange=()=>command(k,f.value)
+ }
+ if(!num)a.append(f);r.append(a)
+}
+function trend(parent,k){
+ const points=historyRows.filter(x=>x[k]!=null&&Number.isFinite(+x[k]));
+ if(!points.length)return;
+ const vals=points.map(x=>+x[k]),low=Math.min(...vals),high=Math.max(...vals);
+ parent.append(create('small',by(k).name+' · '+low+' – '+high+' '+by(k).unit+' · '+vals.length+' samples'));
+ const c=create('canvas',null,'trend');c.width=800;c.height=156;parent.append(c);
+ const g=c.getContext('2d');g.strokeStyle='#304554';g.lineWidth=2;
+ for(let i=16;i<=140;i+=62){g.beginPath();g.moveTo(0,i);g.lineTo(800,i);g.stroke()}
+ g.strokeStyle=g.fillStyle='#79e3c6';g.lineWidth=4;
+ let prev;
+ points.forEach((v,i)=>{
+  const x=10+780*(v.sample-points[0].sample)/Math.max(1,points[points.length-1].sample-points[0].sample),y=high===low?78:140-124*(vals[i]-low)/(high-low);
+  if(prev&&v.sample-prev.t<1200000){g.beginPath();g.moveTo(prev.x,prev.y);g.lineTo(x,y);g.stroke()}
+  g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();prev={x,y,t:v.sample}
+ })
+}
+function render(){
+ q('#subtitle').textContent=(data.controls?'Control':'Read only')+' · MQTT '+data.mqtt;
+ q('#stamp').textContent=data.demo?'Simulation':'Session · '+data.expires+' min remaining';
+ q('#game').replaceChildren();row('gaming_mode',q('#game'));
+ q('#cards').replaceChildren();
+ for(const [k,m,n] of [['dmd_temp','dmd_margin','DMD'],['laser_max','laser_shutdown_margin','Hottest laser']]){
+  const a=create('div',null,'card'),v=by(k)?.value,d=by(m)?.value;
+  const valid=by('thermal_fresh')?.value==='ON'&&v!=null&&d!=null;
+  a.append(create('small',n),create('strong',valid?v+' / '+Number((+v + +d).toFixed(1))+' °C':'—',valid&&+d<=0?'bad':''));
+  q('#cards').append(a)
+ }
+ const nav=q('nav');nav.replaceChildren();
+ for(const k of Object.keys(groups)){const b=create('button',k);b.setAttribute('aria-pressed',String(k===tab));b.onclick=()=>{tab=k;render()};nav.append(b)}
+ q('#title').textContent=tab;
+ q('#note').textContent=tab==='Picture'?'Choose manual colour on the projector for white point adjustments.':tab==='System'?'Trends cover this page session. Health readings are snapshots.':'';
+ const rows=q('#rows');rows.replaceChildren();
+ for(const [name,keys] of Object.entries(groups[tab])){
+  const d=create('details'),id=tab+'/'+name;d.open=expanded.get(id)??(['Health','Picture mode','Inputs','Audio output','Connection'].includes(name)||Object.keys(groups[tab]).length===1);
+  d.ontoggle=()=>{if(d.isConnected)expanded.set(id,d.open)};
+  d.append(create('summary',name));rows.append(d);
+  if(name==='Health'){trend(d,'dmd_temp');trend(d,'laser_max')}
+  if(name==='Cooling'){trend(d,'fan1_rpm');trend(d,'fan2_rpm')}
+  for(const key of keys.split(' '))row(key,d)
+ }
+ age()
+}
+q('#pair').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;const field=q('#code');q('#pair button').disabled=true;
+ try{
+  token=(await api('pair',field.value)).token;field.value='';
+  try{localStorage.setItem(storageKey,token)}catch{toast('Storage unavailable · temporary access')}
+  await load(true)
+ }catch(x){q('#hint').textContent=x.message}finally{q('#pair button').disabled=false}
+};
+q('#refresh').onclick=()=>load(true);
+q('#lock').onclick=async()=>{try{await api('forget','1')}catch{toast('Cleared locally. Revoke on the projector too.')}logout()};
+q('#export').onclick=()=>{const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({data,historyRows},null,2)],{type:'application/json'}));a.download='JMGO-readings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+setInterval(age,1000);
+setInterval(()=>{if(data&&Date.now()-base>=900000)load()},30000);
+try{token=localStorage.getItem(storageKey)||''}catch{}
+if(token)load(true);
+</script></body></html>

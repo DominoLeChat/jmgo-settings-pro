@@ -16,8 +16,9 @@ final class Ent {
     String ctl;                   // null | switch | select | number
     int level;                    // command level 1..3
     String[] options;
-    int min, max;
+    double min, max, step=1;
     boolean sensitive;
+    boolean webOnly;
     boolean once;                 // published once per connection (versions)
     // runtime
     int fails;
@@ -37,6 +38,8 @@ final class Ent {
     Ent sw(int level) { ctl = "switch"; this.level = level; comp = "binary_sensor"; return this; }
     Ent sel(int level, String... o) { ctl = "select"; this.level = level; options = o; return this; }
     Ent num(int level, int lo, int hi) { ctl = "number"; this.level = level; min = lo; max = hi; return this; }
+    Ent web() { webOnly=true; return this; }
+    Ent range(double lo,double hi,double inc) { ctl="number"; level=1; min=lo; max=hi; step=inc; return this; }
     Ent sens() { sensitive = true; return this; }
     Ent once() { once = true; return this; }
     Ent icon(String v) { icon = v; return this; }
@@ -86,7 +89,8 @@ final class Ent {
         add(new Ent("iris", "Dynamic iris", "state", 5).sw(3).icon("mdi:camera-iris"));
         add(new Ent("contrast_auto", "Contrast Auto", "state", 5).sw(2).icon("mdi:contrast-circle"));
         add(new Ent("picture_mode", "Picture mode", "state", 5).sel(1, "standard", "soft", "vivid", "office", "cinema", "movie").icon("mdi:image-filter-hdr"));
-        add(new Ent("memc", "MEMC level", "state", 5).icon("mdi:motion-play"));
+        add(new Ent("hdr_mode","HDR mode","state",5).sel(1,"off","auto","low","middle","high").web());
+        add(new Ent("memc", "MEMC level", "state", 5).sel(1,"0","1","2","3").web().icon("mdi:motion-play"));
         add(new Ent("hdr_detected", "HDR detected", "state", 5).bin().icon("mdi:hdr"));
         add(new Ent("hdr_mapping", "HDR mapping level", "state", 5).icon("mdi:hdr"));
         add(new Ent("cct", "Color temperature", "state", 5).icon("mdi:thermometer-lines"));
@@ -95,11 +99,28 @@ final class Ent {
         add(new Ent("autorestore_pending", "AI DBL paused by a blocking condition", "automation", 5).bin().icon("mdi:pause-circle-outline"));
         add(new Ent("region_guard", "Region Guard", "automation", 5).bin().dc("running").icon("mdi:shield-lock-outline"));
         // --- F: picture levels / volume ---
-        add(new Ent("brightness", "Brightness", "picture", 6).meas().thr(2).icon("mdi:brightness-6"));
-        add(new Ent("contrast", "Contrast", "picture", 6).meas().thr(2).icon("mdi:contrast"));
+        add(new Ent("brightness", "Brightness", "picture", 6).num(1,0,100).web().meas().thr(2).icon("mdi:brightness-6"));
+        add(new Ent("contrast", "Contrast", "picture", 6).num(1,0,100).web().meas().thr(2).icon("mdi:contrast"));
         add(new Ent("volume", "Volume", "picture", 6).unit("%").meas().thr(1).num(1, 0, 100).icon("mdi:volume-high"));
-        add(new Ent("mute", "Mute", "picture", 6).bin().icon("mdi:volume-off"));
+        add(new Ent("mute", "Mute", "picture", 6).sw(1).web().icon("mdi:volume-off"));
         add(new Ent("source", "Source", "state", 6).sel(1, "HDMI", "HDMI2", "STORAGE").icon("mdi:import"));
+        add(new Ent("saturation","Saturation","picture",6).num(1,0,100));
+        add(new Ent("sharpness","Sharpness","picture",6).num(1,0,100));
+        add(new Ent("white_kelvin","White point","picture",6).range(4000,19000,500).unit("K"));
+        add(new Ent("white_duv","White point DUV","picture",6).range(-0.032,0.032,0.002));
+        add(new Ent("sample_age","Health sample age","health",7).unit("s").diag());
+        add(new Ent("thermal_fresh","Valid thermal sample","health",7).bin().diag());
+        add(new Ent("dmd_margin","DMD margin to shutdown","health",7).unit("°C").meas().diag());
+        add(new Ent("laser_margin","Laser margin to dimming","health",7).unit("°C").meas().diag());
+        add(new Ent("laser_shutdown_margin","Laser margin to shutdown","health",7).unit("°C").meas().diag());
+        add(new Ent("laser_max","Hottest laser","health",7).unit("°C").dc("temperature").meas().diag());
+        add(new Ent("aperture_f","Reported aperture","health",7).diag());
+        add(new Ent("mcu_lsr_version","Iris / LSR MCU version","health",7).diag());
+        add(new Ent("mcu_motor_version","Motor MCU version","health",7).diag());
+        add(new Ent("mcu_lsr_status","Iris / LSR MCU","health",7).diag());
+        add(new Ent("mcu_motor_status","Motor MCU","health",7).diag());
+        add(new Ent("mcu_fault","Invalid MCU response","health",7).bin().dc("problem").diag());
+        add(new Ent("lsr_reported","LSR flag","health",7).diag());
         // --- G: network, versions, sensitive ---
         add(new Ent("wifi_rssi", "Wi-Fi signal", "network", 7).dc("signal_strength").unit("dBm").meas().thr(5).diag());
         add(new Ent("firmware", "Firmware version", "versions", 7).diag().once());

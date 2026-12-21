@@ -56,7 +56,7 @@ public final class MqttService {
     private boolean fullRefresh;
     private final List<Object[]> sched = new ArrayList<>();   // {Long dueMs, String key}
     private final Set<String> warned = new HashSet<>();
-    private long lastLevel3;
+
     private long lastDiag;
     // counters
     private volatile long cpuNs;
@@ -127,7 +127,7 @@ public final class MqttService {
     // ---------------------------------------------------------------- counters
     long cpuMs() { return cpuNs / 1000000L; }
     long totalBytes() { MqttClient c = client; return bytesDone + (c == null ? 0 : c.bytesIn + c.bytesOut); }
-    void logOnce(String tag, String msg) { if (warned.add(tag)) Log.w(TAG, msg); }
+    synchronized void logOnce(String tag, String msg) { if (warned.add(tag)) Log.w(TAG, msg); }
 
     // ---------------------------------------------------------------- lifecycle
     private synchronized void startThread() {
@@ -152,6 +152,9 @@ public final class MqttService {
         if (c != null) c.wakeup();
     }
 
+    void changed(String key) { if (st.enabled()) mark(key); }
+    private final Runnable whiteChanged=()->{if (stEnabled()) mark("white_kelvin","white_duv");};
+    private boolean stEnabled() { return st.enabled() && screenOn; }
     private void mark(String... keys) { synchronized (lock) { for (String k : keys) dirty.add(k); } signal(); }
 
     // ---------------------------------------------------------------- Android events (cheap: they only mark and wake)
@@ -196,7 +199,7 @@ public final class MqttService {
             app.registerReceiver(netRx, f);
         } catch (Throwable t) { logOnce("rx", "event receiver: " + t); }
         try {
-            obsDbl = new ContentObserver(main) { public void onChange(boolean s) { mark("ai_dbl", "autorestore_pending"); } };
+            obsDbl = new ContentObserver(main) { public void onChange(boolean s) { Sources.invalidate("ai_dbl"); mark("ai_dbl", "autorestore_pending"); main.removeCallbacks(whiteChanged); main.postDelayed(whiteChanged,2400); } };
             obsHfr = new ContentObserver(main) { public void onChange(boolean s) { mark("high_refresh"); } };
             app.getContentResolver().registerContentObserver(Settings.System.getUriFor("dynamic_black_enabled"), false, obsDbl);
             app.getContentResolver().registerContentObserver(Settings.System.getUriFor("jmgo_auto_high_refresh_rate"), false, obsHfr);
@@ -210,6 +213,7 @@ public final class MqttService {
     }
 
     private void unregisterListeners() {
+        main.removeCallbacks(whiteChanged);
         try { if (netCb != null) ((ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb); } catch (Throwable ignored) { }
         try { if (screenRx != null) app.unregisterReceiver(screenRx); } catch (Throwable ignored) { }
         try { if (netRx != null) app.unregisterReceiver(netRx); } catch (Throwable ignored) { }
@@ -348,9 +352,10 @@ public final class MqttService {
     }
 
     boolean canControl(Ent e) {
-        if (e.ctl == null || !st.control()) return false;
+        if (e.ctl == null || !st.control() || !active(e) || e.webOnly) return false;
         int need = e.key.equals("gaming_mode") ? 3 : (e.level == 3 ? 7 : 6);
         if (Ent.STAGE < need) return false;
+        if (e.group.equals("picture") && !e.key.equals("volume") && !st.pictureControl()) return false;
         if (e.level == 3 && !st.hardware()) return false;
         return true;
     }
@@ -381,6 +386,7 @@ public final class MqttService {
             o.put("payload_available", "online");
             o.put("payload_not_available", "offline");
             o.put("device", dev);
+            if ("health".equals(e.group)) o.put("expire_after",st.intervalSec()*2+15);
             if (e.icon != null) o.put("icon", e.icon);
             if (e.cat != null) o.put("entity_category", e.cat);
             if (e.devClass != null && !comp.equals("switch") && !comp.equals("select") && !comp.equals("number")) o.put("device_class", e.devClass);
@@ -398,7 +404,7 @@ public final class MqttService {
                 JSONArray a = new JSONArray(); for (String s : e.options) a.put(s); o.put("options", a);
             }
             if (comp.equals("number")) {
-                o.put("command_topic", t(e.key + "/set")); o.put("min", e.min); o.put("max", e.max); o.put("step", 1); o.put("mode", "slider");
+                o.put("command_topic", t(e.key + "/set")); o.put("min", e.min); o.put("max", e.max); o.put("step", e.step); o.put("mode", e.step==1 ? "slider":"box");
             }
             publish(ct, o.toString(), true);
             now.add(ct);
@@ -434,6 +440,12 @@ public final class MqttService {
     private void readPublish(Ent e, boolean force) throws Exception {
         String v = null;
         try { v = src.read(e); } catch (Throwable t) { if (t instanceof IOException) throw (IOException) t; logOnce("read:" + e.key, "read " + e.key + " failed: " + t); }
+        if ("health".equals(e.group)) {
+            // Periodic, non-retained reports expire in HA. Never retire a temporarily missing probe.
+            if (v!=null) publish(t(e.key + "/state"),v,false);
+            else publish(t(e.key + "/state"),"None",false);
+            return;
+        }
         if (v == null) {
             if (e.lastPub == null && ++e.fails >= 3) {          // never readable: mask it (and remove its discovery entry)
                 e.dead = true;
@@ -465,8 +477,13 @@ public final class MqttService {
         if (due.isEmpty()) return;
         Set<String> keys = new LinkedHashSet<>();
         for (String k : due) {
-            if (k.equals("*gaming")) { keys.add("gaming_mode"); keys.add("vrr"); keys.add("allm"); keys.add("high_refresh"); keys.add("low_latency"); keys.add("low_latency_active"); keys.add("ai_dbl"); keys.add("autorestore_pending"); }
-            else keys.add(k);
+            if (k.equals("*gaming")) { Sources.invalidate("ai_dbl"); keys.add("gaming_mode"); keys.add("vrr"); keys.add("allm"); keys.add("high_refresh"); keys.add("low_latency"); keys.add("low_latency_active"); keys.add("ai_dbl"); keys.add("autorestore_pending"); keys.add("white_kelvin"); keys.add("white_duv"); }
+            else {
+                keys.add(k);
+                if (k.equals("ai_dbl") || k.equals("picture_mode")) {
+                    keys.add("white_kelvin"); keys.add("white_duv");
+                }
+            }
         }
         refresh(keys, true);
     }
@@ -481,41 +498,18 @@ public final class MqttService {
             Ent e = Ent.find(key);
             String v = new String(payload, UTF8).trim();
             String res;
-            if (e == null || !canControl(e)) res = "denied";
+            if (e==null || !canControl(e)) res="denied";
+            else if (Controls.normalize(e,v)==null) res="invalid";
             else {
-                res = validate(e, v);
-                if (res == null) {
-                    long now = MqttClient.now();
-                    if (e.level == 3 && now - lastLevel3 < 5000) res = "rate limited";
-                    else {
-                        if (e.level == 3) lastLevel3 = now;
-                        String norm = normalize(e, v);
-                        res = Cmds.exec(app, e, norm);
-                        cmdCount++;
-                        Log.i(TAG, "command " + key + "=" + norm + " -> " + res);
-                    }
-                }
+                try { res=Cmds.exec(app,e,v); cmdCount++; }
+                catch (Exception ex) { res="command failed"; }
             }
             publish(t(key + "/result"), res, false);
-            if (e != null) {
+            if ("ok".equals(res)) {
                 if (e.key.equals("gaming_mode")) { schedule(2000, "*gaming"); schedule(5000, "*gaming"); schedule(9000, "*gaming"); }
                 else { schedule(1000, e.key); schedule(4000, e.key); }
             }
         } catch (Throwable t) { Log.w(TAG, "command failed: " + t); }
     }
 
-    private static String normalize(Ent e, String v) {
-        if (e.ctl.equals("switch")) return v.toUpperCase(Locale.US);
-        if (e.ctl.equals("select")) { for (String o : e.options) if (o.equalsIgnoreCase(v)) return o; }
-        return v;
-    }
-
-    private static String validate(Ent e, String v) {
-        if (e.ctl.equals("switch")) return (v.equalsIgnoreCase("ON") || v.equalsIgnoreCase("OFF")) ? null : "invalid";
-        if (e.ctl.equals("select")) { for (String o : e.options) if (o.equalsIgnoreCase(v)) return null; return "invalid"; }
-        if (e.ctl.equals("number")) {
-            try { double d = Double.parseDouble(v); return (d < e.min || d > e.max) ? "out of range" : null; } catch (NumberFormatException x) { return "invalid"; }
-        }
-        return "invalid";
-    }
 }

@@ -43,7 +43,21 @@ final class Sources {
     void newCycle() { mon = null; }
 
     // ---------------- Monitor ----------------
+    private static volatile JSONObject shared;
+    private static volatile long sharedTime;
+    private static final Object SAMPLING=new Object();
+    static boolean due() {return shared==null || SystemClock.elapsedRealtime()-sharedTime>=900000;}
     JSONObject monitor() {
+        if (mon!=null) return mon;
+        synchronized (SAMPLING) {
+            if (!due()) return mon=shared;
+            JSONObject result=collectMonitor();
+            sharedTime=SystemClock.elapsedRealtime();
+            shared=result;
+            return result;
+        }
+    }
+    private JSONObject collectMonitor() {
         if (mon != null) return mon;
         JSONObject out = new JSONObject();
         Object m = null, l = null;
@@ -106,12 +120,53 @@ final class Sources {
     private static String onOff(boolean b) { return b ? "ON" : "OFF"; }
 
     // ---------------- reads ----------------
-    private int dlp(int idx) throws Exception { return Rf.i(Rf.call(Rf.single(DLP, c), "get", idx), -1); }
+    private static final java.util.Map<Integer,long[]> states=new java.util.HashMap<>();
+    static synchronized void invalidate(String key) {
+        switch(key){
+            case "gaming_mode": case "picture_mode": case "source": states.clear();break;
+            case "ai_dbl":states.remove(0x380);break;
+            case "iris":case "contrast_auto":states.remove(0x214);states.remove(0x3b1);break;
+        }
+    }
+    private int dlp(int idx) throws Exception {
+        synchronized(Sources.class){
+            long now=SystemClock.elapsedRealtime();
+            long[] r=states.get(idx);
+            if(r==null || now-r[0]>=900000) {
+                states.put(idx,new long[]{now,-1});
+                r=new long[]{now,direct(idx)};
+                states.put(idx,r);
+            }
+            return (int)r[1];
+        }
+    }
+    private int direct(int idx) throws Exception { return Rf.i(Rf.call(Rf.single(DLP, c), "get", idx), -1); }
     private int tv(int idx) throws Exception { return Rf.i(Rf.scall(OEM, "getTvValue", idx, -1), -1); }
 
     /** @return payload, or null when the value is not available right now (counted as a failed read). */
     String read(Ent e) throws Exception {
+        if ("health".equals(e.group)) {
+            if (e.key.startsWith("mcu_") || e.key.equals("lsr_reported"))
+                return com.jmgo.setting.diagnostics.DblWake.supported() ? Health.mcu().get(e.key) : null;
+            JSONObject t=thermal(), limits=monitor().optJSONObject("limits");
+            long age=System.currentTimeMillis()/1000-monitor().optLong("ts",0);
+            if(e.key.equals("sample_age")) return age>=0 && monitor().optLong("ts",0)>0?Long.toString(age):null;
+            boolean fresh=age>=0 && age<=930 && t.optBoolean("fresh") && !monitor().has("error");
+            if (e.key.equals("thermal_fresh")) return onOff(fresh);
+            if (e.key.equals("aperture_f")) return age>=0 && age<=930 ? num(monitor().opt("aperture"),1) : null;
+            if (e.key.equals("laser_max")) return fresh ? num(t.opt("laser_max"),1) : null;
+            boolean dmd=e.key.equals("dmd_margin");
+            String limit=dmd ? "dmd_shutdown" : e.key.equals("laser_margin") ? "laser_derate" : "laser_shutdown";
+            return limits==null ? null : Health.margin(fresh,limits.optDouble(limit),t.optDouble(dmd?"dmd":"laser_max"));
+        }
         switch (e.key) {
+            case "white_kelvin": case "white_duv": {
+                Object pm=Rf.single(PIC,c);
+                WhitePoint wp=WhitePoint.parse(Rf.call(pm,"getInt",0x584,0)+","+Rf.call(pm,"getString",0x585));
+                return wp==null ? null : e.key.equals("white_duv") ? wp.duv : Integer.toString(wp.kelvin);
+            }
+            case "saturation": return num(Rf.call(Rf.single(PIC,c),"getSaturation"),1);
+            case "sharpness": return num(Rf.call(Rf.single(PIC,c),"getSharpness"),1);
             case "mqtt_cpu_ms": return Long.toString(svc.cpuMs());
             case "mqtt_publishes": return Long.toString(svc.publishes);
             case "mqtt_reconnects": return Long.toString(svc.reconnects);
@@ -163,7 +218,8 @@ final class Sources {
             case "iris": { int v = dlp(0x214); return v < 0 ? null : onOff(v == 1); }
             case "contrast_auto": { int v = dlp(0x3b1); return v < 0 ? null : onOff(v == 1); }
             case "picture_mode": return ((Enum<?>) Rf.call(Rf.single(PIC, c), "getPictureMode")).name().toLowerCase(Locale.US);
-            case "memc": return Integer.toString(Rf.i(Rf.call(Rf.single(PIC, c), "getMEMCLevel"), -1));
+            case "hdr_mode": {int x=tv(0x3f9);return x>=0 && x<5?e.options[x]:null;}
+            case "memc": {int x=tv(0x3f7);return x>=0 && x<4?Integer.toString(x):null;}
             case "hdr_detected": return onOff(Rf.i(Rf.call(Rf.single(PIC, c), "getHdrStatus"), 0) > 0);
             case "hdr_mapping": return Integer.toString(Rf.i(Rf.call(Rf.single(PIC, c), "getHdrTmoLevel"), -1));
             case "cct": return ((Enum<?>) Rf.call(Rf.single(PIC, c), "getColorTemp")).name().toLowerCase(Locale.US);

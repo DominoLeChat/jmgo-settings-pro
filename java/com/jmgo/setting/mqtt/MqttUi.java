@@ -93,6 +93,7 @@ public final class MqttUi {
             toggle("Publish: " + MqttSettings.GROUP_LABELS[i], st.group(g), new Act2() { public void run(boolean b) { st.putBool("grp_" + g, b); apply(); } });
         }
         toggle("Allow control from MQTT", st.control(), new Act2() { public void run(boolean b) { st.putBool("control", b); apply(); } });
+        toggle("Allow picture and white point changes", st.pictureControl(), b -> { st.putBool("picture_control", b); apply(); });
         toggle("Allow hardware controls (dynamic iris)", st.hardware(), new Act2() { public void run(boolean b) { st.putBool("hardware", b); apply(); } });
         toggle("Publish sensitive data (Wi-Fi name, MAC, IP, foreground app)", st.sensitive(), new Act2() { public void run(boolean b) { st.putBool("sensitive", b); apply(); } });
         toggle("Stay connected in standby", st.standbyConnected(), new Act2() { public void run(boolean b) { st.putBool("standby_connected", b); apply(); } });

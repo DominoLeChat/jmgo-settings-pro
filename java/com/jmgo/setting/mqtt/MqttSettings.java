@@ -15,10 +15,10 @@ import javax.crypto.spec.GCMParameterSpec;
 /** All MQTT options. Everything is OFF by default. Password is AES-GCM encrypted with an Android Keystore key. */
 final class MqttSettings {
     static final String PREFS = "k7_mqtt_v1";
-    static final String[] GROUPS = {"thermal", "state", "picture", "network", "versions", "automation", "diag"};
+    static final String[] GROUPS = {"thermal", "state", "picture", "network", "versions", "automation", "diag", "health"};
     static final String[] GROUP_LABELS = {
         "Temperatures, lasers, fan, memory, storage", "Power, input and gaming states", "Picture levels and volume",
-        "Network (signal strength)", "Versions", "Automations (AutoRestore, Region Guard)", "Module counters"};
+        "Network (signal strength)", "Versions", "Automations (AutoRestore, Region Guard)", "Module counters", "Projector health and MCU readback"};
     private static final String KS_ALIAS = "jmgo_mqtt_pw";
 
     final SharedPreferences p;
@@ -43,6 +43,7 @@ final class MqttSettings {
     int intervalSec() { return Math.max(30, Math.min(600, p.getInt("interval", 60))); }
     boolean group(String g) { return p.getBoolean("grp_" + g, true); }
     boolean control() { return p.getBoolean("control", true); }
+    boolean pictureControl() { return p.getBoolean("picture_control", false); }
     boolean hardware() { return p.getBoolean("hardware", false); }
     boolean sensitive() { return p.getBoolean("sensitive", false); }
     boolean standbyConnected() { return p.getBoolean("standby_connected", true); }

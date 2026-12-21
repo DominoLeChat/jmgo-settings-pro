@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.0.9 | Install 1.1.0 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.0 | Install 1.1.1 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.0.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.1.
 
 ```bash
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.0.apk
-adb install -r JMGO-Setting-Pro-1.1.0.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.1.apk
+adb install -r JMGO-Setting-Pro-1.1.1.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,15 +65,29 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.0 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.1.1 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
-To check immediately, go to **System → Check for app updates**, just below **MQTT**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
+To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
+## 1.1.1 · Management and calibration
+
+This release targets KD11CN on 1.1.52.6 and has not been tested on hardware.
+
+Open **System → Management** for projector health, MQTT, local control and DLP diagnostics. App updates also have a direct entry at the top of System.
+
+- **Projector health** reads the existing monitor and the published MCU version and LSR flag attributes. Samples from the MCU are reused for 15 minutes across web, MQTT and Management. Commands can trigger targeted state checks. A missing reply, an invalid reply and a working reply have separate labels. A working reply does not verify physical movement. Margins use the limits reported by the firmware. Stale readings do not generate margins.
+- **Home Assistant** keeps the existing device and gaming topic. Health entities include the MCU status and firmware versions, an invalid reply indicator, thermal freshness, DMD shutdown margin, laser dimming and shutdown margins, hottest laser, aperture and the reported LSR flag. Health messages expire after twice the configured interval plus 15 seconds. The Advanced page has a separate opt-in for sharpness, saturation, Kelvin and DUV commands. Choose manual colour first. The DUV range is ±0.032 in increments of 0.002.
+- **Local web control** is off by default. Choose read-only, control without iris or full control. Open the displayed HTTP address on port 8787, then enter the six-digit code within five minutes. Each start permits one new browser and five attempts. A browser is remembered for 30 days per access mode (up to eight per mode). Stop ends the session. Restart to pair another browser. Sessions end after one hour or detected sleep. Use **Stop and forget all devices** to revoke all saved access.
+- **Only use an isolated trusted LAN.** HTTP exposes the pairing code, device tokens and controls to interception and tampering. Never forward the port or use shared Wi-Fi. Browser storage must be enabled for automatic reconnection. Credentials for MQTT stay on the projector.
+- Gaming is pinned. Switches act immediately. Sliders write on release. Undo restores the previous confirmed value in the same picture context. System groups temperatures, shutdown limits, fan speeds, processor, MCU replies and MQTT. Charts accumulate in the open page. Refresh reuses the health sample. Monitor-based signal fields can lag by 15 minutes. Reopen or refresh the page after external changes. The menu follows the eight native sections. Some submenus are grouped, conditional items vary and **On projector** entries require the native UI. No generic remote control or arbitrary hardware writes.
+- **Picture → Calibration patterns** offers ten Android RGB patterns. Left/Right changes pattern. Up/Down selects brightness, contrast, saturation, sharpness, Kelvin or DUV. Adjust using Left/Right. Select manual colour first for white point. OK returns to patterns or hides labels. Back exits. Changes persist. The view closes after two minutes. These visual aids cannot establish HDMI levels, HDR mapping or measured colour accuracy.
+
+
 ## 🔍 DLP diagnostics
 
-Open the quick panel and wait for readings. Choose **All Settings → System → DLP diagnostics**. Use **Up / Down** to scroll, **Left / Right** to select an action and **OK** to confirm. **Back** closes the panel.
+Open the quick panel and wait for readings. Choose **All Settings → System → Management → DLP diagnostics**. Use **Up / Down** to scroll, **Left / Right** to select an action and **OK** to confirm. **Back** closes the panel.
 
 **Refresh** shows the latest cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
 
@@ -115,7 +129,7 @@ To verify on the projector, close the editor, switch DBL, then reopen it and che
 
 ### Optional AI DBL restart
 
-On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
+On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → Management → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
 
 The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5 or Auto Contrast is on. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
 
@@ -134,7 +148,7 @@ Open **DLP diagnostics → Wake log** once after installing. Confirm both AI DBL
 ## 🏠 Home Assistant
 
 1. Configure the MQTT integration in Home Assistant. Create a dedicated broker account on your trusted local network.
-2. On the projector, open **System → MQTT**, enter the broker address, port and credentials, and match the Home Assistant discovery prefix.
+2. On the projector, open **System → Management → MQTT & Home Assistant**, enter the broker address, port and credentials, and match the Home Assistant discovery prefix.
 3. Review command permissions, then enable MQTT. Check availability and a temperature sensor before trying any controls.
 
 | Setting | Default or topic |
@@ -180,8 +194,8 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
-- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. Seven entries may change in 1.1.0. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
-- The signed workflow runs on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
+- The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. The build allows the seven original differences and one additional HTML asset. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
+- The release workflow publishes signed APKs only on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 
 The original research is mostly in French. Start with the [firmware research index](docs/REPRISE.md), [HDR and iris study](docs/analysis/HDR_GAMING_IRIS_STUDY.fr.md), [firmware migration notes](docs/analysis/I1_NOTES.md), [L13 report](docs/reports/REPORT_L13.fr.md) and [backup checklist](docs/FIRMWARE.md).
