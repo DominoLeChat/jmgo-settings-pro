@@ -12,6 +12,45 @@ public final class FocusChart extends View {
     private final Paint p=new Paint();
     private final ArrayList<File> photos=new ArrayList<>();
     private volatile int index;
+    private Window owner;
+    private View decor;
+    private float oldAlpha;
+    private boolean dimmed;
+    private final Runnable revealSource=()->{
+        if(index==0&&isShown()&&decor!=null)decor.setAlpha(0f);
+    };
+    private void updateSource(){
+        removeCallbacks(revealSource);
+        if(decor==null)return;
+        decor.setAlpha(oldAlpha);
+        if(index==0){
+            if(owner!=null&&dimmed)owner.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            postDelayed(revealSource,1800);
+        }else restoreDim();
+    }
+    private void restoreDim(){
+        if(owner!=null&&dimmed)owner.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+    }
+    @Override public void onVisibilityAggregated(boolean visible){
+        super.onVisibilityAggregated(visible);
+        if(visible){
+            if(decor==null){
+                decor=getRootView();oldAlpha=decor.getAlpha();
+                owner=PhoneMenu.owner(this);
+                dimmed=owner!=null&&(owner.getAttributes().flags&WindowManager.LayoutParams.FLAG_DIM_BEHIND)!=0;
+            }
+            updateSource();
+        }else restoreSource();
+    }
+    private void restoreSource(){
+        removeCallbacks(revealSource);
+        if(decor!=null)decor.setAlpha(oldAlpha);
+        restoreDim();
+        owner=null;decor=null;dimmed=false;
+    }
+    protected void onDetachedFromWindow(){
+        restoreSource();removeCallbacks(fallback);super.onDetachedFromWindow();
+    }
     private FrameLayout stage;
     private SurfaceView layer;
     private int bufferW,bufferH;
@@ -77,18 +116,19 @@ public final class FocusChart extends View {
         return true;
     }
     private void next(int delta){
-        int count=photos.size()+4;
+        int count=photos.size()+3;
         index=(index+delta+count)%count;photo=null;invalidate();
         int selected=index;
         dropLayer();
+        updateSource();
         if(selected==2){
             try{uhd();}catch(RuntimeException unavailable){dropLayer();}
             return;
         }
-        if(selected<4)return;
+        if(selected<3)return;
         loader.execute(()->{
             if(selected!=index)return;
-            String name=photos.get(selected-4).getPath();
+            String name=photos.get(selected-3).getPath();
             BitmapFactory.Options opts=new BitmapFactory.Options();
             opts.inJustDecodeBounds=true;
             opts.inSampleSize=1;
@@ -101,14 +141,14 @@ public final class FocusChart extends View {
         });
     }
     protected void onDraw(Canvas c){
-        if(index==3){
+        if(index==0){
             p.setAntiAlias(true);
             p.setTextAlign(Paint.Align.CENTER);
             p.setTextSize(getHeight()*.026f);
             p.setColor(0xe010141a);
             c.drawRect(getWidth()*.19f,getHeight()*.91f,getWidth()*.81f,getHeight()*.975f,p);
             p.setColor(Color.WHITE);
-            c.drawText("Live source   ·   Show UHD target on HDMI    ↑ ↓ Focus    ← → Chart",getWidth()*.5f,getHeight()*.95f,p);
+            c.drawText("HDMI   ·   Live source   ·   1 / "+(photos.size()+3)+"    ↑ ↓ Focus    ← → Chart",getWidth()*.5f,getHeight()*.95f,p);
             p.setAntiAlias(false);
             return;
         }
@@ -117,7 +157,7 @@ public final class FocusChart extends View {
     private void drawTarget(Canvas c,int w,int h,boolean surface){
         c.drawColor(0xff151515);
         c.scale(w/3840f,h/2160f);
-        if(index==0){
+        if(index==1){
             p.setColor(0xff696969);
             for(int x=0;x<3840;x+=120)c.drawRect(x,0,x+2,2160,p);
             for(int y=0;y<2160;y+=120)c.drawRect(0,y,3840,y+2,p);
@@ -139,14 +179,6 @@ public final class FocusChart extends View {
                         c.drawRect(left+i,top,left+i+n,top+80,p);
                 }
             }
-        }else if(index==1){
-            p.setColor(Color.WHITE);
-            for(int x=0;x<3840;x+=480)for(int y=0;y<2160;y+=360){
-                int width=1+x/960;
-                for(int i=0;i<336;i+=2*width)
-                    if(y%720==0)c.drawRect(x+i,y,x+i+width,y+336,p);
-                    else c.drawRect(x,y+i,x+336,y+i+width,p);
-            }
         }else if(photo!=null){
             float ratio=Math.min(3840f/photo.getWidth(),2160f/photo.getHeight());
             float x=photo.getWidth()*ratio/2,y=photo.getHeight()*ratio/2;
@@ -154,7 +186,7 @@ public final class FocusChart extends View {
         }
         p.setColor(0xff121920);c.drawRect(740,2010,3100,2110,p);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(42);p.setColor(Color.WHITE);p.setAntiAlias(true);
-        c.drawText((surface?"Buffer ": "Window ")+w+" × "+h+"     ↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+4)+"     Back to close",1920,2074,p);
+        c.drawText((surface?"Buffer ": "Window ")+w+" × "+h+"     ↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+3)+"     Back to close",1920,2074,p);
         p.setAntiAlias(false);
     }
 }

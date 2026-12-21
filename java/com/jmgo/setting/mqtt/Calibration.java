@@ -12,9 +12,13 @@ public final class Calibration extends View {
     private boolean busy,options,source,labels=true,closed;
     private String reading,message="",profile;
     private final java.util.Map<String,String> original=new java.util.HashMap<>();
+    private final java.util.Map<String,String> edits=new java.util.HashMap<>();
+    private final java.util.Map<String,String> readings=new java.util.LinkedHashMap<>();
     private Dialog dialog;
     private View menu;
     private float oldAlpha;
+    private Window parentWindow;
+    private boolean restoreDim;
     private final Runnable timeout=()->dialog.dismiss();
     private VisualGuide page(){return VisualGuide.steps[step];}
     private void enter(int n){
@@ -28,16 +32,18 @@ public final class Calibration extends View {
         String input=src.read(Ent.find("input")),mode=src.read(Ent.find("picture_mode"));
         String gaming=src.read(Ent.find("gaming_mode"));
         if(input==null||mode==null||gaming==null)throw new IllegalStateException();
-        return input+"/"+mode+"/"+gaming+"/"+src.read(Ent.find("hdr_detected"));
+        int dbl=android.provider.Settings.System.getInt(getContext().getContentResolver(),"dynamic_black_enabled",-1);
+        return input+"/"+mode+"/"+gaming+"/"+src.read(Ent.find("hdr_detected"))+"/"+dbl;
     }
     private void adjust(int direction,boolean reset){
         if(busy||page().key==null)return;
         Ent item=Ent.find(page().key);
         String expected=reading,initial=original.get(item.key);
+        String alternate=VisualGuide.compare(initial,edits.get(item.key),expected);
         boolean write=reset||direction!=0;
         busy=true;message="Reading…";invalidate();
         new Thread(()->{
-            String value=null,note="",id=null;
+            String value=null,note="",id=null,applied=null;
             try{
                 android.content.Context ctx=getContext().getApplicationContext();
                 Sources src=new Sources(ctx,MqttService.get(ctx));
@@ -46,7 +52,7 @@ public final class Calibration extends View {
                 if(profile!=null&&!profile.equals(id)){note="Source changed · reopen guide";value=null;}
                 else if(value==null)note="Unavailable · skip";
                 else if(write&&isAttachedToWindow()){
-                    String target=reset?initial:VisualGuide.target(item,value,direction);
+                    String target=reset?alternate:VisualGuide.target(item,value,direction);
                     if(!value.equals(expected))note="Changed externally · check";
                     else if(target==null)note="Limit";
                     else if(Cmds.gamingBusy())note="Gaming mode busy";
@@ -56,18 +62,24 @@ public final class Calibration extends View {
                             MqttService.get(ctx).changed(item.key);
                             Thread.sleep(180);
                             value=Controls.normalize(item,src.read(item));
-                            note=target.equals(value)?"Read back":"Not confirmed";
+                            if(target.equals(value)){
+                                applied=target;
+                                note=reset?(value.equals(initial)?"Before active":"After active"):"Read back";
+                            }else note="Not confirmed";
                         }else note=reply;
                     }
                 }
             }catch(Exception ex){note="Unavailable · skip";value=null;}
-            final String v=value,n=note,ctxId=id;
+            final String v=value,n=note,ctxId=id,confirmed=applied;
             post(()->{
                 if(closed)return;
                 if(v!=null){
                     if(profile==null)profile=ctxId;
                     if(!original.containsKey(item.key))original.put(item.key,v);
+                    readings.put(item.key,v);
+                    if(confirmed!=null&&!reset)edits.put(item.key,confirmed);
                 }
+                if(v==null)readings.remove(item.key);
                 reading=v;message=n;busy=false;invalidate();
             });
         },"JMGO-Guide").start();
@@ -126,24 +138,45 @@ public final class Calibration extends View {
             }else c.drawColor(grey(32));
         }
         if(!labels&&!options)return;
+        if(index==15&&!source){
+            p.setAntiAlias(true);p.setTextAlign(Paint.Align.CENTER);
+            p.setColor(0xff94ecd8);
+            line(c,"Setting                              Start       /       Current",.19f,.032f);
+            int i=0;
+            for(java.util.Map.Entry<String,String> row:readings.entrySet()){
+                String key=row.getKey(),start=original.get(key);
+                String name=key.equals("brightness")?"Black level":Ent.find(key).name;
+                p.setTextAlign(Paint.Align.RIGHT);p.setColor(Color.WHITE);
+                float y=h*(.28f+i++*.086f);
+                c.drawText(name,w*.48f,y,p);
+                p.setTextAlign(Paint.Align.CENTER);
+                c.drawText(start,w*.56f,y,p);
+                if(!start.equals(row.getValue()))p.setColor(0xff94ecd8);
+                c.drawText(row.getValue(),w*.67f,y,p);
+            }
+            if(i==0)line(c,"No readings available",.50f,.034f);
+        }
         p.setTextAlign(Paint.Align.CENTER);p.setAntiAlias(true);
         p.setColor(0xf0141820);
         c.drawRect(0,h*.845f,w,h,p);
         if(options){
             line(c,"Applied immediately  ·  Select an action",.898f,.033f);
-            String[] actions={"Continue","Undo setting","Hide guide","Close"};
+            String next=VisualGuide.compare(original.get(page().key),edits.get(page().key),reading);
+            String[] actions={"Continue",next==null?"No A/B":next.equals(original.get(page().key))?"Use before":"Use after","Hide guide","Close"};
             for(int i=0;i<4;i++){
                 p.setTextSize(h*.031f);p.setColor(i==choice?0xff94ecd8:Color.WHITE);
                 c.drawText((i==choice?"‹  ":"")+actions[i]+(i==choice?"  ›":""),w*(i+1)/5f,h*.963f,p);
             }
         }else{
             c.drawRect(0,0,w,h*.09f,p);
-            line(c,page().hint,.056f,.029f);
+            line(c,page().tip(source),.056f,.029f);
+            p.setColor(0xff89dfc9);
+            c.drawRect(0,h*.085f,w*(step+1f)/VisualGuide.steps.length,h*.09f,p);
             String saved=original.get(page().key);
             String value=page().key==null?"":("    ‹  "+(reading==null?"—":reading)+"  ›"+(saved==null?"":"   Start "+saved));
             line(c,(step+1)+" / "+VisualGuide.steps.length+"    "+page().name+value+"    "+message,.901f,.034f);
             line(c,"↑ ↓ Step    "+(page().key==null?"":"← → Adjust    ")+
-                (step==0?"OK Brightness":step==VisualGuide.steps.length-1?"OK Finish":"OK "+(source?"Chart":"Source"))+
+                (step==0?"OK Brightness":step==VisualGuide.steps.length-1?(source?"OK Finish":"OK Review source"):"OK "+(source?"Chart":"Source"))+
                 "    Back Options    ·    "+(source?"Live source":"SDR 0–255"),.964f,.027f);
         }
         p.setAntiAlias(false);
@@ -182,8 +215,8 @@ public final class Calibration extends View {
                 if(choice==3)dialog.dismiss();
                 if(choice==2)labels=false;
                 if(choice==1){
-                    if(page().key!=null&&original.containsKey(page().key))adjust(0,true);
-                    else message="No change to undo";
+                    if(VisualGuide.compare(original.get(page().key),edits.get(page().key),reading)!=null)adjust(0,true);
+                    else message="No confirmed A/B pair";
                 }
             }
         }else if(k==19&&step>0)enter(step-1);
@@ -191,7 +224,7 @@ public final class Calibration extends View {
         else if(k==21||k==22)adjust(k==21?-1:1,false);
         else if(ok){
             if(step==0)light(anchor);
-            else if(step==VisualGuide.steps.length-1)dialog.dismiss();
+            else if(step==VisualGuide.steps.length-1&&source)dialog.dismiss();
             else {source=!source;labels=true;}
         }
         invalidate();return true;
@@ -208,6 +241,11 @@ public final class Calibration extends View {
             d.show();PhoneMenu.track(d);
             d.getWindow().setLayout(-1,-1);
             d.getWindow().getDecorView().setSystemUiVisibility(5894);
+            v.parentWindow=PhoneMenu.owner(anchor);
+            if(v.parentWindow!=null&&(v.parentWindow.getAttributes().flags&WindowManager.LayoutParams.FLAG_DIM_BEHIND)!=0){
+                v.restoreDim=true;
+                v.parentWindow.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            }
             v.menu.setAlpha(0f);
             v.requestFocus();v.enter(0);v.postDelayed(v.timeout,300000);
         }catch(RuntimeException e){
@@ -218,6 +256,7 @@ public final class Calibration extends View {
     protected void onDetachedFromWindow(){
         closed=true;removeCallbacks(timeout);
         if(menu!=null)menu.setAlpha(oldAlpha);
+        if(restoreDim&&parentWindow!=null)parentWindow.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         super.onDetachedFromWindow();
     }
 }

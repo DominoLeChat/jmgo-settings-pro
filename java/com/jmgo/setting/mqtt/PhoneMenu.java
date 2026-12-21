@@ -22,6 +22,14 @@ public final class PhoneMenu {
         windows.removeIf(ref->ref.get()==null||ref.get()==d);
         windows.add(new WeakReference<>(d));
     }
+    static Window owner(View v){
+        for(WeakReference<Dialog> ref:windows){
+            Dialog d=ref.get();
+            if(d!=null&&d.getWindow()!=null&&d.getWindow().peekDecorView()==v.getRootView())
+                return d.getWindow();
+        }
+        return null;
+    }
     private static View top(){
         for(int i=windows.size()-1;i>=0;i--){
             Dialog d=windows.get(i).get();

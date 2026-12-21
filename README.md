@@ -13,7 +13,7 @@
 
 **JMGO Setting Pro** brings English settings to the Chinese **JMGO N5S Ultra Max**. Adjust the dynamic iris while watching a film, switch to low latency for a game or see the projector’s temperature in Home Assistant. The app runs alongside JMGO’s original Settings app.
 
-Built for **KD11CN running firmware 1.1.62.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.9 LSR checks and optional trial still need on-device testing. Other models, international editions and firmware versions are unverified.
+Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.9 LSR checks and optional trial still need on-device testing. Other models, international editions and firmware versions are unverified.
 
 ## ✨ Features
 
@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.5 | Install 1.1.6 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.6 | Install 1.1.7 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.6.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.7.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.6.apk
-adb install -r JMGO-Setting-Pro-1.1.6.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.7.apk
+adb install -r JMGO-Setting-Pro-1.1.7.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,24 +65,25 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.6 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.1.7 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.1.6 · Management and calibration
+## 1.1.7 · Management and calibration
 
-This release targets KD11CN on 1.1.62.6 and has not been tested on hardware.
+This release targets KD11CN on 1.1.52.6 and has not been tested on hardware.
 
 Open **System → Management** for projector health, MQTT, HCFR and DLP diagnostics. Check for app updates is at the top of System. Stock layout is the last switch in System. Applications is the first entry in General.
 
-### 1.1.6 · First run and changes
+### 1.1.7 · First run and changes
 
 - **Connecting a phone** — On the projector, open **System → Web control → On**. Wait for the displayed URL and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
 - **File transfer** — File manager defaults on inside Web control. Read only allows browsing and downloads. Turn it off to upload or delete. Go to **System → Projector files → Browse folder**. Upload, download and delete operate on Setting Pro’s private transfer directory. Files remain between sessions until deleted or app data is cleared. Each name needs a letter or digit first, up to 70 letters, digits, underscores or hyphens before a single extension. JPG, JPEG, PNG, WebP, PDF, TXT, MP3 and MP4 are allowed. No overwrite. Limits are 12 MiB each, 64 MiB total and 64 items. Only transfer trusted files. Files are sent in clear text.
-- **Manual focus** retains Up/Down for the motor. Left/Right selects rings, line pairs, a requested UHD surface, live source or your photos. Android may still compose at 1080p. For an independent test, show the release file JMGO-Focus-UHD.png full screen at 1:1 on a 3840 × 2160 HDMI source. Select chart 4 (live source). Compare the centre and corners at the same line width. Each target has 1, 2, 3 and 4 pixel stripes in reading order. If even the middle loses single pixel detail, check scaling and processing before changing focus. The projector may overlay its own icon.
-- **Picture → Guided calibration** replaces the old browser. Use SDR and your normal viewing conditions. Up/Down moves between steps. Left/Right changes the selected value immediately. OK switches between chart and live content on adjustment steps. Back opens Continue, Undo setting, Hide guide and Close. Any key reveals hidden controls. Closing or five idle minutes keeps applied settings. Undo uses the initial value for the current control in this session. The two contrast steps share it. Restart after changing source, format, picture mode, gaming or DBL.
+- **Manual focus** opens on the live input without changing the HDMI port. The app removes its dimming and hides its controls after 1.8 seconds. Up/Down still controls the motor. Right selects rings (2), a line target (3), then transferred photos. Left goes back. The third view requests UHD with a window fallback. The buffer dimensions cannot establish physical resolution. For an independent focus check, display JMGO-Focus-UHD.png from a 3840 × 2160 HDMI source at 1:1. The firmware may still show its own focus icon.
+- **Picture → Calibration → Guided calibration** is for SDR. Up/Down moves between steps. Left/Right changes the selected value immediately. OK switches between a chart and the live source with different guidance. Back opens options. Hide guide removes labels until the next key.
+- **Use before / Use after** switches one control between its starting value and its last confirmed edit. Changes are real. Closing or five idle minutes keeps the active value. No A/B means no confirmed pair is available. Contrast and colour clipping share the same control. Reopen after changing source, format, picture mode, gaming or DBL. The last step lists the most recent setting readings. Press OK to review live content and OK again to finish.
 - Start with comfortable light output. OK on step 1 exits to the stock Brightness control when available. Reopen the guide and press Down to set Black level. This uses the firmware Black Level API (getBright/setBright). It does not control laser output. Verify the effect on actual source content. An Android chart may bypass video processing. Read back only confirms a setting value. If there is no visible effect on the source, undo before moving on.
 - Use manual colour for the optional white point steps. Skip if unsure. The guide cannot measure colour accuracy or set HDMI range, HDR or Dolby Vision. Use HCFR with a meter for precision.
 - **Region Guard** — On first menu opening, the app requests Android VPN consent where necessary. An explicit off setting is preserved. An active VPN takes precedence. The existing boot and update receiver restarts enabled, authorised sessions. Hide legacy dialog remains opt-in because it edits an Android system rule.
@@ -121,7 +122,7 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 
 **Refresh** shows the latest cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
 
-**Read DLP** is a manual, read-only snapshot for KD11CN on 1.1.62.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. Service values can reflect saved policy. AI DBL activation on the chip and physical iris movement remain unverified.
+**Read DLP** is a manual, read-only snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. Service values can reflect saved policy. AI DBL activation on the chip and physical iris movement remain unverified.
 
 | JMGO service getter | Meaning |
 | --- | --- |
@@ -136,7 +137,7 @@ The two LSR identifiers come from JMGO's bundled JmGOOSConfig. An unsupported ge
 
 ### Laser speckle reduction
 
-Select **LSR** on KD11CN firmware 1.1.62.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
+Select **LSR** on KD11CN firmware 1.1.52.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
 
 Only two confirmed OFF values offer **Test ON · 10s**. This optional experiment is untested on hardware. **STOP** or **Back** requests early restoration to OFF. Software cannot guarantee a hardware stop. Keep the panel open until the result appears. After interruption reopen LSR to verify the flags. See [trial limitations and recovery](docs/LSR.md). There is no speed control.
 
@@ -151,7 +152,7 @@ Press **Mark** after reading to keep a fresh monitor sample and any service repo
 
 ### Automatic white point profiles in 1.1.0
 
-On KD11CN firmware 1.1.62.6, use the same manual colour temperature and DUV controls as before. Set the white point once with AI DBL on, then once with it off. A new profile starts with the current firmware values. The app remembers both values together for each DBL state within each picture mode. Reset or undo in the editor updates the active pair.
+On KD11CN firmware 1.1.52.6, use the same manual colour temperature and DUV controls as before. Set the white point once with AI DBL on, then once with it off. A new profile starts with the current firmware values. The app remembers both values together for each DBL state within each picture mode. Reset or undo in the editor updates the active pair.
 
 Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. There is no direct chip readback. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
 
@@ -159,7 +160,7 @@ To verify on the projector, close the editor, switch DBL, then reopen it and che
 
 ### Optional AI DBL restart
 
-On KD11CN firmware 1.1.62.6, press **DBL restart** in **System → Management → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
+On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → Management → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
 
 The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5 or Auto Contrast is on. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
 

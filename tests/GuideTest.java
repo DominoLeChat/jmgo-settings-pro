@@ -14,6 +14,12 @@ public class GuideTest {
         check("0.002".equals(VisualGuide.target(Ent.find("white_duv"),"0",1)));
         check("6000".equals(VisualGuide.target(Ent.find("white_kelvin"),"6500",-1)));
         check("51".equals(VisualGuide.target(Ent.find("brightness"),"50",1)));
+        check("50".equals(VisualGuide.compare("50","53","53")));
+        check("53".equals(VisualGuide.compare("50","53","50")));
+        check(VisualGuide.compare("50","53","54")==null);
+        check(VisualGuide.compare("50","50","50")==null);
+        check(VisualGuide.compare(null,null,null)==null);
+        for(VisualGuide s:VisualGuide.steps)check(!s.tip(true).isEmpty()&&!s.tip(false).isEmpty());
         System.out.println("Guide steps, limits, decimal precision and reversal passed");
     }
 }

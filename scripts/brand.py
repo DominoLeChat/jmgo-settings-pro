@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3881').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.6'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3882').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.7'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.6,',names,'resource sets')
+print('JMGO Setting Pro 1.1.7,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -142,7 +142,7 @@ scoped(video/'VideoPage.smali','.method public onViewCreated(Landroid/view/View;
        hook.replace('module/system/SystemPage','module/video/VideoPage').replace('$MqttOpen','$CalibrationOpen').replace('{p0, p1}','{v0, v1}')+'\n\n'+before)
 (src/'assets/jmgo-console.html').write_bytes(Path(__file__).with_name('console.html').read_bytes())
 
-# 1.1.6 · reuse the original view models and existing motor key handlers.
+# 1.1.7 · reuse the original view models and existing motor key handlers.
 recovery=telemetry.parent
 plus=src/'smali_classes4/com/jmgo/setting/plus'
 mqtt='Lcom/jmgo/setting/mqtt/'
@@ -273,3 +273,8 @@ once(base/'module/audio/AudioPage.smali','    invoke-static/range {p1 .. p1}, '+
 general=base/'module/general/GeneralPage.smali'
 anchor='    invoke-static {v0, v1}, Lcom/jmgo/setting/recovery/AirMouseSettings;->attachGeneral(Ljava/lang/Object;Landroid/view/View;)V'
 once(general,anchor,anchor+'\n    invoke-static {v1}, '+mqtt+'MqttUi;->firstApplicationRow(Landroid/view/View;)V')
+
+# Only replace the first section title. The light control shares its resource.
+scoped(video/'VideoPage.smali',method,
+       '    invoke-virtual {v2, v6}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V',
+       '    const-string v6, "Calibration"\n    invoke-virtual {v2, v6}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V')

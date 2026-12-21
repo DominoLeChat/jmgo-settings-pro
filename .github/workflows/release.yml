@@ -62,7 +62,7 @@ jobs:
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3881' versionName='JMGO Setting Pro 1.1.6'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3882' versionName='JMGO Setting Pro 1.1.7'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -98,7 +98,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.1.6-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.1.7-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -135,7 +135,7 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.6.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.7.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
           cp staging/JMGO-Focus-UHD.png staging/hcfr.py staging/hcfr-relay.ps1 dist/
@@ -145,10 +145,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.1.6
-          title="JMGO Setting Pro 1.1.6"
+          tag=v1.1.7
+          title="JMGO Setting Pro 1.1.7"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.62.6 · versionCode 3881. Guided visual SDR calibration with live source preview, per-setting undo and separate black level and light output. Restored native top spacing for Applications. Manual focus adds live source mode for the included 3840 x 2160 HDMI target. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3882. Correction: the 1.1.6 notes mistakenly listed 1.1.62.6. Target firmware remains 1.1.52.6. Manual focus starts on the live source with app dimming suppressed, then rings and line pairs. Picture section titled Calibration. Guided SDR calibration adds contextual hints, per-control Before/After and a final review. Changes apply immediately. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0
