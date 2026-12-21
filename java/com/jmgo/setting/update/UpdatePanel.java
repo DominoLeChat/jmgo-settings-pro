@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
@@ -15,10 +14,10 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import com.jmgo.setting.mqtt.Skin;
 
 /** One TV window for the offer, download and verification. UI thread only. */
 final class UpdatePanel {
-    private static final int MINT=0xffeadbff, NAVY=0xf52c263b;
     private final Context context;
     private final Dialog dialog;
     private final TextView stage, info;
@@ -38,22 +37,23 @@ final class UpdatePanel {
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         w.setGravity(Gravity.CENTER);
 
-        View panel=android.view.LayoutInflater.from(context).inflate(0x7f0d0070,null);
+        // The application inflater applies the active JMGO theme, as in CommonDialog.
+        View panel=android.view.LayoutInflater.from(context.getApplicationContext()).inflate(0x7f0d0070,null);
         stage=panel.findViewById(0x7f0a017f);
         stage.setText("JMGO Setting Pro "+r.version);
-        stage.setTextSize(18);
         info=panel.findViewById(0x7f0a017d);
         info.setText("Download "+Release.mb(r.size)+" MB from GitHub?");
-        info.getLayoutParams().height=-2;
         LinearLayout root=(LinearLayout)info.getParent();
-        root.getLayoutParams().height=-2;
         bar=new ProgressBar(context,null,android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(false);
         bar.setMax(100);
-        bar.setProgressTintList(ColorStateList.valueOf(MINT));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0xff405268));
+        bar.setProgressTintList(ColorStateList.valueOf(Skin.title(context)));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(Skin.value(context)&0x55ffffff));
         bar.setVisibility(View.GONE);
-        root.addView(bar,root.indexOfChild(info),new LinearLayout.LayoutParams(-1,dp(8)));
+        LinearLayout.LayoutParams track=new LinearLayout.LayoutParams(dp(308),dp(6));
+        track.gravity=Gravity.CENTER_HORIZONTAL;
+        track.topMargin=dp(10);
+        root.addView(bar,root.indexOfChild(info),track);
         primary=panel.findViewById(0x7f0a017e);
         secondary=panel.findViewById(0x7f0a017c);
         primary.setText("Download");secondary.setText("Later");
@@ -84,7 +84,7 @@ final class UpdatePanel {
         }
         int percent=release.percent(bytes);
         bar.setProgress(percent);
-        stage.setText(verifying ? "VERIFYING UPDATE" : bytes==0 ? "CONNECTING TO GITHUB" : "DOWNLOADING   ·   "+percent+"%");
+        stage.setText(verifying ? "Verifying update" : bytes==0 ? "Connecting to GitHub" : "Downloading · "+percent+"%");
         info.setText(Release.mb(bytes)+" / "+Release.mb(release.size)+" MB\n"+
             (verifying ? "Checking file and signing certificate…" : "You can hide this window."));
     }

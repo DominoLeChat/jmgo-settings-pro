@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3882').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.7'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3883').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.8'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.7,',names,'resource sets')
+print('JMGO Setting Pro 1.1.8,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -92,6 +92,12 @@ client.write_text(client.read_text()+'\n.method public static getChecked(I)I'+
 auto=src/'smali_classes3/com/jmgo/setting/recovery/AutoRestore.smali'
 handler='    sput-object v3, Lcom/jmgo/setting/recovery/AutoRestore;->handler:Landroid/os/Handler;'
 once(auto,handler,handler+'\n\n    invoke-static {p0, v3}, Lcom/jmgo/setting/diagnostics/DblWake;->init(Landroid/content/Context;Landroid/os/Handler;)V')
+# The second cond() call precedes the automatic restore. Hold it while hot or dimmed.
+text=auto.read_text()
+call='    invoke-static {}, Lcom/jmgo/setting/recovery/AutoRestore;->cond()I\n\n    move-result v4\n'
+assert text.count(call)==2
+head,tail=text.rsplit(call,1)
+auto.write_text(head+call+'\n    invoke-static {v4}, Lcom/jmgo/setting/diagnostics/DblThermal;->conditions(I)I\n\n    move-result v4\n'+tail)
 setter='.method public final setDynamicBlack(I)V\n    .locals 1'
 once(base/'data/video/brightness/BrightnessData.smali',setter,setter+
      '\n\n    invoke-static {}, Lcom/jmgo/setting/diagnostics/DblWake;->adjustment()V')
@@ -246,6 +252,14 @@ for name in ['DashboardDialog','LifecycleDialog']:
     opened='    invoke-static {p0}, Lcom/jmgo/setting/update/Updates;->opened(Landroid/app/Dialog;)V'
     once(base/(name+'.smali'),opened,opened+'\n    invoke-static {p0}, Lcom/jmgo/setting/mqtt/PhoneMenu;->track(Landroid/app/Dialog;)V')
 
+# Settings+ drew its own popup, in colours no JMGO theme uses. Send it to the stock dialog.
+popup=recovery/'SettingsPlusVisualPopup.smali'
+signature='(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/Runnable;)Z'
+scoped(popup,'.method public static show'+signature,'    .locals 16','''    .locals 16
+    invoke-static/range {p0 .. p6}, '''+mqtt+'''Skin;->popup'''+signature+'''
+    move-result v0
+    return v0''')
+
 # Restore the original native switch, after the last System row.
 once(temp,stock,'')
 once(temp,'    invoke-static/range {p1 .. p1}, Lcom/jmgo/setting/mqtt/Menu112;->temp(Landroid/view/View;)V','')
@@ -263,7 +277,7 @@ perm.write_text(s)
 for name,extra in [('Apps',''),('Permissions',', v0')]:
     call='    invoke-direct {p0, p1}, Lcom/jmgo/setting/permissions/PermissionsPage;->build'+name+'(Landroid/widget/LinearLayout;)V'
     once(perm,call,'    invoke-static {p0, p1'+extra+'}, '+mqtt+'MqttUi;->manage'+name+'(Ljava/lang/Object;Landroid/widget/LinearLayout;'+('Ljava/lang/String;' if extra else '')+')V\n'+call)
-for slug in ['Weather','SystemApps','AudioAI']:
+for slug in ['Weather','SystemApps','AudioAI','Health','Choice']:
     (recovery/(slug+'ProCfg.smali')).write_text(cfg.replace('MqttCfg',slug+'ProCfg').replace('->populate(','->populate'+slug+'('))
 once(base/'module/general/GeneralPage.smali','    invoke-static {v1}, Lcom/jmgo/setting/recovery/OutdoorWeather;->attachGeneral(Landroid/view/View;)V',
      '    invoke-static {v0, v1}, '+mqtt+'MqttUi;->weatherEntry(Ljava/lang/Object;Landroid/view/View;)V')
@@ -278,3 +292,96 @@ once(general,anchor,anchor+'\n    invoke-static {v1}, '+mqtt+'MqttUi;->firstAppl
 scoped(video/'VideoPage.smali',method,
        '    invoke-virtual {v2, v6}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V',
        '    const-string v6, "Calibration"\n    invoke-virtual {v2, v6}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V')
+
+# Start the existing temperature monitor with the app, not with the first opened panel.
+prot='Lcom/jmgo/setting/diagnostics/Protection;->'
+start='    invoke-static {p0}, Lcom/jmgo/setting/recovery/AutoRestore;->start(Landroid/content/Context;)V'
+once(base/'App.smali',start,start+
+     '\n\n    invoke-static {p0}, Lcom/jmgo/setting/recovery/JmgoTempTelemetryKeeper;->ensure(Landroid/content/Context;)V')
+# The tachometer file holds microseconds per turn. Convert before anything uses it.
+tach='''    const-string v0, "/sys/class/jmgo_fan/tachometer"
+
+    invoke-static {v0}, Lio/github/jmgotemp/Monitor;->readFile(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0'''
+once(monitor,tach,tach+'\n\n    invoke-static {v0}, '+prot+'tach(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v0')
+# One lens reading makes the service measure five times. Every 30 s is enough.
+once(monitor,'''    const/16 v0, 0x138
+
+    :try_start_0
+    invoke-direct {v1, v0}, Lio/github/jmgotemp/Monitor;->getString(I)Ljava/lang/String;''','''    :try_start_0
+    invoke-direct {v1}, Lio/github/jmgotemp/Monitor;->lens()Ljava/lang/String;''')
+monitor.write_text(monitor.read_text()+'''
+.field private lensAt:J
+
+.field private lensRaw:Ljava/lang/String;
+
+.method private lens()Ljava/lang/String;
+    .locals 6
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Exception;
+        }
+    .end annotation
+    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
+    move-result-wide v0
+    iget-wide v2, p0, Lio/github/jmgotemp/Monitor;->lensAt:J
+    cmp-long v4, v0, v2
+    if-gez v4, :read
+    iget-object v0, p0, Lio/github/jmgotemp/Monitor;->lensRaw:Ljava/lang/String;
+    if-eqz v0, :missing
+    return-object v0
+    :missing
+    const-string v0, ""
+    return-object v0
+    :read
+    const-wide/16 v2, 0x7530
+    add-long/2addr v0, v2
+    iput-wide v0, p0, Lio/github/jmgotemp/Monitor;->lensAt:J
+    const/4 v0, 0x0
+    iput-object v0, p0, Lio/github/jmgotemp/Monitor;->lensRaw:Ljava/lang/String;
+    const/16 v0, 0x138
+    invoke-direct {p0, v0}, Lio/github/jmgotemp/Monitor;->getString(I)Ljava/lang/String;
+    move-result-object v0
+    iput-object v0, p0, Lio/github/jmgotemp/Monitor;->lensRaw:Ljava/lang/String;
+    return-object v0
+.end method
+''')
+# Earlier laser alert and fan stop alert. An alert already due at the first sample is kept.
+events=recovery/'JmgoTempEventStore.smali'
+once(events,'    const/4 v0, 0x4\n\n    new-array v0, v0, [Z','    const/4 v0, 0x7\n\n    new-array v0, v0, [Z')
+once(events,'    .array-data 1\n        0x0t\n        0x0t\n        0x0t\n        0x0t\n',
+     '    .array-data 1\n'+'        0x0t\n'*7)
+seen='    iput-wide v9, v8, Lcom/jmgo/setting/recovery/JmgoTempEventStore;->lastTs:J'
+once(events,seen,seen+'\n\n    invoke-static {v8, v0}, '+prot+'sample(Ljava/lang/Object;Lorg/json/JSONObject;)V')
+scoped(events,'.method private check(ILjava/lang/String;ZJLjava/lang/String;)V','    aget-boolean v0, v0, p1\n',
+       '''    aget-boolean v0, v0, p1
+
+    invoke-static {p1, p3, v0, p4, p5}, '''+prot+'''hold(IZZJ)Z
+
+    move-result p3
+''')
+once(events,'''    iget-boolean p1, p0, Lcom/jmgo/setting/recovery/JmgoTempEventStore;->initialized:Z
+
+    if-eqz p1, :cond_4
+
+''','')
+# Heat and fan banners are on unless the owner turned them off.
+overlay=recovery/'JmgoTempAlertOverlay.smali'
+scoped(overlay,'.method public static enabled(Landroid/content/Context;)Z',
+       '    const-string v0, "movie_warning_overlay"\n','    const-string v0, "movie_warning_overlay"\n\n    const/4 v1, 0x1\n')
+show='.method public static show(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V'
+scoped(overlay,show,'    invoke-static {p0}, Lcom/jmgo/setting/recovery/JmgoTempAlertOverlay;->enabled(Landroid/content/Context;)Z',
+       '    invoke-static {p0, p1}, '+prot+'banner(Landroid/content/Context;Ljava/lang/String;)Z')
+missing='    const-string p0, "Overlay permission missing; warning saved in journal only"'
+scoped(overlay,show,missing,'    invoke-static {p0, p2}, '+prot+'fallback(Landroid/content/Context;Ljava/lang/String;)V\n\n'+missing)
+# Convert the fan speeds already stored. Keep the database version, so an older app can still open it.
+store=recovery/'JmgoTempHistoryStore.smali'
+store.write_text(store.read_text()+'''
+.method public onOpen(Landroid/database/sqlite/SQLiteDatabase;)V
+    .locals 0
+    invoke-super {p0, p1}, Landroid/database/sqlite/SQLiteOpenHelper;->onOpen(Landroid/database/sqlite/SQLiteDatabase;)V
+    invoke-static {p1}, '''+prot+'''history(Landroid/database/sqlite/SQLiteDatabase;)V
+    return-void
+.end method
+''')

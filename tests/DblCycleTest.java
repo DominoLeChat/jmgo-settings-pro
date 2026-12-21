@@ -3,7 +3,7 @@ package com.jmgo.setting.diagnostics;
 public final class DblCycleTest {
     static final class Fake implements DblCycle.Device {
         int saved=1, bright=100, mode=-1, aperture=200, contrast=0, dbl=1, reads;
-        boolean awake=true, changed, during, refuse, changeAtRead;
+        boolean awake=true, changed, during, refuse, changeAtRead, hot;
         String writes="";
         public int get(int i) {
             reads++;
@@ -19,6 +19,7 @@ public final class DblCycleTest {
         public boolean setDbl(int v) { writes+=v; return !refuse; }
         public boolean ready() { return awake; }
         public boolean unchanged() { return !changed; }
+        public boolean cool() { return !hot; }
         public int saved() { return saved; }
         public void settle() { if (during) changed=true; }
     }
@@ -41,6 +42,7 @@ public final class DblCycleTest {
         f=new Fake(); f.mode=0; run(f,"");
         f=new Fake(); f.bright=99; run(f,"");
         f=new Fake(); f.contrast=1; run(f,"");
+        f=new Fake(); f.hot=true; run(f,"");
         f=new Fake(); f.awake=false; run(f,"");
         f=new Fake(); f.changed=true; run(f,"");
         f=new Fake(); f.changeAtRead=true; run(f,"");

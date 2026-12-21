@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -12,6 +11,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.jmgo.setting.mqtt.Skin;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -143,18 +143,18 @@ public final class Dlp {
             b.setOnFocusChangeListener((v,focus) -> paint(b,focus));
             paint(b,false);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-2,1f);
-            lp.setMargins(dp(2),dp(4),dp(2),0);
+            lp.setMargins(dp(3),dp(6),dp(3),0);
             actions.addView(b,lp);
             return b;
         }
         void paint(Button b,boolean focus) {
-            com.jmgo.setting.mqtt.Skin.button(b);
+            Skin.button(b);
         }
         boolean wakePage,tracePage;
         Button history;
         volatile boolean closed;
         String feedback="";
-        Button page,read,restart;
+        Button page,read,restart,check;
         void readOnce() {
             long now=SystemClock.elapsedRealtime();
             android.os.Handler h=DblWake.reader();
@@ -193,7 +193,11 @@ public final class Dlp {
                         }
                         result.next((method,index) -> Class.forName("com.jmgo.setting.recovery.OemDlpBinderClient")
                             .getMethod(method,int.class).invoke(null,index));
-                        if (result.complete()) { result.nodes=nodes(); done(""); }
+                        if (result.complete()) {
+                            result.nodes=nodes();
+                            DblWake.checkNow(context);
+                            done("");
+                        }
                         else if (!h.postDelayed(this,500)) done("Reader stopped");
                     } catch (Exception | LinkageError e) { done("Read failed · "+e.getClass().getSimpleName()); }
                 }
@@ -209,14 +213,16 @@ public final class Dlp {
             if (page!=null) {
                 history.setText(tracePage?"Controller":"RGB trace");
                 restart.setVisibility(wakePage?View.VISIBLE:View.GONE);
+                check.setVisibility(wakePage?View.VISIBLE:View.GONE);
                 page.setText(wakePage?"Controller":"Wake log");
-                String wake="Restart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
+                String wake="Chip check on boot / wake · "+(DblWake.checking(context)?"ON":"OFF")+
+                    "\nRestart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
                 if (tracePage) message=trace.show(SystemClock.elapsedRealtime());
                 else if (wakePage) message=wake+"\n"+DblWake.status(context);
                 else {
-                    String info=report==null?"Select Read DLP for service settings":
+                    String info=report==null?"Select Read DLP to check the chip and service settings":
                         report.display(SystemClock.elapsedRealtime(),markedReport);
-                    message=(ok?shown.identity+"\n":"")+(feedback.isEmpty()?"":feedback+"\n")+
+                    message=DblWake.chipStatus(context)+"\n\n"+(ok?shown.identity+"\n":"")+(feedback.isEmpty()?"":feedback+"\n")+
                         info+"\nService values · physical state unverified\n\n"+message;
                 }
             }
@@ -238,22 +244,21 @@ public final class Dlp {
             w.setGravity(Gravity.CENTER);
             LinearLayout root=new LinearLayout(context);
             root.setOrientation(LinearLayout.VERTICAL);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xf52c263b);
-            bg.setCornerRadius(dp(14));
-            root.setBackground(bg);
-            root.setPadding(dp(18),dp(10),dp(18),dp(10));
-            root.addView(label("DLP diagnostics",20,Color.WHITE));
-            root.addView(label("AI DBL on chip · No hardware readback",14,0xffffd991));
+            root.setPadding(dp(18),dp(14),dp(18),dp(12));
+            Skin.page(root);
+            TextView heading=label("DLP diagnostics",20,Skin.title(context));
+            heading.setTypeface(null,android.graphics.Typeface.BOLD);
+            root.addView(heading);
+            root.addView(label("Read DLP compares AI DBL with the chip and corrects it",14,Skin.value(context)));
             viewport=new ScrollView(context);
             viewport.setVerticalScrollBarEnabled(true);
             viewport.setScrollbarFadingEnabled(false);
             viewport.setFocusable(false);
-            readings=label("",15,Color.WHITE);
+            readings=label("",15,Skin.normal(context));
             readings.setPadding(0,dp(6),dp(12),dp(6));
             viewport.addView(readings,new ScrollView.LayoutParams(-1,-2));
             root.addView(viewport,new LinearLayout.LayoutParams(-1,0,1f));
-            root.addView(label("↑ ↓  Scroll      ← →  Choose      OK  Select      Back  Close",12,0xffbbd0ea));
+            root.addView(label("↑ ↓  Scroll      ← →  Choose      OK  Select      Back  Close",12,Skin.value(context)));
             actions=new LinearLayout(context);
             root.addView(actions,new LinearLayout.LayoutParams(-1,-2));
             refresh=action("Refresh",v -> { shown=latest; render(); });
@@ -273,6 +278,14 @@ public final class Dlp {
             });
             clear=action("Clear",v -> { reference=null; markedReport=null; render(); });
             if (DblWake.supported()) {
+                check=action("DBL check",v -> {
+                    boolean enable=!DblWake.checking(context);
+                    DblWake.check(context,enable);
+                    render();
+                    Toast.makeText(context,enable ? "Chip check after boot / wake enabled" :
+                        "Chip check after boot / wake disabled",Toast.LENGTH_LONG).show();
+                });
+                check.setTextSize(12);
                 restart=action("DBL restart",v -> {
                     boolean enable=!DblWake.enabled(context);
                     DblWake.enable(context,enable);

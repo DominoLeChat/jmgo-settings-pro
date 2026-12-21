@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.6 | Install 1.1.7 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.7 | Install 1.1.8 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.7.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.8.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.7.apk
-adb install -r JMGO-Setting-Pro-1.1.7.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.8.apk
+adb install -r JMGO-Setting-Pro-1.1.8.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,11 +65,15 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.7 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.1.8 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
+
+## 1.1.8 · AI DBL hardware state
+
+Open **System → Management → DLP diagnostics** and press **Read DLP**. After about seven seconds, the **AI DBL · hardware state** block shows **match** or **DIFFERENT**. **Unreadable** means the projector refused access; the **Access** line gives the reason. See [AI DBL chip check](#ai-dbl-chip-check). Not tested on hardware.
 
 ## 1.1.7 · Management and calibration
 
@@ -79,7 +83,7 @@ Open **System → Management** for projector health, MQTT, HCFR and DLP diagnost
 
 ### 1.1.7 · First run and changes
 
-- **Connecting a phone** — On the projector, open **System → Web control → On**. Wait for the displayed URL and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
+- **Connecting a phone** — On the projector, open **System → Web control → On**. Wait for the URL shown on the **Address** row and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
 - **File transfer** — File manager defaults on inside Web control. Read only allows browsing and downloads. Turn it off to upload or delete. Go to **System → Projector files → Browse folder**. Upload, download and delete operate on Setting Pro’s private transfer directory. Files remain between sessions until deleted or app data is cleared. Each name needs a letter or digit first, up to 70 letters, digits, underscores or hyphens before a single extension. JPG, JPEG, PNG, WebP, PDF, TXT, MP3 and MP4 are allowed. No overwrite. Limits are 12 MiB each, 64 MiB total and 64 items. Only transfer trusted files. Files are sent in clear text.
 - **Manual focus** opens on the live input without changing the HDMI port. The app removes its dimming and hides its controls after 1.8 seconds. Up/Down still controls the motor. Right selects rings (2), a line target (3), then transferred photos. Left goes back. The third view requests UHD with a window fallback. The buffer dimensions cannot establish physical resolution. For an independent focus check, display JMGO-Focus-UHD.png from a 3840 × 2160 HDMI source at 1:1. The firmware may still show its own focus icon.
 - **Picture → Calibration → Guided calibration** is for SDR. Up/Down moves between steps. Left/Right changes the selected value immediately. OK switches between a chart and the live source with different guidance. Back opens options. Hide guide removes labels until the next key.
@@ -88,13 +92,13 @@ Open **System → Management** for projector health, MQTT, HCFR and DLP diagnost
 - Use manual colour for the optional white point steps. Skip if unsure. The guide cannot measure colour accuracy or set HDMI range, HDR or Dolby Vision. Use HCFR with a meter for precision.
 - **Region Guard** — On first menu opening, the app requests Android VPN consent where necessary. An explicit off setting is preserved. An active VPN takes precedence. The existing boot and update receiver restarts enabled, authorised sessions. Hide legacy dialog remains opt-in because it edits an Android system rule.
 - **General → Applications** extends the existing native permissions page. Choose a downloaded app to open it, request uninstall, clear its data or adjust supported permissions. Some apps also provide their own storage management screen. The separate System apps list is for inspection and launch. The JMGO service provides **Clear all app caches** globally. This affects every app and is separate from **Clear data**, which removes the selected app’s local files and sign-in state. Each destructive request opens a confirmation with Cancel selected. A submitted request does not verify completion. Reopen Applications to check. No dependency on an external Android Settings screen.
-- **General → Outdoor weather** uses a native city search and provider selector. **Sound → AI sound** groups the existing options in a native page. Update and movement prompts use JMGO's common dialog.
+- **General → Outdoor weather** uses a native city search and a native list of providers. **Sound → AI sound** groups the existing options in a native page. Update, movement and text entry prompts use JMGO's common dialog. Added pages, dialogs and diagnostics panels follow the JMGO theme (white, dark, gray or blue).
 - **Projection** asks before opening automatic positioning, alignment and picture recall through supported menu and dashboard actions. Cancel has initial focus. Firmware automation and external controls remain independent. Picture groups Extreme Speed MEMC with Motion compensation. 
 - **DMD alert** — A fresh sample within 5 °C of the reported shutdown temperature triggers a brief on-screen message. It can repeat after 15 minutes or on escalation. This uses the existing monitor and depends on its availability. It does not replace hardware protection.
 
 ### Management and calibration
 
-- **Projector health** reads the existing monitor and the published MCU version and LSR flag attributes. Samples from the MCU are reused for 15 minutes across web, MQTT and Management. Commands can trigger targeted state checks. A missing reply, an invalid reply and a working reply have separate labels. A working reply does not verify physical movement. Margins use the limits reported by the firmware. Stale readings do not generate margins.
+- **Projector health** is a native page in Management that updates while it is open. It reads the existing monitor and the published MCU version and LSR flag attributes. Samples from the MCU are reused for 15 minutes across web, MQTT and Management. Commands can trigger targeted state checks. A missing reply, an invalid reply and a working reply have separate labels. A working reply does not verify physical movement. Margins use the limits reported by the firmware. Stale readings do not generate margins.
 - **Home Assistant** keeps the existing device and gaming topic. Health entities include the MCU status and firmware versions, an invalid reply indicator, thermal freshness, DMD shutdown margin, laser dimming and shutdown margins, hottest laser, aperture and the reported LSR flag. Health messages expire after twice the configured interval plus 15 seconds. The Advanced page has a separate opt-in for sharpness, saturation, Kelvin and DUV commands. Choose manual colour first. The DUV range is ±0.032 in increments of 0.002.
 - **System → Web control** starts off. Enable it and open the displayed HTTP address on port 8787. Pair with the six-digit code within five minutes. Read only starts on. Switching it off enables controls including the iris and file writes if File manager is on. Access is remembered for 30 days per mode. Select **New pairing code** for another client. **Forget paired devices** revokes all modes. Web control stops on detected sleep and attempts to resume on wake while enabled. Turn it off to stop listening. The web page includes a home screen icon and a manifest. Shortcut behaviour depends on the browser and its HTTP policy.
 - **Only use an isolated trusted LAN.** HTTP exposes the pairing code, device tokens and controls to interception and tampering. Never forward the port or use shared Wi-Fi. Browser storage must be enabled for automatic reconnection. Credentials for MQTT stay on the projector.
@@ -122,7 +126,7 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 
 **Refresh** shows the latest cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
 
-**Read DLP** is a manual, read-only snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. Service values can reflect saved policy. AI DBL activation on the chip and physical iris movement remain unverified.
+**Read DLP** is a manual snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. It ends with the AI DBL chip check described below, which can send one correction. Service values can reflect saved policy. Physical iris movement remains unverified.
 
 | JMGO service getter | Meaning |
 | --- | --- |
@@ -135,6 +139,18 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 
 The two LSR identifiers come from JMGO's bundled JmGOOSConfig. An unsupported getter can return zero. Neither the speed unit nor the meaning of zero is established on KD11CN. There is no wheel control. **Driver nodes** lists names visible in the driver's sysfs directory without opening unknown files.
 
+### Heat and fan alerts
+
+The temperature monitor now starts with the app and runs while the screen is on. It no longer waits for the quick panel. This has not been tested on a projector.
+
+- **Lasers:** a first alert appears 3 °C before the firmware reduces brightness (55 °C on most KD11CN units), then a second one at 1.5 °C. An alert that is already due at the first reading is no longer ignored.
+- **Fans:** an alert appears when a fan that should be turning reads zero three times in a row, which takes about a minute. The firmware itself only reports a stopped fan above 30 % duty.
+- **Banner:** laser, DMD and fan banners are on by default. Your earlier choice is kept, and the existing banner switch still turns them all off. Processor banners only appear if you turned the banner on yourself.
+- **Fan speed:** the driver reports microseconds per turn, which earlier versions showed as RPM. Speeds are now converted with the firmware's own formula, and the stored seven-day history is converted once. Home Assistant keeps the old values it already recorded.
+- **Lens temperature** is read every 30 seconds, because each reading triggers five measurements.
+
+These alerts only inform you. They never change brightness, fans or any other setting. Stock layout still turns the monitor off.
+
 ### Laser speckle reduction
 
 Select **LSR** on KD11CN firmware 1.1.52.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
@@ -143,7 +159,7 @@ Only two confirmed OFF values offer **Test ON · 10s**. This optional experiment
 
 ### RGB history
 
-**RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred.
+**RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred from them.
 
 For a comparison, play the same moving SDR sequence twice at identical brightness, picture mode and aperture settings, once with DBL off and once on. Close the menu during playback to avoid changing picture brightness. Open **RGB trace** immediately afterwards and press **Refresh**. Keep the projector settings unchanged during each run. A single sample cannot establish modulation. The trace stays in RAM and is excluded from MQTT.
 
@@ -154,25 +170,35 @@ Press **Mark** after reading to keep a fresh monitor sample and any service repo
 
 On KD11CN firmware 1.1.52.6, use the same manual colour temperature and DUV controls as before. Set the white point once with AI DBL on, then once with it off. A new profile starts with the current firmware values. The app remembers both values together for each DBL state within each picture mode. Reset or undo in the editor updates the active pair.
 
-Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. There is no direct chip readback. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
+Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. The chip check is not used here. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
 
 To verify on the projector, close the editor, switch DBL, then reopen it and check both numbers. Switch back and repeat after restarting the app. Hardware validation is pending.
+
+### AI DBL chip check
+
+On KD11CN firmware 1.1.52.6, the app compares the saved AI DBL choice with the state reported by the DLP chip, 30 seconds after boot, 12 seconds after wake and at the end of **Read DLP**. If they differ, it sends the normal command once and reads the chip again. The top of **DLP diagnostics** shows the requested state, the last state read from the chip, its age, how it was read and any failure cause. **Wake log** keeps the history. The automatic check starts enabled. Switch it with **DBL check** in **Wake log**.
+
+This was written from static analysis of the firmware and has not been tested on a projector. If the chip cannot be read, the log says so and nothing is sent.
+
+- **Heat comes first.** Turning AI DBL on makes the firmware set brightness to 100, which would cancel its own thermal reduction. The app never turns AI DBL on by itself unless every laser is at or below 55 °C and the DMD at or below 70 °C. A missing temperature counts as hot. This also applies to the restart below, the Gaming mode helper and the automatic restore, which additionally wait for brightness 100. The normal switch is not affected.
+- **Turning on** also requires brightness 100, brightness mode −1, a reported aperture of F/2 to F/5 and Auto Contrast off. Otherwise the difference is only reported.
+- **Reads are rare on purpose.** The driver uses one shared selector for this state and for the DMD temperature. A badly timed read can hide one temperature sample from the firmware, which then shows a sensor warning for about five seconds. Two in a row could shut the projector down, so the app selects the DBL state at most once a minute, never retries and does not poll. Please do not poll `/sys/class/jmgo_dlp/function_param` from other tools.
 
 ### Optional AI DBL restart
 
 On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → Management → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
 
-The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5 or Auto Contrast is on. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
+The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5, Auto Contrast is on or the projector is not known to be cool. When enabled, this restart replaces the automatic chip check for that event and logs the chip state afterwards. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
 
-You may notice a brief brightness change. Firmware rules can disable the anti-rainbow option and affect brightness or aperture when DBL turns on. If the device shuts down or the service fails between requests, check the normal switch. Android must deliver the event and keep the process alive through the delay. The diagnostics panel reports the last attempt, not physical activation. The Gaming mode helper is separate.
+You may notice a brief brightness change. Firmware rules can disable the anti-rainbow option and affect brightness or aperture when DBL turns on. If the device shuts down or the service fails between requests, check the normal switch. Android must deliver the event and keep the process alive through the delay. The Gaming mode helper is separate.
 
 ### Capture a wake report
 
-Open **DLP diagnostics → Wake log** once after installing. Confirm both AI DBL and restart are enabled. Allow at least a minute since the last attempt. Put the projector in standby, wake it, wait 20 seconds and press **Refresh** in **Wake log**. After a cold boot wait 35 seconds. Photograph the top of the panel including the latest log entries. Scroll down for older events. Select **Controller** for the picture snapshot. Refresh only redraws the panel from local state.
+Open **DLP diagnostics → Wake log** once after installing. Confirm AI DBL and either **DBL check** or **DBL restart** are enabled. Allow at least a minute since the last attempt. Put the projector in standby, wake it, wait 20 seconds and press **Refresh** in **Wake log**. After a cold boot wait 35 seconds. Photograph the top of the panel including the latest log entries. Scroll down for older events. Select **Controller** for the picture snapshot. Refresh only redraws the panel from local state.
 
 - **Worker**, **receivers** and **interactive** describe the app and Android at refresh time. **Asleep** is cumulative deep sleep since boot. **DBL edits** counts calls to the normal setter in this process.
 - The newest 12 events are kept locally across app restarts. Process init after a scheduled event without a result can indicate an interrupted timer. **Observed only** means the original app receiver saw a broadcast. That path never starts a DBL cycle.
-- **Checks** lists values in read order. Light is brightness, iris is aperture × 100, AC is auto contrast and ? indicates a missing reading or acknowledgement. Checks stop at the first blocker. **Sent** describes the request. Actual chip state remains unknown.
+- **Checks** lists values in read order. Light is brightness, iris is aperture × 100, AC is auto contrast and ? indicates a missing reading or acknowledgement. Checks stop at the first blocker. **Sent** describes the request. **Chip** is the state reported by the DLP chip, when it could be read.
 - A later Android screen-on can recover from a missed screen-off after 60 seconds. A repeated STR ON without an intervening OFF also requires evidence of deep sleep. The one-minute cooldown still applies.
 
 <a id="home-assistant"></a>
