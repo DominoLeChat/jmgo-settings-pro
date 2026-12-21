@@ -14,7 +14,7 @@ public class LocalTest {
             public String pair(String pin){return "123456".equals(pin)?"secret":null;}
             public boolean valid(String t){return "secret".equals(t);}
             public void forget(String t){}
-        },"page",api);
+        },"page",api,"png".getBytes("US-ASCII"));
         return o.toString("UTF-8");
     }
     public static void main(String[] args) throws Exception {
@@ -32,10 +32,19 @@ public class LocalTest {
         check(request("GET /state",auth,"").endsWith("{}"));
         check(request("POST /command",auth+origin,"white_duv=-0.006").endsWith("{}"));
         check(calls==2);
+        check(request("GET /apple-touch-icon.png","","").endsWith("png"));
+        check(request("GET /icon.png","","").contains("image/png"));
+        check(request("GET /app.webmanifest","","").contains("/icon.png"));
+        check(request("POST /command",origin,"menu=ok").contains("401"));
+        check(request("POST /command",auth+origin,"menu=row_4").endsWith("{}"));
+        check(request("POST /command",auth+origin,"hcfr=3840.2160.255.0.0.0.0.0").endsWith("{}"));
         File temp=java.nio.file.Files.createTempDirectory("jmgo").toFile();
         File dir=new File(temp,"transfer");
         check(request("GET /files",auth,"").contains("404"));
-        api=new Transfer(dir,()->true,api);
+        LocalHttp.Api original=api;
+        api=new Transfer(dir,()->true,original,false);
+        check(request("POST /upload/chart.jpg",auth+origin,"abc").contains("404"));
+        api=new Transfer(dir,()->true,original,true);
         String route="POST /upload/chart.jpg";
         check(request(route,origin,"abc").contains("401"));
         check(request(route,auth,"abc").contains("404"));
@@ -45,6 +54,10 @@ public class LocalTest {
         check(request(route,auth+origin,"bad").contains("409"));
         check(request("GET /files",auth,"").contains("chart.jpg"));
         check(request("GET /download/chart.jpg",auth,"").endsWith("abc"));
+        api=new Transfer(dir,()->true,original,false);
+        check(request("GET /download/chart.jpg",auth,"").endsWith("abc"));
+        check(request("POST /delete/chart.jpg",auth+origin,"").contains("404"));
+        api=new Transfer(dir,()->true,original,true);
         check(request("POST /delete/chart.jpg",auth,"").contains("404"));
         check(request("POST /delete/chart.jpg",auth+origin,"").contains("200"));
         check(request("GET /files",auth,"").endsWith("[]"));

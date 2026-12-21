@@ -18,7 +18,7 @@ import android.widget.TextView;
 
 /** One TV window for the offer, download and verification. UI thread only. */
 final class UpdatePanel {
-    private static final int MINT=0xff94ecdf, NAVY=0xff162236;
+    private static final int MINT=0xffeadbff, NAVY=0xf52c263b;
     private final Context context;
     private final Dialog dialog;
     private final TextView stage, info;
@@ -96,8 +96,7 @@ final class UpdatePanel {
         return v;
     }
     private void focus(Button b,boolean selected) {
-        b.setBackground(round(selected ? MINT : 0xff34445c,10));
-        b.setTextColor(selected ? NAVY : Color.WHITE);
+        com.jmgo.setting.mqtt.Skin.button(b);
         b.setPadding(dp(6),dp(4),dp(6),dp(4));
     }
     private Button button(LinearLayout actions,String text,View.OnClickListener click) {

@@ -319,4 +319,66 @@ public final class MqttUi {
         if (n.equals("toString")) return "MqttUiFn";
         return null;
     }
+    public static void populateWeb(Object page,View root){nativePage(page,root,"Web control");}
+    public static void populateApps(Object page,View root){nativePage(page,root,"Apps");}
+    public static void populateManagement(Object page,View root){nativePage(page,root,"Management");}
+
+    private static void nativePage(Object page,View root,String label){
+        try {
+            TextView title=root.findViewById(0x7f0a045b);
+            if(title!=null)title.setText(label);
+            LinearLayout list=root.findViewById(0x7f0a038f);
+            list.removeAllViews();
+            MqttUi ui=new MqttUi(root.getContext(),list,page);
+            if(label.equals("Web control"))ui.web(root);
+            else if(label.equals("Apps"))ui.apps(root);
+            else {
+                ui.nav("MQTT & Home Assistant","com.jmgo.setting.recovery.MqttCfg",0x7f0a093e);
+                ui.button("Projector health",()->"15 min",()->new Management(root).health());
+                ui.button("DLP diagnostics",()->"",()->com.jmgo.setting.diagnostics.Dlp.show(root));
+                ui.button("HCFR generator",()->"SDR",()->Hcfr.start(root));
+            }
+            ui.focusFirst(root);
+        } catch(Exception e){android.util.Log.w("SettingPro","Page unavailable",e);}
+    }
+
+    private void apps(View root)throws Exception{
+
+        button("Android app settings",()->"",()->new Management(root).allApps());
+        button("Include system apps",()->"",()->new Management(root).apps(true));
+        button("Uninstall, data & permissions",()->"Choose an app below",()->new Management(root).apps(false));
+        new Thread(()->{
+            android.content.pm.PackageManager pm=ctx.getPackageManager();
+            java.util.TreeMap<String,android.content.pm.ApplicationInfo> user=new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            try {
+                for(android.content.pm.ApplicationInfo a:pm.getInstalledApplications(0))
+                    if((a.flags&android.content.pm.ApplicationInfo.FLAG_SYSTEM)==0)user.put(a.loadLabel(pm)+"\n"+a.packageName,a);
+            } catch(RuntimeException ignored){}
+            root.post(()->{
+                if(!root.isAttachedToWindow())return;
+                for(String label:user.keySet()){
+                    android.content.pm.ApplicationInfo a=user.get(label);
+                    try{button(label.split("\n")[0],()->a.packageName,()->new Management(root).details(a));}
+                    catch(Exception ignored){}
+                }
+            });
+        },"JMGO-Apps").start();
+    }
+
+    private void web(View root)throws Exception{
+        android.content.SharedPreferences pref=LocalServer.options(ctx);
+        toggle("Web control",pref.getBoolean("on",false),v->LocalServer.set(ctx,"on",v));
+        toggle("Read only",pref.getBoolean("read",true),v->LocalServer.set(ctx,"read",v));
+        toggle("File manager",pref.getBoolean("files",true),v->LocalServer.set(ctx,"files",v));
+        button("Local address",LocalServer::url,()->refresh());
+        button("Pairing code",LocalServer::code,()->refresh());
+        button("Connection",LocalServer::state,()->new Management(root).aboutWeb());
+        button("New pairing code",()->"",()->LocalServer.restart(ctx));
+        button("Forget paired devices",()->"",()->{LocalServer.stop();Pairing.revoke(ctx);LocalServer.restart(ctx);});
+        button("HTTP on trusted LAN only",()->"Details",()->new Management(root).aboutWeb());
+        root.post(new Runnable(){public void run(){
+            if(!root.isAttachedToWindow())return;
+            refresh();root.postDelayed(this,1500);
+        }});
+    }
 }

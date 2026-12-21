@@ -13,7 +13,11 @@ import com.jmgo.setting.diagnostics.Dlp;
 import com.jmgo.setting.update.Updates;
 
 public final class Management {
-    public static void sleep() { LocalServer.stop(); }
+    public static void sleep() { LocalServer.stop(); Hcfr.stop(); }
+    public static void resume(Context c){
+        Context app=c.getApplicationContext();
+        new Handler(Looper.getMainLooper()).postDelayed(()->LocalServer.resume(app),3500);
+    }
     static Dialog attached(View anchor) {
         Dialog d=new Dialog(anchor.getContext(),android.R.style.Theme_Material_NoActionBar);
         Window w=d.getWindow();
@@ -40,7 +44,7 @@ public final class Management {
     Management(View v) {
         anchor=v; ctx=v.getContext(); dialog=attached(v);
         ScrollView scroll=new ScrollView(ctx);
-        scroll.setBackgroundColor(0xff101e2b);
+        scroll.setBackgroundColor(0xf52c263b);
         scroll.setScrollbarFadingEnabled(false);
         list=new LinearLayout(ctx);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -62,7 +66,7 @@ public final class Management {
         b.setPadding(dp(16),dp(5),dp(10),dp(5));
         b.setMinHeight(dp(43));
         b.setBackgroundColor(0xff20364b); b.setTextColor(Color.WHITE);
-        b.setOnFocusChangeListener((v,f)->{b.setBackgroundColor(f?0xff94ecd8:0xff20364b); b.setTextColor(f?0xff10212d:Color.WHITE);});
+        Skin.button(b);
         b.setOnClickListener(v->action.run());
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
         p.topMargin=dp(5);list.addView(b,p);
@@ -75,51 +79,21 @@ public final class Management {
         first.requestFocus();
     }
     void leave(Runnable r) {dialog.dismiss();anchor.post(r);}
-    public static void show(View v,Object mqtt) {
-        try {
-            Management p=new Management(v);
-            p.text("Management",23,Color.WHITE);
-            p.text("CONNECTIONS",14,0xff94ecd8);
-            Button first=p.button("MQTT & Home Assistant   ·   "+MqttService.get(p.ctx).statusText(),()->p.leave(()->{
-                try { Rf.call(mqtt,"invoke",v); }
-                catch(Exception x){Toast.makeText(p.ctx,"MQTT page unavailable",Toast.LENGTH_SHORT).show();}
-            }));
-            p.button("Local web control",()->p.leave(()->new Management(v).web()));
-            p.text("DEVICE",14,0xff94ecd8);
-            p.button("Projector health",()->p.leave(()->new Management(v).health()));
-            p.button("DLP diagnostics",()->p.leave(()->Dlp.show(v)));
-            p.button("Installed apps",()->new Management(v).apps(false));
-            p.button("Close",p.dialog::dismiss);
-            p.open(first);
-        } catch(RuntimeException e){Toast.makeText(v.getContext(),"Management unavailable",Toast.LENGTH_SHORT).show();}
+    void aboutWeb(){
+        text("Web control",23,Color.WHITE);
+        text(LocalServer.status(),17,Color.WHITE);
+        text("Use the displayed HTTP address on a trusted LAN. Traffic is unencrypted. Pair within five minutes. Read only blocks commands, uploads and deletion. File browsing and downloads are still available when enabled.",16,Color.WHITE);
+        text("Changing access mode requires the matching pairing. Web control resumes after wake until switched off.",16,Color.WHITE);
+        open(button("Close",dialog::dismiss));
     }
-    private void web() {
-        text("Local web control",22,Color.WHITE);
-        status=text(LocalServer.status(),15,0xff94ecd8);
-        status.setTypeface(android.graphics.Typeface.MONOSPACE);
-        text("Choose Start, then open the displayed address on your phone. Use a trusted LAN only. HTTP is unencrypted. Each mode pairs separately for 30 days.",14,0xffc7dae7);
-        Button start=button("Start read only",()->LocalServer.start(ctx,false,false,false));
-        button("Start controls without iris",()->LocalServer.start(ctx,true,false,false));
-        button("Start full control",()->LocalServer.start(ctx,true,true,false));
-        button("Start file transfer + read only",()->LocalServer.start(ctx,false,false,true));
-        button("Stop session",LocalServer::stop);
-        button("Stop and forget all devices",()->{LocalServer.stop();Pairing.revoke(ctx);});
-        button("Close panel",dialog::dismiss);
-        open(start);
-        status.post(new Runnable(){public void run(){
-            if (!dialog.isShowing()) return;
-            String value=LocalServer.status();
-            if (!value.contentEquals(status.getText())) status.setText(value);
-            status.postDelayed(this,800);
-        }});
-    }
-    private void health() {
+    void allApps(){launch(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));}
+    void health() {
         text("Projector health",22,Color.WHITE);
         status=text("Reading…",16,0xffcfe9f5);
         Button close=button("Close",dialog::dismiss);
         Button refresh=button("Refresh",()->{});
         refresh.setOnClickListener(v->sample(refresh));
-        open(close); sample(refresh);
+        open(close); PhoneMenu.track(dialog); sample(refresh);
     }
     private void sample(Button refresh) {
         refresh.setEnabled(false);
@@ -139,12 +113,12 @@ public final class Management {
             }});
         },"JMGO-Health").start();
     }
-    private void apps(boolean all) {
+    void apps(boolean all) {
         text(all?"All apps":"Installed apps",23,Color.WHITE);
         Button filter=button(all?"Show downloaded apps":"Include system apps",()->leave(()->new Management(anchor).apps(!all)));
         button("Android app settings",()->launch(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)));
-        TextView progress=text("Loading apps…",14,0xff94ecd8);
-        open(filter);
+        TextView progress=text("Loading apps…",14,0xffeadbff);
+        open(filter); PhoneMenu.track(dialog);
         new Thread(()->{
             android.content.pm.PackageManager pm=ctx.getPackageManager();
             java.util.TreeMap<String,android.content.pm.ApplicationInfo> entries=new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -164,19 +138,35 @@ public final class Management {
             });
         },"JMGO-Apps").start();
     }
-    private void details(android.content.pm.ApplicationInfo a){
+    void details(android.content.pm.ApplicationInfo a){
         String name=a.packageName;
         android.net.Uri uri=android.net.Uri.fromParts("package",name,null);
         text(a.loadLabel(ctx.getPackageManager()).toString(),22,Color.WHITE);
-        text(name+(a.enabled?"":" · Disabled"),15,0xff94ecd8);
+        text(name+(a.enabled?"":" · Disabled"),15,0xffeadbff);
         text("Use Android app info to manage permissions, clear data or cache, or force stop. Options depend on the firmware.",15,0xffc7dae7);
-        Button first=button("Permissions, storage & app info",()->launch(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,uri)));
+        Button first=button("Android app info · Clear cache, data & permissions",()->launch(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,uri)));
+        button("View requested permissions",()->{
+            Management sheet=new Management(anchor);
+            sheet.text("Requested permissions",22,Color.WHITE);
+            Button back=sheet.button("Back",sheet.dialog::dismiss);
+            try{
+                android.content.pm.PackageManager pm=ctx.getPackageManager();
+                String[] names=pm.getPackageInfo(name,android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+                if(names==null||names.length==0)sheet.text("None requested",16,Color.WHITE);
+                if(names!=null)for(String permission:names){
+                    boolean granted=pm.checkPermission(permission,name)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+                    sheet.text((granted?"Granted   ":"Denied   ")+permission,15,Color.WHITE);
+                }
+            }catch(Exception e){sheet.text("Unavailable",16,Color.WHITE);}
+            sheet.open(back);
+            PhoneMenu.track(sheet.dialog);
+        });
         android.content.Intent lean=ctx.getPackageManager().getLeanbackLaunchIntentForPackage(name);
         android.content.Intent app=lean!=null?lean:ctx.getPackageManager().getLaunchIntentForPackage(name);
         if(app!=null)button("Open",()->launch(app));
         if((a.flags&android.content.pm.ApplicationInfo.FLAG_SYSTEM)==0)button("Uninstall…",()->launch(new android.content.Intent(android.content.Intent.ACTION_DELETE,uri)));
         button("Back",dialog::dismiss);
-        open(first);
+        open(first); PhoneMenu.track(dialog);
     }
     private void launch(android.content.Intent intent){
         try{
@@ -186,6 +176,7 @@ public final class Management {
     }
     private static boolean considered;
     public static void ready(Context context){
+        resume(context);
         if(considered)return;
         Context c=context.getApplicationContext();
         try{
@@ -195,11 +186,11 @@ public final class Management {
             android.net.ConnectivityManager cm=(android.net.ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);
             android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
             if(caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN))return;
-            if(prefs.getBoolean("asked_3877",false)&&android.net.VpnService.prepare(c)!=null)return;
+            if(prefs.getBoolean("asked_3878",false)&&android.net.VpnService.prepare(c)!=null)return;
             considered=true;
             c.startActivity(new android.content.Intent().setClassName(c,"com.jmgo.setting.recovery.RegionGuardConsentActivity")
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-            prefs.edit().putBoolean("asked_3877",true).apply();
+            prefs.edit().putBoolean("asked_3878",true).apply();
         }catch(RuntimeException ignored){}
     }
 }

@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8">
+<link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0c1018">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JMGO"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JMGO Setting Pro · Local control</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1119;--panel:#131e2a;--edge:#283849;--dim:#a7bacb;--mint:#79e3c6;--gold:#ffcb86}
@@ -31,14 +34,19 @@ details{border-top:1px solid var(--edge)}summary{cursor:pointer;color:var(--mint
 .range output{color:var(--mint)}.actions button:disabled{opacity:.42}.trend{width:100%;height:78px;margin:6px 0 16px}
 #rows .line>span{flex:1}#rows .line>output{max-width:60%}nav{gap:4px}nav button{padding:9px}
 @media(max-width:540px){input,select{font-size:16px}header strong{font-size:16px}header{gap:8px}header svg{width:30px}#lock{font-size:12px;padding:7px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:5px 1px;font-size:13px}#notice{bottom:calc(16px + env(safe-area-inset-bottom))}.card{padding:10px}#rows .line{gap:8px}.actions select{max-width:145px}}
+dialog{background:#251f36;color:#fff;border:1px solid #736785;border-radius:22px;width:min(92vw,480px);max-height:88vh}
+dialog::backdrop{background:#05030ebd}#nativeKeys,#nativeRows{display:grid;gap:6px;grid-template-columns:repeat(2,1fr);margin:12px 0}
+#nativeKeys{grid-template-columns:repeat(5,1fr)}#nativeKeys button:first-child{grid-column:span 3}#nativeKeys button{padding:10px 3px}
+#nativeRows button{text-align:left}#nativeClose{width:100%}
 </style></head>
 <body><header><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><path id="blade" d="M5 12h19l5 8"/><use href="#blade" transform="rotate(60 20 20)"/><use href="#blade" transform="rotate(120 20 20)"/><use href="#blade" transform="rotate(180 20 20)"/><use href="#blade" transform="rotate(240 20 20)"/><use href="#blade" transform="rotate(300 20 20)"/></svg>
 <div><strong>JMGO Setting Pro</strong><small>Local control · KD11CN</small></div><button hidden id="lock">Forget device</button></header>
-<main><form id="pair"><h1>Connect to projector</h1><p>Open System → Management → Local web control. Use a trusted private network only. HTTP is unencrypted. This browser will be remembered for 30 days in this access mode.</p>
+<main><form id="pair"><h1>Connect to projector</h1><p>Open System → Web control. Use a trusted private network only. HTTP is unencrypted. This browser will be remembered for 30 days in this access mode.</p>
 <label for="code">Pairing code</label><input id="code" autocomplete="off" spellcheck="false" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
 <button class="primary">Connect</button><div id="hint" role="status"></div></form>
 <div id="dash" hidden><div class="intro"><div><h1>N5S Ultra Max</h1><p id="subtitle"></p></div><button id="refresh">Refresh</button></div>
-<p class="bad" role="alert" id="offline" hidden></p><section id="game"></section><div id="cards"></div><small id="age"></small><nav aria-label="Settings"></nav>
+<p class="bad" role="alert" id="offline" hidden></p><section id="game"></section><button id="nativeOpen" hidden>All settings</button>
+<dialog id="native"><h2>All settings</h2><p id="nativeMsg"></p><div id="nativeKeys"></div><div id="nativeRows"></div><button id="nativeClose">Done</button></dialog><div id="cards"></div><small id="age"></small><nav aria-label="Settings"></nav>
 <section><h2 id="title"></h2><p id="note"></p><div id="rows"></div></section>
 <section id="transfer" hidden><h2>Projector files</h2>
 <p>Setting Pro folder only · 12 MB per file, 64 MB total. JPG, PNG and WebP photos are available in Manual focus. Also accepts TXT, PDF, MP3 and MP4.</p>
@@ -52,19 +60,19 @@ let token='',data,tab='Picture',timer,busy=false,writing=false,epoch=0,base=0;
 const storageKey='jmgo.device.v1', undo=new Map(),historyRows=[],expanded=new Map();
 const groups={
  Projection:{'Picture assistant':'@IMAX_mode','Focus':'@Auto_focus @Manual_focus @Focus_settings','Keystone':'@Auto_keystone @Manual_keystone @Edge_smoothing','Position':'@Shift_and_zoom @Screen_alignment @Reset_picture @Picture_memory','Gimbal':'@Rotation_limit @Switch_to_Pro_mode','Other':'@AI_position @Low-loss_picture @Projection_auto_off'},
- Picture:{'Light & aperture':'@Laser_brightness aperture_f iris','Picture mode':'picture_mode brightness contrast saturation sharpness','Colour temperature':'cct white_kelvin white_duv','Image processing':'@Profiles @AI_football @Rainbow_moire_suppression ai_dbl contrast_auto','HDR':'hdr_detected hdr_mode hdr_mapping @Dolby_Vision','Game mode':'low_latency low_latency_active @Smart_clarity high_refresh','Motion compensation':'memc @Extreme_speed_MEMC','Advanced colour & 3D':'@11-point_white_balance @HSV @3D_mode allm vrr','Calibration patterns':'@Grey_steps @Near_black @Near_white @Focus_and_geometry @50%_grey @Red @Green @Blue @White @Black'},
+ Picture:{'Light & aperture':'@Laser_brightness aperture_f iris','Picture mode':'picture_mode brightness contrast saturation sharpness','Colour temperature':'cct white_kelvin white_duv','Image processing':'@Calibration_patterns @AI_football @Rainbow_moire_suppression ai_dbl contrast_auto','HDR':'hdr_detected hdr_mode hdr_mapping @Dolby_Vision','Game mode':'low_latency low_latency_active @Smart_clarity high_refresh','Motion compensation':'memc @Extreme_speed_MEMC','Advanced colour & 3D':'@11-point_white_balance @HSV @3D_mode allm vrr','Calibration patterns':'@Grey_steps @Near_black @Near_white @Focus_and_geometry @50%_grey @Red @Green @Blue @White @Black'},
  Sound:{'Audio output':'volume mute @Audio_output @Sound_mode @Reduce_bass','AI sound':'@Dialogue @Separation @Night','Effects & delay':'@Key_sounds @Startup_sound @SPDIF_delay @DTS_DRC'},
  Network:{'Connection':'wifi_rssi @WLAN @Ethernet @Hotspot'},
  Bluetooth:{'Bluetooth':'@Paired_devices @Add_device'},
  Inputs:{'Inputs':'source input input_signal input_fps','HDMI':'@Color_range @Auto_refresh_rate @HDMI-CEC @EDID_version'},
  General:{'Preferences':'@Outdoor_weather @Time_zone @Remote_buttons @Remote_settings @UI_theme @Shortcuts @Energy_saving @Lab_features @Eye_protection @Power_boot @Voice_assistant @Infrared @Ambient_light @Indicator @One-click_acceleration @Fan @Gestures @Gesture_guide @JMGO_Player @Shutdown_timer @HiLink @Power_off @Standby_time @Standby_space @Focus_restriction'},
- System:{'Updates':'@Check_for_app_updates','Management':'@Local_web_control @DLP_diagnostics @Installed_apps','Health':'thermal_fresh sample_age dmd_temp laser_max dmd_margin laser_margin laser_shutdown_margin','Cooling':'laser1_temp laser2_temp laser3_temp laser4_temp lens_temp fan_duty fan1_rpm fan2_rpm fan_mode laser_current','Processor & storage':'system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time','Controllers':'mcu_lsr_version mcu_motor_version mcu_lsr_status mcu_motor_status mcu_fault lsr_reported','MQTT & Home Assistant':'mqtt_cpu_ms mqtt_publishes mqtt_reconnects mqtt_bytes','Automation':'autorestore_memory autorestore_pending region_guard','About':'power firmware dlp_version dlp_model apk_version @Device_name @System_update @Reset @User_agreement @Privacy_policy'}
+ System:{'Updates':'@Check_for_app_updates','Management':'@Web_control @Management @Apps','Health':'thermal_fresh sample_age dmd_temp laser_max dmd_margin laser_margin laser_shutdown_margin','Cooling':'laser1_temp laser2_temp laser3_temp laser4_temp lens_temp fan_duty fan1_rpm fan2_rpm fan_mode laser_current','Processor & storage':'system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time','Controllers':'mcu_lsr_version mcu_motor_version mcu_lsr_status mcu_motor_status mcu_fault lsr_reported','MQTT & Home Assistant':'mqtt_cpu_ms mqtt_publishes mqtt_reconnects mqtt_bytes','Automation':'autorestore_memory autorestore_pending region_guard','About':'power firmware dlp_version dlp_model apk_version @Device_name @System_update @Reset @User_agreement @Privacy_policy'}
 };
 const by=k=>data.items.find(e=>e.key===k), fmt=e=>e?.value==null?'—':e.value+(e.unit?' '+e.unit:'');
 function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>q('#notice').hidden=true,3600)}
 function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
- token='';data=null;undo.clear();historyRows.length=0;
+ if(q('#native').open)q('#native').close();token='';data=null;undo.clear();historyRows.length=0;
  q('#pair').hidden=false;q('#dash').hidden=q('#lock').hidden=true;
  for(const id of ['#inbox','#rows','#cards','#game','#subtitle','#stamp','#age'])q(id).replaceChildren();
  q('#code').value='';q('#hint').textContent=''
@@ -119,9 +127,45 @@ async function command(k,v,restore=false){
  }catch(e){toast(e.message);if(data)await load(true)}
  finally{writing=false;if(data)render()}
 }
+let menuBusy=false;
+async function navigate(action,target=''){
+ if(!data?.controls||menuBusy||data.demo)return;
+ menuBusy=true;
+ const modal=q('#native'),msg=q('#nativeMsg'),list=q('#nativeRows'),seq=epoch;
+ if(!modal.open)modal.showModal();
+ msg.textContent='Reading menu…';list.replaceChildren();
+ try{
+  let res=await api('command','menu='+action);
+  if(res.result!=='ok')throw Error(res.result);
+  if(action!=='view'){
+   await new Promise(resolve=>setTimeout(resolve,action.startsWith('open')?650:260));
+   if(seq!==epoch||!modal.open)return;
+   res=await api('command','menu=view');
+   if(res.result!=='ok')throw Error(res.result)
+  }
+  msg.textContent=(target?target+' · ':'')+'Use the keys to move through the on-screen menu. Android confirmations stay local.';
+  for(const entry of res.rows||[]){
+   const link=create('button',(entry.focus?'› ':'')+entry.name);
+   link.onclick=()=>navigate(entry.id);list.append(link)
+  }
+ }catch(e){msg.textContent=e.message}
+ finally{menuBusy=false}
+}
+for(const [key,label] of Object.entries({open:'Open settings',view:'Refresh',back:'Back',left:'←',up:'↑',ok:'OK',down:'↓',right:'→'})){
+ const b=create('button',label);b.onclick=()=>navigate(key);q('#nativeKeys').append(b)
+}
+q('#nativeClose').onclick=()=>q('#native').close();
+q('#nativeOpen').onclick=()=>navigate('open');
+
 function row(k,root){
  const r=create('div',null,'line');root.append(r);
- if(k.startsWith('@')){r.append(create('span',k.slice(1).replace(/_/g,' ')),create('small','On projector'));return}
+ if(k.startsWith('@')){
+  const name=k.slice(1).replace(/_/g,' ');r.append(create('span',name));
+  const local=/web control|reset|update|power off/i.test(name);
+  if(!data.controls||data.demo||local){r.append(create('small',local?'Local confirmation':'Read only'));return}
+  const link=create('button','Menu ›');
+  link.onclick=()=>navigate('open_'+tab.toLowerCase(),name);
+  r.append(link);return}
  const e=by(k);if(!e){r.remove();return}
  r.append(create('span',e.name));
  if(!e.type||e.value==null){
@@ -183,7 +227,7 @@ async function inbox(){
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
    }catch(e){toast(e.message)}};
    del.onclick=async()=>{if(confirm('Delete '+file.name+' from this projector?'))try{await files('delete/'+file.name,'POST',new Uint8Array(0));await inbox()}catch(e){toast(e.message)}};
-   line.append(get,del);area.append(line)
+   line.append(get);if(data.controls)line.append(del);area.append(line)
   }
   if(!items.length)area.textContent='Folder empty'
  }catch(e){toast(e.message)}
@@ -199,9 +243,11 @@ q('#upload').onchange=async e=>{
  }catch(err){toast(err.message)}finally{field.value='';field.disabled=false}
 };
 function render(){
+ q('#nativeOpen').hidden=!data.controls||!!data.demo;
+ q('#upload').hidden=q('label[for="upload"]').hidden=!data.controls;
  q('#transfer').hidden=!(data.files&&tab==='System');
  q('#subtitle').textContent=(data.controls?'Control':'Read only')+' · MQTT '+data.mqtt;
- q('#stamp').textContent=data.demo?'Simulation':'Session · '+data.expires+' min remaining';
+ q('#stamp').textContent=data.demo?'Simulation':'Local network · HTTP';
  q('#game').replaceChildren();row('gaming_mode',q('#game'));
  q('#cards').replaceChildren();
  for(const [k,m,n] of [['dmd_temp','dmd_margin','DMD'],['laser_max','laser_shutdown_margin','Hottest laser']]){

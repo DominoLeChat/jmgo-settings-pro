@@ -62,7 +62,7 @@ final class LsrPanel {
         p.type=WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
         p.token=anchor.getWindowToken();
         w.setAttributes(p);
-        w.setBackgroundDrawable(new ColorDrawable(0xff142035));
+        w.setBackgroundDrawable(new ColorDrawable(0xff2c263b));
         LinearLayout root=new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*c.getResources().getDisplayMetrics().density);
@@ -124,10 +124,7 @@ final class LsrPanel {
     private Button button(String text,int color) {
         Button b=new Button(c);
         b.setText(text); b.setTextSize(15); b.setFocusable(true);
-        b.setTextColor(Color.WHITE); b.setBackgroundColor(color);
-        b.setOnFocusChangeListener((v,f)->{
-            b.setBackgroundColor(f?Color.WHITE:color); b.setTextColor(f?color:Color.WHITE);
-        });
+        com.jmgo.setting.mqtt.Skin.button(b);
         return b;
     }
     private LsrCheck check() {

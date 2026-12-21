@@ -148,8 +148,7 @@ public final class Dlp {
             return b;
         }
         void paint(Button b,boolean focus) {
-            b.setTextColor(focus ? 0xff102034 : Color.WHITE);
-            b.setBackgroundColor(focus ? 0xff94ecdf : 0xff34445c);
+            com.jmgo.setting.mqtt.Skin.button(b);
         }
         boolean wakePage,tracePage;
         Button history;
@@ -240,7 +239,7 @@ public final class Dlp {
             LinearLayout root=new LinearLayout(context);
             root.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xff162236);
+            bg.setColor(0xf52c263b);
             bg.setCornerRadius(dp(14));
             root.setBackground(bg);
             root.setPadding(dp(18),dp(10),dp(18),dp(10));
@@ -312,6 +311,7 @@ public final class Dlp {
             };
             dialog.setOnDismissListener(d->{ panel.closed=true; LsrPanel.sleep(); anchor.removeOnAttachStateChangeListener(callback); });
             dialog.show();
+            com.jmgo.setting.mqtt.PhoneMenu.track(dialog);
             anchor.addOnAttachStateChangeListener(callback);
         } catch (RuntimeException ignored) {
             Toast.makeText(anchor.getContext(),"DLP diagnostics unavailable",Toast.LENGTH_SHORT).show();

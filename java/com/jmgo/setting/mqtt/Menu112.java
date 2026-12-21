@@ -9,7 +9,20 @@ public final class Menu112 {
     public static void picture(View v){layout(v,1);}
     public static void audio(View v){layout(v,2);}
     public static void system(View v){layout(v,3);}
-    public static void temp(View v){layout(v,4);}
+    public static void stock(LinearLayout body,ArrayList<Button> controls){
+        final String plus="com.jmgo.setting.plus.Plus";
+        Button b=new Button(body.getContext());
+        b.setAllCaps(false); b.setTextSize(15);
+        Runnable refresh=()->{
+            try{b.setText("Stock layout    "+(Boolean.TRUE.equals(Rf.scall(plus,"isStockLayout"))?"On":"Off"));}
+            catch(Exception e){b.setText("Stock layout unavailable");}
+        };
+        b.setOnClickListener(v->{
+            try{Rf.scall(plus,"setStockLayout",v.getContext(),!Boolean.TRUE.equals(Rf.scall(plus,"isStockLayout")));refresh.run();}
+            catch(Exception e){Toast.makeText(v.getContext(),"Layout unchanged",Toast.LENGTH_SHORT).show();}
+        });
+            Skin.button(b);refresh.run();controls.add(b);body.addView(b,new LinearLayout.LayoutParams(-1,-2));
+    }
     private static String title(View v) {
         try {return String.valueOf(Rf.call(v,"getMTitleString")).trim().toLowerCase(Locale.ROOT);}
         catch(Exception e){return "";}
@@ -73,7 +86,7 @@ public final class Menu112 {
             Button b=new Button(root.getContext());
             b.setAllCaps(false); b.setText("AI sound   ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             b.setPadding(32,12,24,12);b.setTextSize(17);b.setTextColor(0xffffffff);b.setBackgroundColor(0xff20364b);
-            b.setOnFocusChangeListener((v,f)->{b.setBackgroundColor(f?0xff94ecd8:0xff20364b);b.setTextColor(f?0xff10212d:0xffffffff);});
+            Skin.button(b);
             l.addView(b,l.indexOfChild(ai.get(0)),new LinearLayout.LayoutParams(-1,-2));
             for(View v:ai)v.setVisibility(View.GONE);
             b.setOnClickListener(v->{

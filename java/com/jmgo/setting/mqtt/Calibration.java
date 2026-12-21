@@ -6,7 +6,7 @@ import android.view.*;
 import android.widget.Toast;
 
 /** Unmanaged Android RGB patterns, not an HDR or HDMI range reference. */
-public final class Calibration extends View {
+public final class Calibration extends UhdSurface {
     private final Paint p=new Paint();
     private int index,selection;
     private static final String[] KEYS={"brightness","contrast","saturation","sharpness","white_kelvin","white_duv"};
@@ -17,7 +17,7 @@ public final class Calibration extends View {
         Ent item=Ent.find(KEYS[selection]);
         busy=true;
         message="Reading…";
-        invalidate();
+        redraw();
         new Thread(()->{
             String value=null, note="";
             try {
@@ -40,7 +40,7 @@ public final class Calibration extends View {
                 }
             }catch(Exception ex){note="Unavailable";}
             final String v=value, n=note;
-            post(()->{reading=v;message=n;busy=false;invalidate();});
+            post(()->{reading=v;message=n;busy=false;redraw();});
         },"JMGO-Pattern").start();
     }
     private boolean labels=true;
@@ -49,8 +49,8 @@ public final class Calibration extends View {
     private static final int[] SOLID={0xff808080,Color.RED,Color.GREEN,Color.BLUE,Color.WHITE,Color.BLACK};
     private Calibration(View v) { super(v.getContext()); setFocusable(true); }
     private static int grey(int n) {return Color.rgb(n,n,n);}
-    protected void onDraw(Canvas c) {
-        int w=getWidth(),h=getHeight();
+    void paintChart(Canvas c) {
+        int w=c.getWidth(),h=c.getHeight();
         c.drawColor(Color.BLACK);
         if (index<3) {
             int n=index==0?17:16;
@@ -103,11 +103,11 @@ public final class Calibration extends View {
                         if(k==23 || k==66){v.editing=false;v.labels=true;}
                     } else if (k==21 || k==22) v.index=(v.index+NAMES.length+(k==21?-1:1))%NAMES.length;
                     else if (k==23 || k==66) v.labels=!v.labels;
-                    v.invalidate();
+                    v.redraw();
                 }
                 return true;
             });
-            d.show();
+            d.show(); PhoneMenu.track(d);
             d.getWindow().setLayout(-1,-1);
             d.getWindow().getDecorView().setSystemUiVisibility(5894);
             v.requestFocus(); v.postDelayed(d::dismiss,120000);

@@ -29,11 +29,14 @@ final class LocalHttp {
         byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
         String h="HTTP/1.1 "+code+(code==200?" OK":" Rejected")+"\r\nConnection: close\r\n"+
                 "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: same-origin\r\n"+
-                "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n"+
+                "Content-Security-Policy: default-src 'none'; img-src 'self' blob:; manifest-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n"+
                 "Content-Type: "+type+"; charset=utf-8\r\nContent-Length: "+bytes.length+"\r\n\r\n";
         out.write(h.getBytes(StandardCharsets.US_ASCII)); out.write(bytes); out.flush();
     }
     static void handle(InputStream in,OutputStream out,String host,Access access,String html,Api api) throws Exception {
+        handle(in,out,host,access,html,api,null);
+    }
+    static void handle(InputStream in,OutputStream out,String host,Access access,String html,Api api,byte[] icon) throws Exception {
         String request=line(in);
         Map<String,String> headers=new HashMap<>();
         for (int i=0;;i++) {
@@ -49,6 +52,13 @@ final class LocalHttp {
             send(out,403,"text/plain","Origin"); return;
         }
         if ("GET / HTTP/1.1".equals(request)) { send(out,200,"text/html",html); return; }
+        if(icon!=null&&("GET /icon.png HTTP/1.1".equals(request)||"GET /apple-touch-icon.png HTTP/1.1".equals(request)||"GET /favicon.ico HTTP/1.1".equals(request))){
+            out.write(("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: image/png\r\nContent-Length: "+icon.length+"\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            out.write(icon);out.flush();return;
+        }
+        if("GET /app.webmanifest HTTP/1.1".equals(request)){
+            send(out,200,"application/manifest+json","{\"name\":\"JMGO Setting Pro\",\"short_name\":\"JMGO\",\"start_url\":\"/\",\"display\":\"standalone\",\"icons\":[{\"src\":\"/icon.png\",\"type\":\"image/png\"}]}");return;
+        }
         boolean same=("http://"+host).equals(headers.get("origin"));
         if (same && "POST /pair HTTP/1.1".equals(request) && "6".equals(headers.get("content-length"))) {
             byte[] buf=new byte[6];new DataInputStream(in).readFully(buf);

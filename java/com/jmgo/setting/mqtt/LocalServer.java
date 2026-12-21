@@ -11,7 +11,7 @@ import java.util.concurrent.*;
 import org.json.*;
 import com.jmgo.setting.diagnostics.DblWake;
 
-/** Explicitly started, expiring, in-memory LAN session independent of MQTT. */
+/** Explicitly enabled, paired LAN session independent of MQTT. */
 final class LocalServer implements Runnable {
     private static volatile LocalServer current;
     private static volatile String notice="Off";
@@ -20,7 +20,35 @@ final class LocalServer implements Runnable {
     private final boolean controls,hardware,files;
     private volatile boolean reached;
     private final Pairing pairing;
-    private final long expires=SystemClock.elapsedRealtime()+3600000;
+    static android.content.SharedPreferences options(Context c){return c.getSharedPreferences("web113",0);}
+    static void set(Context c,String key,boolean value){
+        options(c).edit().putBoolean(key,value).apply();
+        restart(c);
+    }
+    static synchronized void restart(Context c){
+        stop();
+        if(!options(c).getBoolean("on",false))return;
+        boolean write=!options(c).getBoolean("read",true);
+        start(c,write,write,options(c).getBoolean("files",true));
+    }
+    static synchronized void resume(Context c){
+        if(current==null&&((PowerManager)c.getSystemService(Context.POWER_SERVICE)).isInteractive())restart(c);
+    }
+    static String url(){LocalServer s=current;return s==null?notice:s.addressText;}
+    static String code(){LocalServer s=current;return s==null?"—":s.pairing.shortCode();}
+    static String state(){LocalServer s=current;return s==null?notice:s.reached?"LAN request received":s.testStatus;}
+    static boolean canControl(){LocalServer s=current;return s!=null&&s.controls&&s.active();}
+    private volatile String addressText="Starting…",testStatus="Starting…";
+    private byte[] launcher;
+    private void readIcon() throws IOException{
+        int id=app.getApplicationInfo().icon;
+        try(InputStream in=app.getResources().openRawResource(id);ByteArrayOutputStream buf=new ByteArrayOutputStream()){
+            byte[] b=new byte[8192];int n;
+            while((n=in.read(b))>0)buf.write(b,0,n);
+            launcher=buf.toByteArray();
+        }
+    }
+
     private volatile ServerSocket listener;
     private volatile String info="Starting local HTTP…";
     private String cache;
@@ -31,7 +59,7 @@ final class LocalServer implements Runnable {
         app=c.getApplicationContext();
         this.files=files; controls=write;
         hardware=write && iris;
-        pairing=new Pairing(app,files?3:hardware?2:controls?1:0);
+        pairing=new Pairing(app,4+(files?2:0)+(controls?1:0));
     }
     static synchronized void start(Context c,boolean write,boolean iris,boolean files) {
         stop();
@@ -42,7 +70,7 @@ final class LocalServer implements Runnable {
     static synchronized void stop() {
         LocalServer old=current;
         current=null; notice="Off";
-        if (old!=null) old.close();
+        if (old!=null) {old.close();Hcfr.stop();}
     }
     private void close() {
         try { if (listener!=null) listener.close(); } catch(IOException ignored) {}
@@ -52,7 +80,7 @@ final class LocalServer implements Runnable {
         LocalServer s=current;
         return s==null?notice:s.info+"\n"+s.pairing.display()+(s.reached?"   ·   LAN request received":"   ·   Waiting for browser");
     }
-    private boolean active() { return current==this && SystemClock.elapsedRealtime()<expires; }
+    private boolean active() { return current==this; }
     private InetAddress address() throws Exception {
         android.net.ConnectivityManager cm=(android.net.ConnectivityManager)app.getSystemService(Context.CONNECTIVITY_SERVICE);
         java.util.LinkedHashSet<android.net.Network> networks=new java.util.LinkedHashSet<>();
@@ -74,7 +102,9 @@ final class LocalServer implements Runnable {
     public void run() {
         String end="Session ended";
         try {
-            InetAddress ip=address();
+            InetAddress found=address();
+            for(int i=0;found==null&&active()&&i<20;i++){Thread.sleep(1500);found=address();}
+            final InetAddress ip=found;
             if (ip==null) { end="Connect to a private Wi-Fi or Ethernet network"; return; }
             String host=ip.getHostAddress()+":"+PORT;
             StringBuilder page=new StringBuilder();
@@ -82,18 +112,20 @@ final class LocalServer implements Runnable {
                 String s; while ((s=br.readLine())!=null) page.append(s).append('\n');
             }
             String html=page.toString();
+            try { readIcon(); } catch(Exception ignored) {}
 
             if (!active()) return;
             listener=new ServerSocket();
             listener.setReuseAddress(true);
             listener.bind(new InetSocketAddress(ip,PORT),8);
-            LocalHttp.Api api=files?new Transfer(new File(app.getFilesDir(),"transfer"),this::active,this::call):this::call;
+            LocalHttp.Api api=files?new Transfer(new File(app.getFilesDir(),"transfer"),this::active,this::call,controls):this::call;
             String test="Local check OK";
             try(Socket probe=new Socket()){
                 probe.connect(new InetSocketAddress(ip,PORT),1500);
             } catch(IOException e){test="Local check failed";}
             listener.setSoTimeout(2000);
-            info="http://"+host+"   ·   "+test+"   ·   "+(files?"File transfer":hardware?"Control + iris":controls?"Control":"Read only")+"   ·   1 hour or standby";
+            addressText="http://"+host;testStatus=test;
+            info=addressText+"   ·   "+test+"   ·   "+(files?"File transfer":hardware?"Control + iris":controls?"Control":"Read only");
             ThreadPoolExecutor requests=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(3));
             try {
                 while(active()) {
@@ -106,7 +138,7 @@ final class LocalServer implements Runnable {
                             try(Socket s=socket) {
                                 s.setSoTimeout(files?15000:5000);
                                 if (active()) LocalHttp.handle(new BufferedInputStream(s.getInputStream()),
-                                    s.getOutputStream(),host,pairing,html,api);
+                                    s.getOutputStream(),host,pairing,html,api,launcher);
                             } catch(Exception ignored) {}
                         }); } catch(RejectedExecutionException full) { socket.close(); }
                     } catch(SocketTimeoutException ignored) {}
@@ -159,7 +191,7 @@ final class LocalServer implements Runnable {
         }
         sampled=SystemClock.elapsedRealtime();
         return cache=new JSONObject().put("items",items).put("mqtt",svc.statusText()).put("controls",controls).put("files",files)
-            .put("expires",Math.max(0,(expires-sampled)/60000)).put("time",System.currentTimeMillis()).put("sample",src.monitor().optLong("ts",0)*1000L).put("age",Math.max(0,System.currentTimeMillis()-src.monitor().optLong("ts",0)*1000L)).toString();
+            .put("expires",0).put("time",System.currentTimeMillis()).put("sample",src.monitor().optLong("ts",0)*1000L).put("age",Math.max(0,System.currentTimeMillis()-src.monitor().optLong("ts",0)*1000L)).toString();
     }
     private String command(String input) throws Exception {
         String[] parts=input.split("=",2);
@@ -167,6 +199,8 @@ final class LocalServer implements Runnable {
         Ent e=Ent.find(k);
         long now=SystemClock.elapsedRealtime();
         if (controls && awake() && active()) {
+            if(k.equals("menu"))return PhoneMenu.use(app,v,this::active);
+            if(k.equals("hcfr"))return Hcfr.command(v,this::active);
             if (now-lastCommand<350) result="busy";
             else {
                 lastCommand=now;

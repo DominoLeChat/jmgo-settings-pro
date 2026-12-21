@@ -92,6 +92,7 @@ public final class DblWake extends BroadcastReceiver {
     public static void init(Context c,Handler h) {
         if (!supported() || worker!=null) return;
         Dlp.app=c.getApplicationContext();
+        com.jmgo.setting.mqtt.Management.resume(c);
         app=c.getApplicationContext();
         worker=h;
         com.jmgo.setting.mqtt.WhiteBalance.start(app);
@@ -151,6 +152,7 @@ public final class DblWake extends BroadcastReceiver {
             if (enabled(c)) note(c,reason+(waiting ? " · timer cancelled" : ""));
             return;
         }
+        com.jmgo.setting.mqtt.Management.resume(c);
         if (!enabled(c)) return;
         if (worker==null) { note(c,reason+" · no worker"); return; }
         long now=SystemClock.elapsedRealtime();

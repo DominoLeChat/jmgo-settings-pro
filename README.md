@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.1 | Install 1.1.2 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.2 | Install 1.1.3 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.2.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.3.
 
 ```bash
-sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.2.apk
-adb install -r JMGO-Setting-Pro-1.1.2.apk
+sha256sum -c --ignore-missing SHA256SUMS
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.3.apk
+adb install -r JMGO-Setting-Pro-1.1.3.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,25 +65,25 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.2 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.1.3 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.1.2 · Management and calibration
+## 1.1.3 · Management and calibration
 
 This release targets KD11CN on 1.1.52.6 and has not been tested on hardware.
 
-Open **System → Management** for projector health, MQTT, local control and DLP diagnostics. Check for app updates is at the top of System. Stock layout is now in JMGO Temp.
+Open **System → Management** for projector health, MQTT, HCFR and DLP diagnostics. Check for app updates is at the top of System. In JMGO Temp, move right to the last tab and press Down then OK to switch Stock layout.
 
-### 1.1.2 · First run and changes
+### 1.1.3 · First run and changes
 
-- **Connecting a phone** — On the projector, open **System → Management → Local web control → Start read only**. Wait for the displayed URL and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
-- **File transfer** — Start the separate file transfer session and pair again. Go to **System → Projector files → Browse folder**. Upload, download and delete operate on Setting Pro’s private transfer directory. Files remain between sessions until deleted or app data is cleared. Each name needs a letter or digit first, up to 70 letters, digits, underscores or hyphens before a single extension. JPG, JPEG, PNG, WebP, PDF, TXT, MP3 and MP4 are allowed. No overwrite. Limits are 12 MiB each, 64 MiB total and 64 items. Only transfer trusted files. Files are sent in clear text.
-- **Manual focus** — Up/Down uses stock focus commands. Left/Right cycles through concentric targets, line pairs and your transferred photos. Use a landscape 3840 × 2160 JPEG for best results. The patterns use UHD coordinates. Output detail depends on the Android compositor and optical path.
+- **Connecting a phone** — On the projector, open **System → Web control → On**. Wait for the displayed URL and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
+- **File transfer** — File manager defaults on inside Web control. Read only allows browsing and downloads. Turn it off to upload or delete. Go to **System → Projector files → Browse folder**. Upload, download and delete operate on Setting Pro’s private transfer directory. Files remain between sessions until deleted or app data is cleared. Each name needs a letter or digit first, up to 70 letters, digits, underscores or hyphens before a single extension. JPG, JPEG, PNG, WebP, PDF, TXT, MP3 and MP4 are allowed. No overwrite. Limits are 12 MiB each, 64 MiB total and 64 items. Only transfer trusted files. Files are sent in clear text.
+- **Manual focus** — Up/Down uses stock focus commands. Left/Right cycles through concentric targets, line pairs and your transferred photos. Use a landscape 3840 × 2160 JPEG for best results. A dedicated surface requests 3840 × 2160. The footer displays the actual buffer size. Output detail depends on the Android compositor and optical path.
 - **Region Guard** — On first menu opening, the app requests Android VPN consent where necessary. An explicit off setting is preserved. An active VPN takes precedence. The existing boot and update receiver restarts enabled, authorised sessions. Hide legacy dialog remains opt-in because it edits an Android system rule.
-- **Management → Installed apps** lists user and optionally system apps. Android handles removal and app details, including permissions and storage where supported by the firmware.
+- **System → Apps** lists downloaded apps and can include system apps. Select a package to view requested permissions, open Android app info for storage and cache controls, launch the app or request uninstall for a downloaded app. Android handles removal and app details, including permissions and storage where supported by the firmware.
 - **Projection** asks before opening automatic positioning, alignment and picture recall through supported menu and dashboard actions. Cancel has initial focus. Firmware automation and external controls remain independent. Picture groups Extreme Speed MEMC with Motion compensation. Sound has an expandable AI section. The weather search uses an English keyboard.
 - **DMD alert** — A fresh sample within 5 °C of the reported shutdown temperature triggers a brief on-screen message. It can repeat after 15 minutes or on escalation. This uses the existing monitor and depends on its availability. It does not replace hardware protection.
 
@@ -91,11 +91,24 @@ Open **System → Management** for projector health, MQTT, local control and DLP
 
 - **Projector health** reads the existing monitor and the published MCU version and LSR flag attributes. Samples from the MCU are reused for 15 minutes across web, MQTT and Management. Commands can trigger targeted state checks. A missing reply, an invalid reply and a working reply have separate labels. A working reply does not verify physical movement. Margins use the limits reported by the firmware. Stale readings do not generate margins.
 - **Home Assistant** keeps the existing device and gaming topic. Health entities include the MCU status and firmware versions, an invalid reply indicator, thermal freshness, DMD shutdown margin, laser dimming and shutdown margins, hottest laser, aperture and the reported LSR flag. Health messages expire after twice the configured interval plus 15 seconds. The Advanced page has a separate opt-in for sharpness, saturation, Kelvin and DUV commands. Choose manual colour first. The DUV range is ±0.032 in increments of 0.002.
-- **Local web control** is off by default. Choose read-only, control without iris, full control or file transfer. Open the displayed HTTP address on port 8787, then enter the six-digit code within five minutes. Each start permits one new browser and five attempts. A browser is remembered for 30 days per access mode (up to eight per mode). Stop ends the session. Restart to pair another browser. Sessions end after one hour or detected sleep. Use **Stop and forget all devices** to revoke all saved access.
+- **System → Web control** starts off. Enable it and open the displayed HTTP address on port 8787. Pair with the six-digit code within five minutes. Read only starts on. Switching it off enables controls including the iris and file writes if File manager is on. Access is remembered for 30 days per mode. Select **New pairing code** for another client. **Forget paired devices** revokes all modes. Web control stops on detected sleep and attempts to resume on wake while enabled. Turn it off to stop listening. The web page includes a home screen icon and a manifest. Shortcut behaviour depends on the browser and its HTTP policy.
 - **Only use an isolated trusted LAN.** HTTP exposes the pairing code, device tokens and controls to interception and tampering. Never forward the port or use shared Wi-Fi. Browser storage must be enabled for automatic reconnection. Credentials for MQTT stay on the projector.
-- Gaming is pinned. Switches act immediately. Sliders write on release. Undo restores the previous confirmed value in the same picture context. System groups temperatures, shutdown limits, fan speeds, processor, MCU replies and MQTT. Charts accumulate in the open page. Refresh reuses the health sample. Monitor-based signal fields can lag by 15 minutes. Reopen or refresh the page after external changes. The menu follows the eight native sections. Some submenus are grouped, conditional items vary and **On projector** entries require the native UI. No generic remote control or arbitrary hardware writes.
+- Gaming is pinned. Switches act immediately. Sliders write on release. Undo restores the previous confirmed value in the same picture context. System groups temperatures, shutdown limits, fan speeds, processor, MCU replies and MQTT. Charts accumulate in the open page. Refresh reuses the health sample. Monitor-based signal fields can lag by 15 minutes. Reopen or refresh the page after external changes. The menu follows the eight native sections. **Menu** opens a native section when possible. **All settings** shows visible menu entries and sends navigation keys to the active Setting Pro dialog. If Android blocks opening the menu in the background, open All Settings locally. When a menu is already open, navigate from there. Use Refresh after a page transition. Sensitive controls, pairing, motor confirmations and Android dialogs can require the physical remote. The browser has 20 direct controls. It does not mirror the projector screen.
+
 - **Picture → Calibration patterns** offers ten Android RGB patterns. Left/Right changes pattern. Up/Down selects brightness, contrast, saturation, sharpness, Kelvin or DUV. Adjust using Left/Right. Select manual colour first for white point. OK returns to patterns or hides labels. Back exits. Changes persist. The view closes after two minutes. These visual aids cannot establish HDMI levels, HDR mapping or measured colour accuracy.
 
+
+### HCFR generator (experimental SDR)
+
+Use the Windows HCFR PGenerator option with the optional [Python bridge](scripts/hcfr.py). It accepts commands from HCFR on the same PC and sends centred 8-bit RGB patches to the app. No probe drivers are needed on Android.
+
+1. Connect the PC and projector to the same trusted private network. Enable **System → Web control**, turn **Read only** off, and select **New pairing code**. Close the web menu.
+2. Open **System → Management → HCFR generator**. Keep the pattern window in front.
+3. Download `hcfr.py` from the same release. With Python 3.9 or newer, run `py hcfr.py 192.168.0.99` using your projector IP. Enter the code when prompted. A black field indicates the bridge sent its first patch.
+4. In HCFR on that PC choose PGenerator at the printed PC address (UDP 1977, TCP 85). Use SDR and verify a single grey, red and green patch before measuring. Allow for network, compositor and meter settling time. Stop if patches lag, change order or remain static.
+5. Press Ctrl+C to exit the bridge and revoke its token. Press Back on the projector to exit the generator. It closes after five idle minutes.
+
+The app draws on an Android surface. Output range, resampling, colour management and timing need on-device verification. This path cannot establish HDMI levels or HDR and Dolby Vision accuracy. The bridge controls patches only. HCFR handles measurements. Protocol reference for interoperability — [dogegen](https://github.com/ledoge/dogegen).
 
 ## 🔍 DLP diagnostics
 

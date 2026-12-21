@@ -8,9 +8,11 @@ import java.util.StringJoiner;
 /** One private, flat inbox. No paths, executable content, inline previews or overwrites. */
 final class Transfer implements LocalHttp.Api {
     private final File dir;
+    private final boolean write;
     private final BooleanSupplier active;
     private final LocalHttp.Api api;
-    Transfer(File dir, BooleanSupplier active, LocalHttp.Api api) {
+    Transfer(File dir, BooleanSupplier active, LocalHttp.Api api, boolean write) {
+        this.write=write;
         this.dir=dir; this.active=active; this.api=api;
     }
     public String call(String route,String command)throws Exception {return api.call(route,command);}
@@ -22,7 +24,7 @@ final class Transfer implements LocalHttp.Api {
         String[] parts=request.split(" ");
         if(parts.length!=3||!"HTTP/1.1".equals(parts[2]))return false;
         boolean get=parts[0].equals("GET");
-        if(!get&&!(same&&parts[0].equals("POST")))return false;
+        if(!get&&(!write||!(same&&parts[0].equals("POST"))))return false;
         if(!dir.isDirectory()&&!dir.mkdirs())return false;
         if(get&&parts[1].equals("/files")){
             StringJoiner files=new StringJoiner(",","[","]");
