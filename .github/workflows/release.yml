@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/tests
-          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/{DblCheck,DblThermal}.java tests/DblCheckTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java
+          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/{DblCheck,DblThermal}.java tests/DblCheckTest.java java/com/jmgo/setting/diagnostics/HeatRules.java tests/HeatRulesTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java
           java -cp work/tests com.jmgo.setting.mqtt.LocalTest
           javac -cp work/tests -d work/tests java/com/jmgo/setting/mqtt/VisualGuide.java tests/GuideTest.java
           java -cp work/tests com.jmgo.setting.mqtt.GuideTest
@@ -54,6 +54,7 @@ jobs:
           java -cp work/tests com.jmgo.setting.update.ReleaseTest
           java -cp work/tests com.jmgo.setting.diagnostics.DblCycleTest
           java -cp work/tests com.jmgo.setting.diagnostics.DblCheckTest
+          java -cp work/tests com.jmgo.setting.diagnostics.HeatRulesTest
           java -cp work/tests com.jmgo.setting.diagnostics.WakeTraceTest
           java -cp work/tests com.jmgo.setting.diagnostics.ControllerReportTest
           java -cp work/tests com.jmgo.setting.diagnostics.LightTraceTest
