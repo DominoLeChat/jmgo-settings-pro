@@ -425,9 +425,9 @@ public final class MqttUi {
         if(!(root instanceof LinearLayout))return;
         LinearLayout l=(LinearLayout)root;
         View row=l.findViewById(0x7f0a06f5);
-        if(row!=null && l.indexOfChild(row)>0){
+        if(row!=null && l.indexOfChild(row)>1){
             l.removeView(row);
-            l.addView(row,0);
+            l.addView(row,1); // Keep the original 20 dp header spacer.
         }
     }
     public static void weatherEntry(Object page,View root){

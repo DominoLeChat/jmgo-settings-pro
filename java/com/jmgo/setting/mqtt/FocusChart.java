@@ -77,7 +77,7 @@ public final class FocusChart extends View {
         return true;
     }
     private void next(int delta){
-        int count=photos.size()+3;
+        int count=photos.size()+4;
         index=(index+delta+count)%count;photo=null;invalidate();
         int selected=index;
         dropLayer();
@@ -85,10 +85,10 @@ public final class FocusChart extends View {
             try{uhd();}catch(RuntimeException unavailable){dropLayer();}
             return;
         }
-        if(selected<2)return;
+        if(selected<4)return;
         loader.execute(()->{
             if(selected!=index)return;
-            String name=photos.get(selected-3).getPath();
+            String name=photos.get(selected-4).getPath();
             BitmapFactory.Options opts=new BitmapFactory.Options();
             opts.inJustDecodeBounds=true;
             opts.inSampleSize=1;
@@ -101,6 +101,17 @@ public final class FocusChart extends View {
         });
     }
     protected void onDraw(Canvas c){
+        if(index==3){
+            p.setAntiAlias(true);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(getHeight()*.026f);
+            p.setColor(0xe010141a);
+            c.drawRect(getWidth()*.19f,getHeight()*.91f,getWidth()*.81f,getHeight()*.975f,p);
+            p.setColor(Color.WHITE);
+            c.drawText("Live source   ·   Show UHD target on HDMI    ↑ ↓ Focus    ← → Chart",getWidth()*.5f,getHeight()*.95f,p);
+            p.setAntiAlias(false);
+            return;
+        }
         drawTarget(c,getWidth(),getHeight(),false);
     }
     private void drawTarget(Canvas c,int w,int h,boolean surface){
@@ -143,7 +154,7 @@ public final class FocusChart extends View {
         }
         p.setColor(0xff121920);c.drawRect(740,2010,3100,2110,p);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(42);p.setColor(Color.WHITE);p.setAntiAlias(true);
-        c.drawText((surface?"Buffer ": "Window ")+w+" × "+h+"     ↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+3)+"     Back to close",1920,2074,p);
+        c.drawText((surface?"Buffer ": "Window ")+w+" × "+h+"     ↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+4)+"     Back to close",1920,2074,p);
         p.setAntiAlias(false);
     }
 }

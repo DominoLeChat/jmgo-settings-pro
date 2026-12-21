@@ -41,6 +41,9 @@ jobs:
           mkdir -p work/tests
           javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java
           java -cp work/tests com.jmgo.setting.mqtt.LocalTest
+          javac -cp work/tests -d work/tests java/com/jmgo/setting/mqtt/VisualGuide.java tests/GuideTest.java
+          java -cp work/tests com.jmgo.setting.mqtt.GuideTest
+          python3 scripts/uhd-target.py
           node tests/ConsoleTest.js
           python3 -B tests/HcfrTest.py
           javac -d work/tests java/com/jmgo/setting/mqtt/PGenerator.java tests/PGeneratorTest.java
@@ -59,13 +62,14 @@ jobs:
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3880' versionName='JMGO Setting Pro 1.1.5'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3881' versionName='JMGO Setting Pro 1.1.6'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
           name: unsigned
           path: |
             work/JMGO-Setting-Pro.apk
+            work/JMGO-Focus-UHD.png
             work/hcfr.py
             work/hcfr-relay.ps1
           if-no-files-found: error
@@ -94,7 +98,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.1.5-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.1.6-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -131,22 +135,22 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.5.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.6.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
-          cp staging/hcfr.py staging/hcfr-relay.ps1 dist/
-          (cd dist && sha256sum *.apk hcfr.py hcfr-relay.ps1 > SHA256SUMS)
+          cp staging/JMGO-Focus-UHD.png staging/hcfr.py staging/hcfr-relay.ps1 dist/
+          (cd dist && sha256sum *.apk JMGO-Focus-UHD.png hcfr.py hcfr-relay.ps1 > SHA256SUMS)
       - name: Publish signed release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.1.5
-          title="JMGO Setting Pro 1.1.5"
+          tag=v1.1.6
+          title="JMGO Setting Pro 1.1.6"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3880. Applications first in General. Stock layout at the end of System. Six additional visual SDR charts with adjustment tips. Third manual focus chart requests a UHD buffer and reports its size. HCFR shows the failing port and offers a Windows relay when direct listening fails. See README for setup. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.62.6 · versionCode 3881. Guided visual SDR calibration with live source preview, per-setting undo and separate black level and light output. Restored native top spacing for Applications. Manual focus adds live source mode for the included 3840 x 2160 HDMI target. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0
           fi
-          gh release create "$tag" dist/*.apk dist/hcfr.py dist/hcfr-relay.ps1 dist/SHA256SUMS -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+          gh release create "$tag" dist/*.apk dist/JMGO-Focus-UHD.png dist/hcfr.py dist/hcfr-relay.ps1 dist/SHA256SUMS -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes"

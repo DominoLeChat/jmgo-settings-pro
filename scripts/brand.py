@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3880').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.5'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3881').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.6'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.5,',names,'resource sets')
+print('JMGO Setting Pro 1.1.6,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -135,14 +135,14 @@ first='    iget-boolean v0, p0, Lcom/jmgo/setting/module/system/SystemPage;->has
 scoped(page,'.method public onViewCreated(Landroid/view/View;)V',first,entry+'\n\n'+hook.replace('$MqttOpen','$ManagementOpen')+'\n\n'+first)
 video=base/'module/video'
 pattern=row.replace('module/system/SystemPage','module/video/VideoPage').replace('$UpdateOpen','$CalibrationOpen').replace(
-    'Check for app updates','Calibration patterns').replace('Lcom/jmgo/setting/update/Updates;->manual','Lcom/jmgo/setting/mqtt/Calibration;->show')
+    'Check for app updates','Guided calibration').replace('Lcom/jmgo/setting/update/Updates;->manual','Lcom/jmgo/setting/mqtt/Calibration;->show')
 (video/'VideoPage$CalibrationOpen.smali').write_text(pattern)
 before='    sget-boolean v2, Lcom/jmgo/setting/module/video/VideoPage;->hasLBL:Z'
 scoped(video/'VideoPage.smali','.method public onViewCreated(Landroid/view/View;)V',before,
        hook.replace('module/system/SystemPage','module/video/VideoPage').replace('$MqttOpen','$CalibrationOpen').replace('{p0, p1}','{v0, v1}')+'\n\n'+before)
 (src/'assets/jmgo-console.html').write_bytes(Path(__file__).with_name('console.html').read_bytes())
 
-# 1.1.5 · reuse the original view models and existing motor key handlers.
+# 1.1.6 · reuse the original view models and existing motor key handlers.
 recovery=telemetry.parent
 plus=src/'smali_classes4/com/jmgo/setting/plus'
 mqtt='Lcom/jmgo/setting/mqtt/'
