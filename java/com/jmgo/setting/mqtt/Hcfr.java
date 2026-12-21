@@ -74,7 +74,7 @@ final class Hcfr extends UhdSurface {
         if(patch==null){
             p.setTextAlign(Paint.Align.CENTER);p.setTextSize(height/30f);p.setColor(Color.WHITE);
             String[] lines=receiver!=null?new String[]{"HCFR · Raspberry Pi · SDR 8-bit",state,
-                "Disable rPi user pattern and Display triplets","Back to close · 5 min idle timeout"}:new String[]{"HCFR  ·  SDR 8-bit  ·  "+width+" × "+height,
+                state.startsWith("Relay ")?"Windows PowerShell · ./hcfr-relay.ps1 "+state.split(" ")[1].split(":")[0]:"Disable rPi user pattern and Display triplets","Back to close · 5 min idle timeout"}:new String[]{"HCFR  ·  SDR 8-bit  ·  "+width+" × "+height,
                 LocalServer.url(),"Pairing  ·  "+LocalServer.code(),
                 "Run hcfr.py on the PC, then select PGenerator","Back to close  ·  5 min idle timeout"};
             for(int i=0;i<lines.length;i++)c.drawText(lines[i],width/2f,height*(.36f+i*.075f),p);

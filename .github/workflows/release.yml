@@ -45,7 +45,8 @@ jobs:
           python3 -B tests/HcfrTest.py
           javac -d work/tests java/com/jmgo/setting/mqtt/PGenerator.java tests/PGeneratorTest.java
           java -cp work/tests com.jmgo.setting.mqtt.PGeneratorTest
-          cp scripts/hcfr.py work/hcfr.py
+          pwsh -NoProfile -Command '[void][scriptblock]::Create((Get-Content -Raw scripts/hcfr-relay.ps1))'
+          cp scripts/hcfr.py scripts/hcfr-relay.ps1 work/
           java -cp work/tests com.jmgo.setting.mqtt.WhitePointTest
           java -cp work/tests com.jmgo.setting.update.ReleaseTest
           java -cp work/tests com.jmgo.setting.diagnostics.DblCycleTest
@@ -58,7 +59,7 @@ jobs:
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3879' versionName='JMGO Setting Pro 1.1.4'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3880' versionName='JMGO Setting Pro 1.1.5'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -66,6 +67,7 @@ jobs:
           path: |
             work/JMGO-Setting-Pro.apk
             work/hcfr.py
+            work/hcfr-relay.ps1
           if-no-files-found: error
           retention-days: 14
   release:
@@ -92,7 +94,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.1.4-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.1.5-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -129,22 +131,22 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.4.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.1.5.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
-          cp staging/hcfr.py dist/
-          (cd dist && sha256sum *.apk hcfr.py > SHA256SUMS)
+          cp staging/hcfr.py staging/hcfr-relay.ps1 dist/
+          (cd dist && sha256sum *.apk hcfr.py hcfr-relay.ps1 > SHA256SUMS)
       - name: Publish signed release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.1.4
-          title="JMGO Setting Pro 1.1.4"
+          tag=v1.1.5
+          title="JMGO Setting Pro 1.1.5"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3879. General → Apps now extends the native permissions list with JMGO uninstall and data clearing. Cache clearing is global and requires confirmation. Native weather, AI sound and confirmation dialogs. Restored in-window focus charts. Experimental HCFR direct SDR mode via Raspberry Pi generator with Python fallback. See README for setup. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3880. Applications first in General. Stock layout at the end of System. Six additional visual SDR charts with adjustment tips. Third manual focus chart requests a UHD buffer and reports its size. HCFR shows the failing port and offers a Windows relay when direct listening fails. See README for setup. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0
           fi
-          gh release create "$tag" dist/*.apk dist/hcfr.py dist/SHA256SUMS -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes"
+          gh release create "$tag" dist/*.apk dist/hcfr.py dist/hcfr-relay.ps1 dist/SHA256SUMS -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --notes "$notes"

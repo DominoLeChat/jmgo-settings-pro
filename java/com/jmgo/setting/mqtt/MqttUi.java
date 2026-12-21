@@ -421,6 +421,15 @@ public final class MqttUi {
             v.getViewTreeObserver().addOnGlobalFocusChangeListener((old,next)->{if(next==v)sync.run();});
         }
     }
+    public static void firstApplicationRow(View root){
+        if(!(root instanceof LinearLayout))return;
+        LinearLayout l=(LinearLayout)root;
+        View row=l.findViewById(0x7f0a06f5);
+        if(row!=null && l.indexOfChild(row)>0){
+            l.removeView(row);
+            l.addView(row,0);
+        }
+    }
     public static void weatherEntry(Object page,View root){
         try{entry(page,(LinearLayout)root,"Outdoor weather","Weather",0xfe1202,2,null);}
         catch(Exception e){android.util.Log.w("Weather","Entry",e);}

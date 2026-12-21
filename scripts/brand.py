@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3879').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.4'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3880').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.5'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.4,',names,'resource sets')
+print('JMGO Setting Pro 1.1.5,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -142,7 +142,7 @@ scoped(video/'VideoPage.smali','.method public onViewCreated(Landroid/view/View;
        hook.replace('module/system/SystemPage','module/video/VideoPage').replace('$MqttOpen','$CalibrationOpen').replace('{p0, p1}','{v0, v1}')+'\n\n'+before)
 (src/'assets/jmgo-console.html').write_bytes(Path(__file__).with_name('console.html').read_bytes())
 
-# 1.1.4 · reuse the original view models and existing motor key handlers.
+# 1.1.5 · reuse the original view models and existing motor key handlers.
 recovery=telemetry.parent
 plus=src/'smali_classes4/com/jmgo/setting/plus'
 mqtt='Lcom/jmgo/setting/mqtt/'
@@ -246,15 +246,10 @@ for name in ['DashboardDialog','LifecycleDialog']:
     opened='    invoke-static {p0}, Lcom/jmgo/setting/update/Updates;->opened(Landroid/app/Dialog;)V'
     once(base/(name+'.smali'),opened,opened+'\n    invoke-static {p0}, Lcom/jmgo/setting/mqtt/PhoneMenu;->track(Landroid/app/Dialog;)V')
 
-# Put Stock layout into the last section's existing focus/OK list.
+# Restore the original native switch, after the last System row.
 once(temp,stock,'')
 once(temp,'    invoke-static/range {p1 .. p1}, Lcom/jmgo/setting/mqtt/Menu112;->temp(Landroid/view/View;)V','')
-pane=recovery/'JmgoTempDiagnostics$Pane.smali'
-header='Lcom/jmgo/setting/recovery/JmgoTempDiagnostics$Pane;'
-scoped(pane,'.method system()V','    .locals 7','''    .locals 7
-    iget-object v0, p0, '''+header+'''->body:Landroid/widget/LinearLayout;
-    iget-object v1, p0, '''+header+'''->controls:Ljava/util/ArrayList;
-    invoke-static {v0, v1}, Lcom/jmgo/setting/mqtt/Menu112;->stock(Landroid/widget/LinearLayout;Ljava/util/ArrayList;)V''')
+scoped(page,method,'    return-void',stock.replace('invoke-static {p1}', 'invoke-static/range {p1 .. p1}')+'\n    return-void')
 once(plus/'Plus.smali','.method private static setStockLayout(','.method public static setStockLayout(')
 
 # Extend the firmware's General > App permissions entry and its per-app page.
@@ -263,7 +258,7 @@ s=perm.read_text()
 for reg,out,ctx in [('v2','v2','v0'),('v3','v1','v1')]:
     start=s.index('    const-string '+reg+', "app_permissions_title"')
     end=s.index('    move-result-object '+out,start)+len('    move-result-object '+out)
-    s=s[:start]+'    const-string '+out+', "Apps"'+s[end:]
+    s=s[:start]+'    const-string '+out+', "Applications"'+s[end:]
 perm.write_text(s)
 for name,extra in [('Apps',''),('Permissions',', v0')]:
     call='    invoke-direct {p0, p1}, Lcom/jmgo/setting/permissions/PermissionsPage;->build'+name+'(Landroid/widget/LinearLayout;)V'
@@ -274,3 +269,7 @@ once(base/'module/general/GeneralPage.smali','    invoke-static {v1}, Lcom/jmgo/
      '    invoke-static {v0, v1}, '+mqtt+'MqttUi;->weatherEntry(Ljava/lang/Object;Landroid/view/View;)V')
 once(base/'module/audio/AudioPage.smali','    invoke-static/range {p1 .. p1}, '+mqtt+'Menu112;->audio(Landroid/view/View;)V',
      '    invoke-static/range {p0 .. p1}, '+mqtt+'MqttUi;->soundEntry(Ljava/lang/Object;Landroid/view/View;)V')
+
+general=base/'module/general/GeneralPage.smali'
+anchor='    invoke-static {v0, v1}, Lcom/jmgo/setting/recovery/AirMouseSettings;->attachGeneral(Ljava/lang/Object;Landroid/view/View;)V'
+once(general,anchor,anchor+'\n    invoke-static {v1}, '+mqtt+'MqttUi;->firstApplicationRow(Landroid/view/View;)V')

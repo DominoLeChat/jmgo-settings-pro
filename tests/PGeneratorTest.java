@@ -49,6 +49,28 @@ public class PGeneratorTest {
             }
         }finally{g.close();t.join(2000);}
         check(!t.isAlive());
+        // Trigger the same fallback with a busy or privileged TCP port.
+        java.util.concurrent.CountDownLatch ready=new java.util.concurrent.CountDownLatch(1);
+        PGenerator relay=new PGenerator(local,new PGenerator.Screen(){
+            public boolean show(String s){frames.add(s);return true;}
+            public void status(String msg){if(msg.startsWith("Relay ")&&msg.contains("TCP 85"))ready.countDown();}
+        });
+        ServerSocket occupied=null;
+        try{occupied=new ServerSocket(85,1,local);}catch(IOException denied){}
+        Thread worker=new Thread(()->relay.serve(local,85,udp));
+        worker.start();
+        try{
+            check(ready.await(3,java.util.concurrent.TimeUnit.SECONDS));
+            try(Socket peer=new Socket(local,8788)){
+                peer.setSoTimeout(2000);
+                peer.getOutputStream().write(("RGB=RECTANGLE;3840,2160;100;90,60,30;0,0,0"+marker+
+                    "CMD:GET_GPU_MEMORY"+marker).getBytes(StandardCharsets.US_ASCII));
+                check(new String(peer.getInputStream().readNBytes(7),"US-ASCII").equals("OK:192\0"));
+                check(frames.get(256).equals("3840.2160.90.60.30.0.0.0"));
+            }
+        }finally{relay.close();if(occupied!=null)occupied.close();worker.join(2000);}
+        check(!worker.isAlive());
+        System.out.println("Busy port fallback passed");
         System.out.println("HCFR LAN discovery, TCP, 256 patches, range checks and stop passed");
     }
 }

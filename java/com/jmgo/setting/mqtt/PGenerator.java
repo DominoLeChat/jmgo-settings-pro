@@ -22,25 +22,50 @@ final class PGenerator implements AutoCloseable {
         return a;
     }
     void serve(InetAddress ip,int tcp,int udp){
+        try {
+            listen(ip,tcp,udp,null);
+        } catch(Exception failure){
+            if(closed)return;
+            String reason=failure.getMessage();
+            if(tcp!=85){screen.status(reason);return;}
+            try{listen(ip,8788,0,reason);}
+            catch(Exception second){if(!closed)screen.status(second.getMessage()+" · use HCFR bridge");}
+        } finally {close();}
+    }
+    private void listen(InetAddress ip,int tcp,int udp,String reason)throws IOException{
+        String step="TCP "+tcp;
         try(ServerSocket s=new ServerSocket()){
             listener=s;
             if(closed)return;
-            s.setReuseAddress(true);s.bind(new InetSocketAddress(ip,tcp),1);
-            try(DatagramSocket d=new DatagramSocket(udp)){
+            s.setReuseAddress(true);
+            s.bind(new InetSocketAddress(ip,tcp),1);
+            step="UDP "+udp;
+            try(DatagramSocket d=udp==0?null:new DatagramSocket(udp)){
                 discovery=d;
                 if(closed)return;
-                new Thread(()->discover(d),"HCFR-UDP").start();
-                screen.status("Ready · "+ip.getHostAddress()+" · PC "+pc.getHostAddress());
+                if(d!=null)new Thread(()->discover(d),"HCFR-UDP").start();
+                String ready=(d==null?"Relay "+ip.getHostAddress()+":8788 · "+reason:
+                    "Ready · "+ip.getHostAddress()+" · PC "+pc.getHostAddress());
+                screen.status(ready);
+                step="TCP "+tcp;
                 while(!closed){
                     try(Socket peer=s.accept()){
                         if(closed||!peer.getInetAddress().equals(pc))continue;
-                        client=peer;peer.setSoTimeout(300000);peer.setTcpNoDelay(true);
-                        session(peer.getInputStream(),peer.getOutputStream(),screen);
-                    }catch(IOException e){if(!closed)screen.status("Disconnected · waiting for HCFR");}
+                        client=peer;
+                        if(closed)return;
+                        peer.setSoTimeout(300000);peer.setTcpNoDelay(true);
+                        screen.status("Connected · waiting for a patch");
+                        try{session(peer.getInputStream(),peer.getOutputStream(),screen);}
+                        catch(Exception e){if(!closed)screen.status("Patch interrupted · reconnect");continue;}
+                        if(!closed)screen.status(ready);
+                    }
                 }
             }
-        }catch(Exception e){if(!closed)screen.status("Direct mode unavailable · Back for Python bridge");}
-        finally{close();}
+        }catch(IOException|SecurityException e){
+            String msg=String.valueOf(e.getMessage());
+            throw new IOException(step+" "+(msg.contains("EACCES")?"denied":
+                msg.contains("EADDRINUSE")?"busy":e.getClass().getSimpleName()),e);
+        }
     }
     private void discover(DatagramSocket d){
         byte[] response="This is a PGenerator".getBytes(StandardCharsets.US_ASCII);
