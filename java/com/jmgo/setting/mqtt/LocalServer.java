@@ -17,7 +17,8 @@ final class LocalServer implements Runnable {
     private static volatile String notice="Off";
     private static final int PORT=8787;
     private final Context app;
-    private final boolean controls,hardware;
+    private final boolean controls,hardware,files;
+    private volatile boolean reached;
     private final Pairing pairing;
     private final long expires=SystemClock.elapsedRealtime()+3600000;
     private volatile ServerSocket listener;
@@ -26,16 +27,16 @@ final class LocalServer implements Runnable {
     private long sampled=-60000, lastCommand=-10000, settleUntil;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
 
-    private LocalServer(Context c,boolean write,boolean iris) {
+    private LocalServer(Context c,boolean write,boolean iris,boolean files) {
         app=c.getApplicationContext();
-        controls=write;
+        this.files=files; controls=write;
         hardware=write && iris;
-        pairing=new Pairing(app,hardware?2:controls?1:0);
+        pairing=new Pairing(app,files?3:hardware?2:controls?1:0);
     }
-    static synchronized void start(Context c,boolean write,boolean iris) {
+    static synchronized void start(Context c,boolean write,boolean iris,boolean files) {
         stop();
         if (!DblWake.supported()) { notice="Requires KD11CN · 1.1.52.6"; return; }
-        current=new LocalServer(c,write,iris);
+        current=new LocalServer(c,write,iris,files);
         new Thread(current,"JMGO-HTTP").start();
     }
     static synchronized void stop() {
@@ -49,19 +50,24 @@ final class LocalServer implements Runnable {
     }
     static String status() {
         LocalServer s=current;
-        return s==null?notice:s.info+"\n"+s.pairing.display();
+        return s==null?notice:s.info+"\n"+s.pairing.display()+(s.reached?"   ·   LAN request received":"   ·   Waiting for browser");
     }
     private boolean active() { return current==this && SystemClock.elapsedRealtime()<expires; }
     private InetAddress address() throws Exception {
         android.net.ConnectivityManager cm=(android.net.ConnectivityManager)app.getSystemService(Context.CONNECTIVITY_SERVICE);
-        android.net.Network n=cm.getActiveNetwork();
+        java.util.LinkedHashSet<android.net.Network> networks=new java.util.LinkedHashSet<>();
+        networks.add(cm.getActiveNetwork());
+        Collections.addAll(networks,cm.getAllNetworks());
+        for(android.net.Network n:networks){
+        if(n==null) continue;
         android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(n);
-        if (caps==null || !(caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
-                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))) return null;
+        if (caps==null || caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN) || !(caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) ||
+                caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI))) continue;
         android.net.LinkProperties lp=cm.getLinkProperties(n);
         if (lp!=null) for(android.net.LinkAddress a:lp.getLinkAddresses()) {
             InetAddress ip=a.getAddress();
             if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) return ip;
+        }
         }
         return null;
     }
@@ -78,20 +84,29 @@ final class LocalServer implements Runnable {
             String html=page.toString();
 
             if (!active()) return;
-            listener=new ServerSocket(PORT,5,ip);
+            listener=new ServerSocket();
+            listener.setReuseAddress(true);
+            listener.bind(new InetSocketAddress(ip,PORT),8);
+            LocalHttp.Api api=files?new Transfer(new File(app.getFilesDir(),"transfer"),this::active,this::call):this::call;
+            String test="Local check OK";
+            try(Socket probe=new Socket()){
+                probe.connect(new InetSocketAddress(ip,PORT),1500);
+            } catch(IOException e){test="Local check failed";}
             listener.setSoTimeout(2000);
-            info="http://"+host+"   ·   "+(hardware?"Control + iris":controls?"Control":"Read only")+"   ·   1 hour or standby";
+            info="http://"+host+"   ·   "+test+"   ·   "+(files?"File transfer":hardware?"Control + iris":controls?"Control":"Read only")+"   ·   1 hour or standby";
             ThreadPoolExecutor requests=new ThreadPoolExecutor(2,2,0,TimeUnit.SECONDS,new ArrayBlockingQueue<Runnable>(3));
             try {
                 while(active()) {
                     try {
                         Socket socket=(Socket)listener.accept();
-                        if (!socket.getInetAddress().isSiteLocalAddress() || !ip.equals(address())) {socket.close();continue;}
+                        if (!socket.getInetAddress().isSiteLocalAddress()) {socket.close();continue;}
+                        if (!ip.equals(address())) {socket.close();end="LAN changed · restart session";break;}
+                        if (!ip.equals(socket.getInetAddress())) reached=true;
                         try { requests.execute(()->{
                             try(Socket s=socket) {
-                                s.setSoTimeout(5000);
+                                s.setSoTimeout(files?15000:5000);
                                 if (active()) LocalHttp.handle(new BufferedInputStream(s.getInputStream()),
-                                    s.getOutputStream(),host,pairing,html,this::call);
+                                    s.getOutputStream(),host,pairing,html,api);
                             } catch(Exception ignored) {}
                         }); } catch(RejectedExecutionException full) { socket.close(); }
                     } catch(SocketTimeoutException ignored) {}
@@ -143,7 +158,7 @@ final class LocalServer implements Runnable {
             items.put(o);
         }
         sampled=SystemClock.elapsedRealtime();
-        return cache=new JSONObject().put("items",items).put("mqtt",svc.statusText()).put("controls",controls)
+        return cache=new JSONObject().put("items",items).put("mqtt",svc.statusText()).put("controls",controls).put("files",files)
             .put("expires",Math.max(0,(expires-sampled)/60000)).put("time",System.currentTimeMillis()).put("sample",src.monitor().optLong("ts",0)*1000L).put("age",Math.max(0,System.currentTimeMillis()-src.monitor().optLong("ts",0)*1000L)).toString();
     }
     private String command(String input) throws Exception {

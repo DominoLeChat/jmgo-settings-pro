@@ -91,6 +91,7 @@ public final class DblWake extends BroadcastReceiver {
     }
     public static void init(Context c,Handler h) {
         if (!supported() || worker!=null) return;
+        Dlp.app=c.getApplicationContext();
         app=c.getApplicationContext();
         worker=h;
         com.jmgo.setting.mqtt.WhiteBalance.start(app);

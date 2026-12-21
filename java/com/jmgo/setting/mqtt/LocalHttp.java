@@ -5,14 +5,16 @@ import java.util.*;
 
 import java.nio.charset.StandardCharsets;
 
-/** Single request per connection. No URL parameters, files, cookies or CORS. */
+/** Single request per connection. No URL parameters, cookies or CORS. */
 final class LocalHttp {
     interface Access {
         String pair(String pin) throws Exception;
         boolean valid(String token) throws Exception;
         void forget(String token) throws Exception;
     }
-    interface Api { String call(String route,String command) throws Exception; }
+    interface Api { String call(String route,String command) throws Exception;
+        default boolean files(String request,boolean same,String length,InputStream in,OutputStream out)throws Exception{return false;}
+    }
     private static String line(InputStream in) throws IOException {
         StringBuilder s=new StringBuilder();
         while (s.length()<2048) {
@@ -23,10 +25,10 @@ final class LocalHttp {
         }
         throw new IOException("header too long");
     }
-    private static void send(OutputStream out,int code,String type,String body) throws IOException {
+    static void send(OutputStream out,int code,String type,String body) throws IOException {
         byte[] bytes=body.getBytes(StandardCharsets.UTF_8);
         String h="HTTP/1.1 "+code+(code==200?" OK":" Rejected")+"\r\nConnection: close\r\n"+
-                "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"+
+                "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: same-origin\r\n"+
                 "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'\r\n"+
                 "Content-Type: "+type+"; charset=utf-8\r\nContent-Length: "+bytes.length+"\r\n\r\n";
         out.write(h.getBytes(StandardCharsets.US_ASCII)); out.write(bytes); out.flush();
@@ -72,7 +74,8 @@ final class LocalHttp {
             String cmd=new String(data,StandardCharsets.US_ASCII);
             if (!cmd.matches("[a-z_]{1,36}=[A-Za-z0-9._-]{1,48}")) { send(out,400,"text/plain","Invalid"); return; }
             result=api.call("command",cmd);
-        } else { send(out,404,"text/plain","Unknown route"); return; }
+        } else if(api.files(request,same,headers.get("content-length"),in,out))return;
+        else { send(out,404,"text/plain","Unknown route"); return; }
         send(out,200,"application/json",result);
     }
 }

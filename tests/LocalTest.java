@@ -6,6 +6,7 @@ import java.util.*;
 public class LocalTest {
     static void check(boolean ok) { if(!ok) throw new AssertionError(); }
     static int calls;
+    static LocalHttp.Api api=(r,s)->{calls++;return "{}";};
     static String request(String method,String headers,String data) throws Exception {
         ByteArrayOutputStream o=new ByteArrayOutputStream();
         String p=method+" HTTP/1.1\r\nHost: 192.168.1.2:8787\r\n"+headers+"Content-Length: "+data.length()+"\r\n\r\n"+data;
@@ -13,7 +14,7 @@ public class LocalTest {
             public String pair(String pin){return "123456".equals(pin)?"secret":null;}
             public boolean valid(String t){return "secret".equals(t);}
             public void forget(String t){}
-        },"page",(r,s)->{calls++;return "{}";});
+        },"page",api);
         return o.toString("UTF-8");
     }
     public static void main(String[] args) throws Exception {
@@ -31,6 +32,24 @@ public class LocalTest {
         check(request("GET /state",auth,"").endsWith("{}"));
         check(request("POST /command",auth+origin,"white_duv=-0.006").endsWith("{}"));
         check(calls==2);
+        File temp=java.nio.file.Files.createTempDirectory("jmgo").toFile();
+        File dir=new File(temp,"transfer");
+        check(request("GET /files",auth,"").contains("404"));
+        api=new Transfer(dir,()->true,api);
+        String route="POST /upload/chart.jpg";
+        check(request(route,origin,"abc").contains("401"));
+        check(request(route,auth,"abc").contains("404"));
+        check(request("POST /upload/../chart.jpg",auth+origin,"abc").contains("404"));
+        check(request("POST /upload/app.apk",auth+origin,"abc").contains("404"));
+        check(request(route,auth+origin,"abc").contains("200"));
+        check(request(route,auth+origin,"bad").contains("409"));
+        check(request("GET /files",auth,"").contains("chart.jpg"));
+        check(request("GET /download/chart.jpg",auth,"").endsWith("abc"));
+        check(request("POST /delete/chart.jpg",auth,"").contains("404"));
+        check(request("POST /delete/chart.jpg",auth+origin,"").contains("200"));
+        check(request("GET /files",auth,"").endsWith("[]"));
+        check(dir.delete()&&temp.delete());
+        System.out.println("Scoped file transfer, origin, auth, traversal and conflicts passed");
         check("invalid response".equals(Health.status("0.0.0","-1",true)));
         check("unavailable".equals(Health.status("unknown",null,true)));
         check("responding".equals(Health.status("2.1.17",null,false)));

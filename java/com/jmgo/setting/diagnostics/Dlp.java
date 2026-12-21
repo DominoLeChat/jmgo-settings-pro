@@ -82,7 +82,27 @@ public final class Dlp {
         }
     }
 
+    static volatile Context app;
+    private static long lastAlert=-900000;
+    private static int severity;
+    private static synchronized void warn(JSONObject data){
+        Context c=app;
+        if(c==null||data==null||data.has("error"))return;
+        JSONObject t=data.optJSONObject("thermal"),l=data.optJSONObject("limits");
+        long age=System.currentTimeMillis()/1000-data.optLong("ts",0);
+        if(t==null||l==null||age<0||age>30||!t.optBoolean("fresh",false))return;
+        double temp=t.optDouble("dmd"),limit=l.optDouble("dmd_shutdown");
+        if(!(limit>30&&limit<150&&temp>0&&temp<160))return;
+        long now=SystemClock.elapsedRealtime();
+        int level=temp>=limit?2:temp>=limit-5?1:0;
+        if(level==0){if(temp<limit-7)severity=0;return;}
+        if(now-lastAlert<900000&&level<=severity)return;
+        severity=level;lastAlert=now;
+        String msg="DMD high temperature · "+Math.round(temp)+" / "+Math.round(limit)+" °C · Check ventilation";
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(()->Toast.makeText(c,msg,Toast.LENGTH_LONG).show());
+    }
     public static void observe(JSONObject data) {
+        try{warn(data);}catch(RuntimeException ignored){}
         try { latest = data==null ? null : new Sample(data); }
         catch (RuntimeException ignored) { latest=null; }
     }

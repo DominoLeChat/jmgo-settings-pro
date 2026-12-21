@@ -34,8 +34,10 @@ public final class Updates {
     public static void opened(Dialog dialog) {
         // onStart precedes attachment of the service's overlay window.
         UI.postDelayed(() -> {
-            if (dialog.isShowing() && dialog.getWindow()!=null)
+            if (dialog.isShowing() && dialog.getWindow()!=null) {
+                com.jmgo.setting.mqtt.Management.ready(dialog.getContext());
                 check(dialog.getWindow().getDecorView(), false);
+            }
         }, 1200);
     }
 

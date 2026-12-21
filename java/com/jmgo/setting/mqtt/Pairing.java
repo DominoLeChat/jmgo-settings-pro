@@ -14,7 +14,7 @@ final class Pairing implements LocalHttp.Access {
     private int attempts=5;
     Pairing(Context c,int mode) {store=c.getSharedPreferences("lan_devices_"+mode,0);}
     static void revoke(Context c) {
-        for(int i=0;i<3;i++) c.getSharedPreferences("lan_devices_"+i,0).edit().clear().apply();
+        for(int i=0;i<4;i++) c.getSharedPreferences("lan_devices_"+i,0).edit().clear().apply();
     }
     synchronized String display(){
         return attempts>0 && SystemClock.elapsedRealtime()<deadline ? "Pairing code   "+pin+"   ·   5 min" : "Pairing closed · restart to add a device";

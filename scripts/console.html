@@ -40,6 +40,10 @@ details{border-top:1px solid var(--edge)}summary{cursor:pointer;color:var(--mint
 <div id="dash" hidden><div class="intro"><div><h1>N5S Ultra Max</h1><p id="subtitle"></p></div><button id="refresh">Refresh</button></div>
 <p class="bad" role="alert" id="offline" hidden></p><section id="game"></section><div id="cards"></div><small id="age"></small><nav aria-label="Settings"></nav>
 <section><h2 id="title"></h2><p id="note"></p><div id="rows"></div></section>
+<section id="transfer" hidden><h2>Projector files</h2>
+<p>Setting Pro folder only · 12 MB per file, 64 MB total. JPG, PNG and WebP photos are available in Manual focus. Also accepts TXT, PDF, MP3 and MP4.</p>
+<label for="upload">Upload a file</label><input id="upload" type="file" style="max-width:100%" accept=".jpeg,.jpg,.png,.webp,.pdf,.mp3,.txt,.mp4">
+<button id="browse">Browse folder</button><div id="inbox"></div></section>
 <footer><span id="stamp"></span><button id="export">Export readings</button></footer></div></main><div id="notice" role="status" hidden></div>
 <script>
 'use strict';
@@ -47,14 +51,14 @@ const q=s=>document.querySelector(s),create=(tag,s,cls)=>{const x=document.creat
 let token='',data,tab='Picture',timer,busy=false,writing=false,epoch=0,base=0;
 const storageKey='jmgo.device.v1', undo=new Map(),historyRows=[],expanded=new Map();
 const groups={
- Projection:{'Picture assistant':'@Low-loss_picture @IMAX_mode','Focus':'@Auto_focus @Manual_focus @Focus_settings','Keystone':'@Auto_keystone @Manual_keystone @Edge_smoothing','Position':'@Shift_and_zoom @Screen_alignment @Reset_picture @Picture_memory','Gimbal':'@Rotation_limit @Switch_to_Pro_mode'},
- Picture:{'Light & aperture':'@Laser_brightness aperture_f iris','Picture mode':'picture_mode brightness contrast saturation sharpness','Colour temperature':'cct white_kelvin white_duv','Image processing':'@Profiles @AI_football @Rainbow_moire_suppression ai_dbl contrast_auto','HDR':'hdr_detected hdr_mode hdr_mapping @Dolby_Vision','Game mode':'low_latency low_latency_active @Smart_clarity high_refresh','Motion compensation':'memc','Advanced colour & 3D':'@11-point_white_balance @HSV @3D_mode allm vrr','Calibration patterns':'@Grey_steps @Near_black @Near_white @Focus_and_geometry @50%_grey @Red @Green @Blue @White @Black'},
- Sound:{'Audio output':'volume mute @Audio_output @Sound_mode @Reduce_bass','Effects & delay':'@Key_sounds @Startup_sound @SPDIF_delay @DTS_DRC'},
+ Projection:{'Picture assistant':'@IMAX_mode','Focus':'@Auto_focus @Manual_focus @Focus_settings','Keystone':'@Auto_keystone @Manual_keystone @Edge_smoothing','Position':'@Shift_and_zoom @Screen_alignment @Reset_picture @Picture_memory','Gimbal':'@Rotation_limit @Switch_to_Pro_mode','Other':'@AI_position @Low-loss_picture @Projection_auto_off'},
+ Picture:{'Light & aperture':'@Laser_brightness aperture_f iris','Picture mode':'picture_mode brightness contrast saturation sharpness','Colour temperature':'cct white_kelvin white_duv','Image processing':'@Profiles @AI_football @Rainbow_moire_suppression ai_dbl contrast_auto','HDR':'hdr_detected hdr_mode hdr_mapping @Dolby_Vision','Game mode':'low_latency low_latency_active @Smart_clarity high_refresh','Motion compensation':'memc @Extreme_speed_MEMC','Advanced colour & 3D':'@11-point_white_balance @HSV @3D_mode allm vrr','Calibration patterns':'@Grey_steps @Near_black @Near_white @Focus_and_geometry @50%_grey @Red @Green @Blue @White @Black'},
+ Sound:{'Audio output':'volume mute @Audio_output @Sound_mode @Reduce_bass','AI sound':'@Dialogue @Separation @Night','Effects & delay':'@Key_sounds @Startup_sound @SPDIF_delay @DTS_DRC'},
  Network:{'Connection':'wifi_rssi @WLAN @Ethernet @Hotspot'},
  Bluetooth:{'Bluetooth':'@Paired_devices @Add_device'},
  Inputs:{'Inputs':'source input input_signal input_fps','HDMI':'@Color_range @Auto_refresh_rate @HDMI-CEC @EDID_version'},
- General:{'Preferences':'@Time_zone @Remote_buttons @Remote_settings @UI_theme @Shortcuts @Energy_saving @Lab_features @Eye_protection @Power_boot @Voice_assistant @Infrared @Ambient_light @Indicator @One-click_acceleration @Fan @Gestures @Gesture_guide @JMGO_Player @Shutdown_timer @HiLink @Power_off @Standby_time @Standby_space @Focus_restriction'},
- System:{'Management':'@Check_for_app_updates @Local_web_control @DLP_diagnostics','Health':'thermal_fresh sample_age dmd_temp laser_max dmd_margin laser_margin laser_shutdown_margin','Cooling':'laser1_temp laser2_temp laser3_temp laser4_temp lens_temp fan_duty fan1_rpm fan2_rpm fan_mode laser_current','Processor & storage':'system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time','Controllers':'mcu_lsr_version mcu_motor_version mcu_lsr_status mcu_motor_status mcu_fault lsr_reported','MQTT & Home Assistant':'mqtt_cpu_ms mqtt_publishes mqtt_reconnects mqtt_bytes','Automation':'autorestore_memory autorestore_pending region_guard','About':'power firmware dlp_version dlp_model apk_version @Device_name @System_update @Phone_transfer @Reset @User_agreement @Privacy_policy'}
+ General:{'Preferences':'@Outdoor_weather @Time_zone @Remote_buttons @Remote_settings @UI_theme @Shortcuts @Energy_saving @Lab_features @Eye_protection @Power_boot @Voice_assistant @Infrared @Ambient_light @Indicator @One-click_acceleration @Fan @Gestures @Gesture_guide @JMGO_Player @Shutdown_timer @HiLink @Power_off @Standby_time @Standby_space @Focus_restriction'},
+ System:{'Updates':'@Check_for_app_updates','Management':'@Local_web_control @DLP_diagnostics @Installed_apps','Health':'thermal_fresh sample_age dmd_temp laser_max dmd_margin laser_margin laser_shutdown_margin','Cooling':'laser1_temp laser2_temp laser3_temp laser4_temp lens_temp fan_duty fan1_rpm fan2_rpm fan_mode laser_current','Processor & storage':'system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time','Controllers':'mcu_lsr_version mcu_motor_version mcu_lsr_status mcu_motor_status mcu_fault lsr_reported','MQTT & Home Assistant':'mqtt_cpu_ms mqtt_publishes mqtt_reconnects mqtt_bytes','Automation':'autorestore_memory autorestore_pending region_guard','About':'power firmware dlp_version dlp_model apk_version @Device_name @System_update @Reset @User_agreement @Privacy_policy'}
 };
 const by=k=>data.items.find(e=>e.key===k), fmt=e=>e?.value==null?'—':e.value+(e.unit?' '+e.unit:'');
 function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>q('#notice').hidden=true,3600)}
@@ -62,7 +66,7 @@ function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
  token='';data=null;undo.clear();historyRows.length=0;
  q('#pair').hidden=false;q('#dash').hidden=q('#lock').hidden=true;
- for(const id of ['#rows','#cards','#game','#subtitle','#stamp','#age'])q(id).replaceChildren();
+ for(const id of ['#inbox','#rows','#cards','#game','#subtitle','#stamp','#age'])q(id).replaceChildren();
  q('#code').value='';q('#hint').textContent=''
 }
 async function api(path,body){
@@ -160,7 +164,42 @@ function trend(parent,k){
   g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();prev={x,y,t:v.sample}
  })
 }
+async function files(path,method='GET',body){
+ const key=token;
+ const r=await fetch('/'+path,{method,body,headers:{Authorization:'Bearer '+key},cache:'no-store'});
+ if(!r.ok||!key||token!==key)throw Error('Transfer failed · check session, name and available space');
+ return r
+}
+async function inbox(){
+ const area=q('#inbox');
+ try{
+  const items=await (await files('files')).json();
+  area.replaceChildren();
+  for(const file of items){
+   const line=create('div',null,'line'),get=create('button',file.name+' · '+Math.ceil(file.bytes/1024)+' KB'),del=create('button','Delete');
+   get.style.overflowWrap='anywhere';
+   get.onclick=async()=>{try{
+    const a=create('a');a.href=URL.createObjectURL(await (await files('download/'+file.name)).blob());a.download=file.name;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+   }catch(e){toast(e.message)}};
+   del.onclick=async()=>{if(confirm('Delete '+file.name+' from this projector?'))try{await files('delete/'+file.name,'POST',new Uint8Array(0));await inbox()}catch(e){toast(e.message)}};
+   line.append(get,del);area.append(line)
+  }
+  if(!items.length)area.textContent='Folder empty'
+ }catch(e){toast(e.message)}
+}
+q('#browse').onclick=inbox;
+q('#upload').onchange=async e=>{
+ const field=e.target,f=field.files[0];if(!f)return;
+ field.disabled=true;
+ try{
+  const name=f.name.replace(/[^A-Za-z0-9._-]/g,'_');
+  if(!/^[a-z0-9][a-z0-9_-]{0,69}\.(jpg|jpeg|png|webp|txt|pdf|mp3|mp4)$/i.test(name)||!f.size||f.size>12582912)throw Error('Use a short name and a supported file up to 12 MB');
+  await files('upload/'+name,'POST',f);toast('Uploaded '+name);await inbox()
+ }catch(err){toast(err.message)}finally{field.value='';field.disabled=false}
+};
 function render(){
+ q('#transfer').hidden=!(data.files&&tab==='System');
  q('#subtitle').textContent=(data.controls?'Control':'Read only')+' · MQTT '+data.mqtt;
  q('#stamp').textContent=data.demo?'Simulation':'Session · '+data.expires+' min remaining';
  q('#game').replaceChildren();row('gaming_mode',q('#game'));

@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3876').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.1'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3877').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.2'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.1,',names,'resource sets')
+print('JMGO Setting Pro 1.1.2,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -141,3 +141,93 @@ before='    sget-boolean v2, Lcom/jmgo/setting/module/video/VideoPage;->hasLBL:Z
 scoped(video/'VideoPage.smali','.method public onViewCreated(Landroid/view/View;)V',before,
        hook.replace('module/system/SystemPage','module/video/VideoPage').replace('$MqttOpen','$CalibrationOpen').replace('{p0, p1}','{v0, v1}')+'\n\n'+before)
 (src/'assets/jmgo-console.html').write_bytes(Path(__file__).with_name('console.html').read_bytes())
+
+# 1.1.2 · reuse the original view models and existing motor key handlers.
+recovery=telemetry.parent
+plus=src/'smali_classes4/com/jmgo/setting/plus'
+mqtt='Lcom/jmgo/setting/mqtt/'
+method='.method public onViewCreated(Landroid/view/View;)V'
+once(src/'AndroidManifest.xml','    <application ','''    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <application ''')
+for f in (src/'res').glob('values*/strings.xml'):
+    text=f.read_text()
+    for key,label in dict(dynamic_aperture_title="Dynamic",
+        dynamic_aperture_summary="Beta · Moves the iris automatically and changes AI DBL. No motor end stops. Incompatible with Auto contrast.",
+        picture_mode_setting_title="Advanced").items():
+        text=re.sub(r'(<string name="'+key+r'">)[^<]*(</string>)',r'\g<1>'+label+r'\g<2>',text)
+    f.write_text(text)
+stock='    invoke-static {p1}, Lcom/jmgo/setting/plus/Plus;->attachSystemPage(Landroid/view/View;)V'
+once(page,stock,'')
+once(page,stock.replace('plus/Plus','recovery/PhoneTransferBridge'),'')
+temp=recovery/'JmgoTempModule.smali'
+scoped(temp,method,'    return-void',stock+'\n    return-void')
+for target,action in [(temp,'temp'),(page,'system'),(base/'module/projection24/ProjectionPage24.smali','projection'),
+                      (video/'VideoPage.smali','picture'),(base/'module/audio/AudioPage.smali','audio')]:
+    scoped(target,method,'    return-void','    invoke-static/range {p1 .. p1}, '+mqtt+'Menu112;->'+action+'(Landroid/view/View;)V\n    return-void')
+
+scoped(base/'widget/ConfigItem.smali','.method public performClick()Z','    .locals 6','''    .locals 6
+    invoke-static {p0}, Lcom/jmgo/setting/mqtt/Menu112;->guard(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :pro_click
+    return v0
+    :pro_click''')
+
+memc='    invoke-static {v1}, Lcom/jmgo/setting/recovery/MemcSpeedItem;->add(Landroid/view/View;)V'
+once(video/'VideoPage.smali',memc,'')
+scoped(video/'VideoMfcCfg.smali','.method public onCreateView(Landroid/view/LayoutInflater;)Landroid/view/View;',
+       '    return-object p1','''    move-object v0, p1
+    check-cast v0, Landroid/view/ViewGroup;
+    const/4 v1, 0x0
+    invoke-virtual {v0, v1}, Landroid/view/ViewGroup;->getChildAt(I)Landroid/view/View;
+    move-result-object v1
+'''+memc+'\n    return-object p1')
+manual=base/'module/projection/ManFocusCfg.smali'
+scoped(manual,'.method public onCreateView(Landroid/view/LayoutInflater;)Landroid/view/View;','    return-object p1',
+       '    invoke-static {p1}, '+mqtt+'FocusChart;->attach(Landroid/view/View;)V\n    return-object p1')
+scoped(manual.with_name('ManFocusCfg$onViewCreated$1.smali'),'.method public final invoke(Landroid/view/KeyEvent;)V',
+       '    .line 2\n','''    invoke-static {p1}, Lcom/jmgo/setting/mqtt/FocusChart;->key(Landroid/view/KeyEvent;)Z
+    move-result v0
+    if-eqz v0, :focus_stock
+    return-void
+    :focus_stock
+    .line 2
+''')
+
+# Use the English dictionary independently of the bundled bilingual keyboard.
+labels={}
+for value,n in re.findall(r'const-string v0, "(.*?)"\s+sput-object v0, Lcom/jmgo/setting/plus/Tr;->s(\d+):',(plus/'Tr.smali').read_text()):
+    labels.setdefault(int(n),value)
+labels.update({489:"Select City to edit the search",832:"Use the arrows to select a key and OK to type",
+               834:"Choose Search to see results",835:"Choose Search to see results"})
+for f in [recovery/'OutdoorWeather.smali',recovery/'WeatherCityKeyboard.smali']:
+    s=re.sub(r'sget-object (\w+), Lcom/jmgo/setting/plus/Tr;->s(\d+):Ljava/lang/String;',
+             lambda m:'const-string '+m[1]+', "'+labels[int(m[2])]+'"',f.read_text())
+    for old,new in [('-0xd6d9d1','-0xefe1d5'),('-0x889687','-0xdfc9b5'),('-0x9da899','-0x6b1328')]:
+        s=s.replace(old,new)
+    f.write_text(s)
+once(f,'const-string v1, "EN"','const-string v1, ","')
+switch='    sparse-switch v0, :sswitch_data_0'
+dispatch=''
+for name,i in [('Search',0),('Space',1),('Clear',2)]:
+    dispatch+=f'''    const-string v0, "{name}"
+    invoke-virtual {{p1, v0}}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-nez v0, :pswitch_{i}
+'''
+scoped(f,'.method private key(Ljava/lang/String;)V',switch,dispatch+'''    invoke-virtual {p1}, Ljava/lang/String;->hashCode()I
+    move-result v0
+'''+switch)
+
+# Quick panel actions are GridViews, not ConfigItems. Remember the enum before
+# the firmware converts it to a build-specific switch index.
+scoped(base/'DashboardDialog.smali','.method private final setGridViewClickAction(',
+       '    .locals 3','''    .locals 3
+    invoke-static {p1, p2}, Lcom/jmgo/setting/mqtt/Menu112;->tile(Landroid/view/View;Ljava/lang/Enum;)V''')
+scoped(base/'module/dashboard/GridView.smali','.method private static final innerOnClickListener$lambda-0(',
+       '    .locals 0','''    .locals 1
+    invoke-static {p0}, Lcom/jmgo/setting/mqtt/Menu112;->guard(Landroid/view/View;)Z
+    move-result v0
+    if-eqz v0, :tile_click
+    return-void
+    :tile_click''')
