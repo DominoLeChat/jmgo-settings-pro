@@ -82,11 +82,19 @@ public final class DblWake extends BroadcastReceiver {
         prefs(c).edit().putBoolean("check",value).apply();
         note(c,value ? "Chip check enabled" : "Chip check disabled · timer cleared");
     }
+    private static volatile String lastCheck="";
+    /** Local text only. Shown at the top of the diagnostics page. */
+    static String chipStatus(Context c) {
+        return "AI DBL · hardware state\n"+
+            DblChip.show(Settings.System.getInt(c.getContentResolver(),"dynamic_black_enabled",-1))+
+            (lastCheck.isEmpty() ? "" : "\nLast check   "+lastCheck);
+    }
     /** Requested by the user from the diagnostics panel. Call on the worker. */
     static String checkNow(Context c) {
         String result;
         try { result=DblCheck.run(new Device(c,generation,adjustments.get(),true),DblChip.CHIP); }
         catch (Exception | LinkageError e) { result="Check failed · "+e.getClass().getSimpleName(); }
+        lastCheck="Read DLP · "+result;
         note(c,"Manual · "+result);
         return result;
     }
@@ -211,6 +219,7 @@ public final class DblWake extends BroadcastReceiver {
         } catch (Exception | LinkageError e) { result="Check AI DBL · "+e.getClass().getSimpleName(); }
         if (device!=null && device.bothSent) Dlp.trace.sent(SystemClock.elapsedRealtime());
         if (device!=null && device.trace.length()>0) note(c,"Checks"+device.trace);
+        lastCheck=reason+" · "+result;
         note(c,reason+" · "+result);
         Log.i(TAG,reason+" · "+result);
     }

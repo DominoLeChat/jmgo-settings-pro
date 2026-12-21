@@ -21,6 +21,9 @@ public final class DblCheckTest {
     static void parse(String raw,int expected) {
         if (DblCheck.parse(raw)!=expected) throw new AssertionError(raw+" "+DblCheck.parse(raw));
     }
+    static void shows(String text,String part) {
+        if (!text.contains(part)) throw new AssertionError(text);
+    }
     static void cool(String table,boolean expected) {
         if (DblThermal.cool(table)!=expected) throw new AssertionError(table);
     }
@@ -52,6 +55,14 @@ public final class DblCheckTest {
         f=new DblCycleTest.Fake(); f.changeAtRead=true; run(f,new Chip(0,1),"","state changed");
         f=new DblCycleTest.Fake(); f.dbl=0; run(f,new Chip(0,1),"","state changed");
         f=new DblCycleTest.Fake(); f.refuse=true; run(f,new Chip(0,1),"1","unconfirmed");
+
+        shows(DblCheck.show(1,1,5,"driver file · raw 1"),"DLP chip   ON · match");
+        shows(DblCheck.show(1,0,5,"x"),"OFF · DIFFERENT");
+        shows(DblCheck.show(1,DblCheck.UNKNOWN,5,"read failed · X"),"unreadable   ·");
+        shows(DblCheck.show(-1,1,5,"x"),"Requested   unknown\nDLP chip   ON   ·");
+        shows(DblCheck.show(0,DblCheck.UNKNOWN,-1,""),"not read yet");
+        shows(DblCheck.printable("52\t0\n"),"52 0");
+        shows(DblCheck.printable("\n"),"(empty)");
 
         cool(table("55.0","60"),true); cool(table("55.1","60"),false); cool(table("50","70.5"),false);
         cool(table("50","10.0"),false); cool(table("50","11.0"),false); cool(table("50","-273.0"),false);

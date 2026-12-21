@@ -32,6 +32,20 @@ final class DblCheck {
         }
     }
 
+    /** Bounded text safe for the panel. */
+    static String printable(String raw) {
+        String s=raw.trim().replaceAll("[^ -~]"," ");
+        return s.isEmpty() ? "(empty)" : s.length()>24 ? s.substring(0,24) : s;
+    }
+
+    /** Text at the top of the diagnostics page. A negative age means no reading yet. */
+    static String show(int wanted,int actual,long age,String access) {
+        String saved=wanted==1 ? "ON" : wanted==0 ? "OFF" : "unknown";
+        if (age<0) return "Requested   "+saved+"\nDLP chip   not read yet";
+        String verdict=actual<0 || (wanted!=0 && wanted!=1) ? "" : actual==wanted ? " · match" : " · DIFFERENT";
+        return "Requested   "+saved+"\nDLP chip   "+name(actual)+verdict+"   ·   "+age+"s ago\nAccess   "+access;
+    }
+
     static String run(DblCycle.Device d,Chip chip) throws Exception {
         if (!d.ready()) return "Skipped · screen inactive or cancelled";
         int wanted=d.saved();

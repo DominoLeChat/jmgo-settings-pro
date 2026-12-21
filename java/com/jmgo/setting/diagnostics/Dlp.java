@@ -38,7 +38,6 @@ public final class Dlp {
         } catch (SecurityException e) { return "restricted"; }
     }
     private static ControllerReport report, markedReport;
-    private static volatile String chip="";
     private static long nextRead;
     private static volatile Sample latest;
     private static volatile Sample reference;
@@ -196,7 +195,7 @@ public final class Dlp {
                             .getMethod(method,int.class).invoke(null,index));
                         if (result.complete()) {
                             result.nodes=nodes();
-                            chip=DblWake.checkNow(context);
+                            DblWake.checkNow(context);
                             done("");
                         }
                         else if (!h.postDelayed(this,500)) done("Reader stopped");
@@ -221,11 +220,10 @@ public final class Dlp {
                 if (tracePage) message=trace.show(SystemClock.elapsedRealtime());
                 else if (wakePage) message=wake+"\n"+DblWake.status(context);
                 else {
-                    String info=report==null?"Select Read DLP for service settings":
+                    String info=report==null?"Select Read DLP to check the chip and service settings":
                         report.display(SystemClock.elapsedRealtime(),markedReport);
-                    message=(ok?shown.identity+"\n":"")+(feedback.isEmpty()?"":feedback+"\n")+
-                        info+"\nService values · physical state unverified"+
-                        (chip.isEmpty()?"":"\nAI DBL on chip · "+chip)+"\n\n"+message;
+                    message=DblWake.chipStatus(context)+"\n\n"+(ok?shown.identity+"\n":"")+(feedback.isEmpty()?"":feedback+"\n")+
+                        info+"\nService values · physical state unverified\n\n"+message;
                 }
             }
             readings.setText(message);
