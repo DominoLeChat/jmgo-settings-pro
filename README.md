@@ -139,6 +139,18 @@ Open the quick panel and wait for readings. Choose **All Settings → System →
 
 The two LSR identifiers come from JMGO's bundled JmGOOSConfig. An unsupported getter can return zero. Neither the speed unit nor the meaning of zero is established on KD11CN. There is no wheel control. **Driver nodes** lists names visible in the driver's sysfs directory without opening unknown files.
 
+### Heat and fan alerts
+
+The temperature monitor now starts with the app and runs while the screen is on. It no longer waits for the quick panel. This has not been tested on a projector.
+
+- **Lasers:** a first alert appears 3 °C before the firmware reduces brightness (55 °C on most KD11CN units), then a second one at 1.5 °C. An alert that is already due at the first reading is no longer ignored.
+- **Fans:** an alert appears when a fan that should be turning reads zero three times in a row, which takes about a minute. The firmware itself only reports a stopped fan above 30 % duty.
+- **Banner:** laser, DMD and fan banners are on by default. Your earlier choice is kept, and the existing banner switch still turns them all off. Processor banners only appear if you turned the banner on yourself.
+- **Fan speed:** the driver reports microseconds per turn, which earlier versions showed as RPM. Speeds are now converted with the firmware's own formula, and the stored seven-day history is converted once. Home Assistant keeps the old values it already recorded.
+- **Lens temperature** is read every 30 seconds, because each reading triggers five measurements.
+
+These alerts only inform you. They never change brightness, fans or any other setting. Stock layout still turns the monitor off.
+
 ### Laser speckle reduction
 
 Select **LSR** on KD11CN firmware 1.1.52.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
