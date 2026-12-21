@@ -252,6 +252,14 @@ for name in ['DashboardDialog','LifecycleDialog']:
     opened='    invoke-static {p0}, Lcom/jmgo/setting/update/Updates;->opened(Landroid/app/Dialog;)V'
     once(base/(name+'.smali'),opened,opened+'\n    invoke-static {p0}, Lcom/jmgo/setting/mqtt/PhoneMenu;->track(Landroid/app/Dialog;)V')
 
+# Settings+ drew its own popup, in colours no JMGO theme uses. Send it to the stock dialog.
+popup=recovery/'SettingsPlusVisualPopup.smali'
+signature='(Landroid/view/View;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/Runnable;)Z'
+scoped(popup,'.method public static show'+signature,'    .locals 16','''    .locals 16
+    invoke-static/range {p0 .. p6}, '''+mqtt+'''Skin;->popup'''+signature+'''
+    move-result v0
+    return v0''')
+
 # Restore the original native switch, after the last System row.
 once(temp,stock,'')
 once(temp,'    invoke-static/range {p1 .. p1}, Lcom/jmgo/setting/mqtt/Menu112;->temp(Landroid/view/View;)V','')
@@ -269,7 +277,7 @@ perm.write_text(s)
 for name,extra in [('Apps',''),('Permissions',', v0')]:
     call='    invoke-direct {p0, p1}, Lcom/jmgo/setting/permissions/PermissionsPage;->build'+name+'(Landroid/widget/LinearLayout;)V'
     once(perm,call,'    invoke-static {p0, p1'+extra+'}, '+mqtt+'MqttUi;->manage'+name+'(Ljava/lang/Object;Landroid/widget/LinearLayout;'+('Ljava/lang/String;' if extra else '')+')V\n'+call)
-for slug in ['Weather','SystemApps','AudioAI']:
+for slug in ['Weather','SystemApps','AudioAI','Health','Choice']:
     (recovery/(slug+'ProCfg.smali')).write_text(cfg.replace('MqttCfg',slug+'ProCfg').replace('->populate(','->populate'+slug+'('))
 once(base/'module/general/GeneralPage.smali','    invoke-static {v1}, Lcom/jmgo/setting/recovery/OutdoorWeather;->attachGeneral(Landroid/view/View;)V',
      '    invoke-static {v0, v1}, '+mqtt+'MqttUi;->weatherEntry(Ljava/lang/Object;Landroid/view/View;)V')

@@ -19,18 +19,8 @@ final class AppActions {
         Action(String label,String question,String method){this.label=label;this.question=question;this.method=method;}
     }
     static void confirm(View anchor,String title,String message,Runnable action){
-        android.app.Dialog dialog=Management.attached(anchor);
-        View panel=LayoutInflater.from(anchor.getContext()).inflate(0x7f0d0070,null);
-        TextView heading=panel.findViewById(0x7f0a017f),text=panel.findViewById(0x7f0a017d);
-        Button yes=panel.findViewById(0x7f0a017e),no=panel.findViewById(0x7f0a017c);
-        heading.setText(title);heading.setTextSize(18);
-        text.setText(message);text.setSingleLine(false);text.setTextSize(14);
-        ViewGroup parent=(ViewGroup)text.getParent();
-        parent.getLayoutParams().height=-2;text.getLayoutParams().height=-2;
-        no.setText("Cancel");yes.setText("Continue");
-        no.setOnClickListener(v->dialog.dismiss());
-        yes.setOnClickListener(v->{dialog.dismiss();anchor.post(()->{if(anchor.isShown())action.run();});});
-        dialog.setContentView(panel);dialog.show();dialog.getWindow().setLayout(-1,-1);no.requestFocus();
+        if(!Skin.popup(anchor,title,message,"Continue",()->anchor.post(()->{if(anchor.isShown())action.run();}),"Cancel",null))
+            Toast.makeText(anchor.getContext(),"Action cancelled",Toast.LENGTH_SHORT).show();
     }
     static void ask(View root,ApplicationInfo target,Action action){
         Context c=root.getContext().getApplicationContext();

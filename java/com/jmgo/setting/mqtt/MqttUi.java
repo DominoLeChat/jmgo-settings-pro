@@ -25,6 +25,11 @@ import java.util.List;
 public final class MqttUi {
     private static final String CI = "com.jmgo.setting.widget.ConfigItem";
     private static final int[] INTERVALS = {30, 60, 120, 300, 600};
+    private static final String[] INTERVAL_LABELS = {"30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes"};
+    // Short enough to stay clear of the switch at the stock row width.
+    private static final String[] GROUP_ROWS = {"Temperatures and fans", "Power, input and gaming", "Picture and volume",
+        "Network", "Versions", "Automations", "Module counters", "Projector health"};
+    private static final int TITLE = 0x7f0a032a, VALUE = 0x7f0a032c, ARROW = 0x7f0a0281;
 
     private final Context ctx;
     private final Object page;
@@ -51,7 +56,7 @@ public final class MqttUi {
         try {
             Context c = root.getContext();
             TextView title = (TextView) root.findViewById(0x7f0a045b);
-            if (title != null) title.setText(advanced ? "Advanced" : "MQTT");
+            if (title != null) title.setText(advanced ? "Advanced" : "MQTT & Home Assistant");
             LinearLayout g = (LinearLayout) root.findViewById(0x7f0a038f);
             if (g == null) { android.util.Log.e("MqttPub", "page container not found"); return; }
             g.removeAllViews();
@@ -70,34 +75,38 @@ public final class MqttUi {
         number("Broker port", "port", 1883, 1, 65535);
         text("Username", "user", false);
         password();
-        button("Test connection", new Valuer() { public String get() { return testResult[0]; } }, new Act() {
+        button("Test connection", () -> sentence(testResult[0]), new Act() {
             public void run() {
                 testResult[0] = "testing...";
                 refresh();
                 svc.testConnection(new Runnable() { public void run() { refresh(); } }, testResult);
             }
         });
-        button("Status", new Valuer() { public String get() { return svc.statusText(); } }, new Act() { public void run() { refresh(); } });
-        button("Last error", new Valuer() { public String get() { return svc.lastErrorText(); } }, new Act() { public void run() { refresh(); } });
-        nav("Advanced", "com.jmgo.setting.recovery.MqttAdvCfg", 0x7f0a093f);
+        info("Status", () -> sentence(svc.statusText()));
+        info("Last error", () -> sentence(svc.lastErrorText()));
+        nav("Advanced", "com.jmgo.setting.recovery.MqttAdvCfg", 0x7f0a093f, 4);
     }
 
-    /** "Advanced" sub-menu (third level, back returns to the MQTT page). */
+    /** "Advanced" sub-menu (System > Management > MQTT > Advanced, so the fourth level). */
     private void buildAdvanced() throws Exception {
         text("Client ID", "client_id", false, st.clientId());
         text("Topic prefix", "prefix", false, st.prefix());
-        text("Home Assistant discovery prefix", "discovery", false, st.discovery());
-        interval();
+        text("Discovery prefix", "discovery", false, st.discovery());
+        choice("Publish interval", () -> INTERVAL_LABELS[interval()], INTERVAL_LABELS, this::interval,
+            i -> { st.putInt("interval", INTERVALS[i]); apply(); }, 0xfe1205, 5);
+        section("Published data", 0x7f0d00b7, 0x7f0a0457);
         for (int i = 0; i < MqttSettings.GROUPS.length; i++) {
             final String g = MqttSettings.GROUPS[i];
-            toggle("Publish: " + MqttSettings.GROUP_LABELS[i], st.group(g), new Act2() { public void run(boolean b) { st.putBool("grp_" + g, b); apply(); } });
+            toggle(GROUP_ROWS[i], st.group(g), b -> { st.putBool("grp_" + g, b); apply(); });
         }
-        toggle("Allow control from MQTT", st.control(), new Act2() { public void run(boolean b) { st.putBool("control", b); apply(); } });
-        toggle("Allow picture and white point changes", st.pictureControl(), b -> { st.putBool("picture_control", b); apply(); });
-        toggle("Allow hardware controls (dynamic iris)", st.hardware(), new Act2() { public void run(boolean b) { st.putBool("hardware", b); apply(); } });
-        toggle("Publish sensitive data (Wi-Fi name, MAC, IP, foreground app)", st.sensitive(), new Act2() { public void run(boolean b) { st.putBool("sensitive", b); apply(); } });
-        toggle("Stay connected in standby", st.standbyConnected(), new Act2() { public void run(boolean b) { st.putBool("standby_connected", b); apply(); } });
-        button("Module counters", new Valuer() { public String get() { return svc.countersText(); } }, new Act() { public void run() { refresh(); } });
+        toggle("Wi-Fi, IP and current app", st.sensitive(), b -> { st.putBool("sensitive", b); apply(); });
+        section("Commands", 0x7f0d00b8, 0x7f0a0458);
+        toggle("Allow MQTT commands", st.control(), b -> { st.putBool("control", b); apply(); });
+        toggle("Picture and white point", st.pictureControl(), b -> { st.putBool("picture_control", b); apply(); });
+        toggle("Hardware (dynamic iris)", st.hardware(), b -> { st.putBool("hardware", b); apply(); });
+        section("Connection", 0x7f0d00b9, 0x7f0a0459);
+        toggle("Stay on in standby", st.standbyConnected(), b -> { st.putBool("standby_connected", b); apply(); });
+        info("Counters", svc::countersText);
     }
 
     /**
@@ -122,18 +131,81 @@ public final class MqttUi {
         try { if (firstItem != null) Rf.call(firstItem, "requestFocus"); } catch (Throwable t) { android.util.Log.w("MqttPub", "focus: " + t); }
     }
 
-    /** Opens a sub-page the same way the stock sub-menus do (CustomMenuNavigation.openThirdLevel). */
-    private void nav(String title, final String pageClass, final int itemId) throws Exception {
+    /** Opens a sub-page the same way the stock sub-menus do. Each level remembers its own row, so Back finds it again. */
+    private void nav(String title, final String pageClass, final int itemId, final int level) throws Exception {
+        nav(title, null, pageClass, itemId, level, null);
+    }
+
+    private void nav(String title, Valuer v, final String pageClass, final int itemId, final int level, final Act before) throws Exception {
         Object it = newItem();
-        Rf.call(it, "buildButton", "button", title, null, fn1i(new ActI() {
+        Rf.call(it, "buildButton", "button", title, v == null ? null : v.get(), fn1i(new ActI() {
             public void run(Object item) {
                 try {
+                    if (before != null) before.run();
                     Object sub = Class.forName(pageClass).getConstructor(Context.class).newInstance(ctx);
-                    Rf.scall("com.jmgo.setting.recovery.CustomMenuNavigation", "openThirdLevel", page, item, sub, itemId);
+                    open(page, item, sub, itemId, level);
                 } catch (Throwable t) { android.util.Log.e("MqttPub", "open sub-page failed", t); }
             }
         }));
         add(it);
+        if (v != null) refreshers.add(new Object[]{it, v});
+    }
+
+    private static void open(Object page, Object item, Object sub, int id, int level) throws Exception {
+        String nav = "com.jmgo.setting.recovery.CustomMenuNavigation";
+        if (level == 2) Rf.scall(nav, "openSecondLevel", page, item, sub, id);
+        else if (level == 3) Rf.scall(nav, "openThirdLevel", page, item, sub, id);
+        else if (level == 4) Rf.scall(nav, "openFourthLevel", page, item, sub, id);
+        else {
+            ((View) item).setId(id);
+            Object live = Rf.call(page, "getOperator");
+            Rf.call(Rf.call(live, "getData"), "setMFifthVIewItemId", id);
+            Rf.call(live, "setOperation", sub, false);
+        }
+    }
+
+    private interface Index { int get(); }
+    private interface Pick { void set(int i); }
+    private static String choiceTitle = "";
+    private static String[] choiceLabels = {};
+    private static Index choiceNow;
+    private static Pick choicePick;
+
+    /** One value out of a list: a stock radio page, as for the screensaver delay or the language. */
+    private void choice(final String title, Valuer v, final String[] labels, final Index now, final Pick pick, int id, int level) throws Exception {
+        nav(title, v, "com.jmgo.setting.recovery.ChoiceProCfg", id, level, () -> {
+            choiceTitle = title; choiceLabels = labels; choiceNow = now;
+            choicePick = i -> { pick.set(i); refresh(); };
+        });
+    }
+
+    public static void populateChoice(Object page, View root) {
+        try {
+            TextView title = (TextView) root.findViewById(0x7f0a045b);
+            if (title != null) title.setText(choiceTitle);
+            LinearLayout list = (LinearLayout) root.findViewById(0x7f0a038f);
+            list.removeAllViews();
+            final Pick pick = choicePick;
+            final int count = choiceLabels.length, now = choiceNow == null ? -1 : choiceNow.get();
+            Class<?> f = Class.forName("kotlin.jvm.functions.Function3");
+            Rf.call(list, "setOnRadioCheckListener", Proxy.newProxyInstance(f.getClassLoader(), new Class<?>[]{f}, (p, m, args) -> {
+                if (!m.getName().equals("invoke")) return basic(p, m, args);
+                int i = (Integer) args[2];
+                if (pick != null && i >= 0 && i < count) pick.set(i);
+                return unit();
+            }));
+            MqttUi ui = new MqttUi(root.getContext(), list, page);
+            android.view.LayoutInflater inflater = android.view.LayoutInflater.from(root.getContext());
+            for (int i = 0; i < count; i++) {
+                Object row = inflater.inflate(0x7f0d0053, list, false);   // choose_item
+                Rf.call(row, "setMTitleString", choiceLabels[i]);
+                Rf.call(row, "setValueString", "");
+                list.addView((View) row);
+                if (i == now) { Rf.call(row, "setChecked", true); ui.firstItem = row; }
+                else if (ui.firstItem == null) ui.firstItem = row;
+            }
+            ui.focusFirst(root);
+        } catch (Throwable t) { android.util.Log.e("MqttPub", "choice page", t); }
     }
 
     private void apply() { MqttService.applySettings(ctx.getApplicationContext()); main.postDelayed(new Runnable() { public void run() { refresh(); } }, 800); }
@@ -147,7 +219,64 @@ public final class MqttUi {
     // ---------------- row builders ----------------
     private Object newItem() throws Exception { return Class.forName(CI).getConstructor(Context.class).newInstance(ctx); }
 
-    private void add(Object item) throws Exception { if (firstItem == null) firstItem = item; Rf.scall("com.jmgo.setting.utils.ViewExtKt", "addConfigItem", group, item); }
+    private void add(Object item) throws Exception { if (firstItem == null) firstItem = item; Rf.scall("com.jmgo.setting.utils.ViewExtKt", "addConfigItem", group, item); fit((View) item); }
+
+    /**
+     * The stock rows place the title and the value independently, so a long title runs under the value or the switch.
+     * Give the value the space the title leaves, and end the title with an ellipsis before it reaches the other side.
+     */
+    private void fit(View row) {
+        TextView title = row.findViewById(TITLE);
+        View value = row.findViewById(VALUE);
+        if (title == null) return;
+        String type = "";
+        try { type = String.valueOf(Rf.call(row, "getType")); } catch (Exception ignored) { }
+        boolean filled = value instanceof TextView && ((TextView) value).getText().length() > 0;
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setMaxWidth(dp(type.equals("toggle") ? 188 : type.equals("text") ? 140 : filled ? 150 : 205));
+        if (!(value instanceof TextView)) return;
+        if (type.equals("text")) {
+            // Row 270 dp, 16 dp on each side, 10 dp between the two texts.
+            int used = (int) Math.ceil(Math.min(dp(140), title.getPaint().measureText(title.getText().toString())));
+            ((TextView) value).setMaxWidth(dp(228) - used);
+        } else if (type.equals("button")) {
+            android.widget.RelativeLayout.LayoutParams p = (android.widget.RelativeLayout.LayoutParams) value.getLayoutParams();
+            p.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            // The row mixes left/right and start/end rules. Android drops the former as soon as one of the latter is added.
+            p.removeRule(android.widget.RelativeLayout.LEFT_OF);
+            p.addRule(android.widget.RelativeLayout.START_OF, ARROW);
+            p.addRule(android.widget.RelativeLayout.END_OF, TITLE);
+            p.setMarginStart(dp(10));
+            value.setLayoutParams(p);
+        }
+    }
+
+    private int dp(int n) { return Math.round(n * ctx.getResources().getDisplayMetrics().density); }
+
+    private static String sentence(String s) { return s == null || s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+
+    /** Separator and heading of the stock pages. */
+    private void section(String name, int layout, int id) {
+        android.view.LayoutInflater inflater = android.view.LayoutInflater.from(group.getContext());
+        inflater.inflate(0x7f0d00b6, group, true);                        // layout_page_line
+        View line = group.getChildAt(group.getChildCount() - 1);
+        try { Rf.scall("com.jmgo.setting.utils.ViewExtKt", "applyLayoutParams", line); } catch (Exception ignored) { }
+        inflater.inflate(layout, group, true);
+        TextView heading = group.findViewById(id);
+        if (heading != null) heading.setText(name);
+    }
+
+    /** Read-only value: the stock "text" row, without the arrow that announces a sub-page. */
+    private Object info(String title, Valuer v) throws Exception { return info(title, v, this::refresh); }
+
+    private Object info(String title, Valuer v, Act a) throws Exception {
+        Object it = newItem();
+        Rf.call(it, "buildButton", "text", title, v.get(), fn1(a));
+        add(it);
+        refreshers.add(new Object[]{it, v});
+        return it;
+    }
 
     private void button(String title, final Valuer v, final Act a) throws Exception {
         Object it = newItem();
@@ -166,7 +295,7 @@ public final class MqttUi {
     private void text(String title, final String key, final boolean secret) throws Exception { text(title, key, secret, null); }
 
     private void text(final String title, final String key, final boolean secret, final String shown) throws Exception {
-        final Valuer v = new Valuer() { public String get() { String s = st.p.getString(key, ""); return s.length() > 0 ? s : (shown != null ? shown + " (default)" : "not set"); } };
+        final Valuer v = new Valuer() { public String get() { String s = st.p.getString(key, ""); return s.length() > 0 ? s : (shown != null ? shown : "Not set"); } };
         button(title, v, new Act() {
             public void run() {
                 ask(title, st.p.getString(key, ""), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI, new Valuer2() {
@@ -190,7 +319,7 @@ public final class MqttUi {
     }
 
     private void password() throws Exception {
-        final Valuer v = new Valuer() { public String get() { return st.hasPassword() ? "•••••• (stored encrypted)" : "not set"; } };
+        final Valuer v = new Valuer() { public String get() { return st.hasPassword() ? "••••••" : "Not set"; } };
         button("Password", v, new Act() {
             public void run() {
                 ask("Password (empty = clear)", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, new Valuer2() {
@@ -204,16 +333,10 @@ public final class MqttUi {
         });
     }
 
-    private void interval() throws Exception {
-        final Valuer v = new Valuer() { public String get() { return st.intervalSec() + " s"; } };
-        button("Publish interval (30 s - 10 min)", v, new Act() {
-            public void run() {
-                int cur = st.intervalSec(), next = INTERVALS[0];
-                for (int i = 0; i < INTERVALS.length; i++) if (INTERVALS[i] == cur) next = INTERVALS[(i + 1) % INTERVALS.length];
-                st.putInt("interval", next);
-                apply();
-            }
-        });
+    private int interval() {
+        int now = st.intervalSec(), best = 0;
+        for (int i = 0; i < INTERVALS.length; i++) if (Math.abs(INTERVALS[i] - now) < Math.abs(INTERVALS[best] - now)) best = i;
+        return best;
     }
 
     // ---------------- text dialog ----------------
@@ -228,21 +351,18 @@ public final class MqttUi {
         try {
             final android.app.Dialog d = new android.app.Dialog(ctx, 0x7f1200ea);   // style CommonDialog
             Context dc = d.getContext();
-            View content = android.view.LayoutInflater.from(dc.getApplicationContext()).inflate(0x7f0d0070, null);   // dialog_common
+            Skin.Box box = new Skin.Box(dc);
+            View content = box.view;
             d.setContentView(content);
             d.setCanceledOnTouchOutside(true);
             float dp = dc.getResources().getDisplayMetrics().density;
-
-            TextView tv = (TextView) content.findViewById(0x7f0a017f);        // dialog_common_title
-            tv.setText(title);
-            if (title.length() > 22) tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, title.length() > 34 ? 14 : 18);
-            final Button ok = (Button) content.findViewById(0x7f0a017e);      // dialog_common_ok
-            Button cancel = (Button) content.findViewById(0x7f0a017c);        // dialog_common_cancel
-            try { Rf.scall("com.jmgo.setting.utils.ViewExtKt", "addHoverEffect", ok); Rf.scall("com.jmgo.setting.utils.ViewExtKt", "addHoverEffect", cancel); } catch (Throwable ignored) { }   // as CommonDialog
+            box.title(title);
+            final Button ok = box.ok;
+            Button cancel = box.cancel;
             ok.setText("OK");
             cancel.setText("Cancel");
 
-            View msg = content.findViewById(0x7f0a017d);                      // dialog_common_message -> input field
+            View msg = box.message;                                           // replaced by the input field
             ViewGroup parent = (ViewGroup) msg.getParent();
             int idx = parent.indexOfChild(msg);
             parent.removeView(msg);
@@ -255,11 +375,8 @@ public final class MqttUi {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dc.getResources().getDimensionPixelSize(0x7f0701d3), dc.getResources().getDimensionPixelSize(0x7f0701d2));
             lp.gravity = android.view.Gravity.CENTER_HORIZONTAL;
             lp.topMargin = (int) (16 * dp);
+            lp.bottomMargin = Math.max(0, (int) (60 * dp) - lp.height);         // as tall as the stock message
             parent.addView(et, idx, lp);
-            // long titles wrap: let the panel grow instead of clipping the buttons
-            ViewGroup.LayoutParams pl = parent.getLayoutParams();
-            if (pl != null) { parent.setMinimumHeight(pl.height); pl.height = ViewGroup.LayoutParams.WRAP_CONTENT; parent.setLayoutParams(pl); }
-
             final Runnable accept = new Runnable() { public void run() { String v = et.getText().toString(); d.dismiss(); cb.got(v); } };
             ok.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { accept.run(); } });
             cancel.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { d.dismiss(); } });
@@ -334,19 +451,20 @@ public final class MqttUi {
             else if(label.equals("System apps"))ui.systemList();
             else if(label.equals("Outdoor weather"))ui.weather();
             else if(label.equals("AI sound"))ui.sound();
+            else if(label.equals("Projector health"))ui.health();
             else {
-                ui.nav("MQTT & Home Assistant","com.jmgo.setting.recovery.MqttCfg",0x7f0a093e);
-                ui.button("Projector health",()->"15 min",()->new Management(root).health());
+                ui.nav("MQTT & Home Assistant","com.jmgo.setting.recovery.MqttCfg",0x7f0a093e,3);
+                ui.nav("Projector health","com.jmgo.setting.recovery.HealthProCfg",0xfe1204,3);
                 ui.button("DLP diagnostics",()->"",()->com.jmgo.setting.diagnostics.Dlp.show(root));
-                ui.button("HCFR direct",()->"SDR",()->{
-                    android.content.SharedPreferences pref=LocalServer.options(ui.ctx);
+                android.content.SharedPreferences pref=LocalServer.options(ui.ctx);
+                ui.button("HCFR direct",()->sentence(pref.getString("hcfr_pc","").isEmpty()?"not set":pref.getString("hcfr_pc","")),()->{
                     ui.ask("HCFR computer IPv4",pref.getString("hcfr_pc",""),InputType.TYPE_CLASS_TEXT,value->{
-                        try{PGenerator.pc(value.trim());pref.edit().putString("hcfr_pc",value.trim()).apply();}
+                        try{PGenerator.pc(value.trim());pref.edit().putString("hcfr_pc",value.trim()).apply();ui.refresh();}
                         catch(Exception ignored){}
                         root.postDelayed(()->{if(root.isShown())Hcfr.direct(root,value);},250);
                     });
                 });
-                ui.button("HCFR bridge",()->"Python",()->Hcfr.start(root));
+                ui.button("HCFR bridge",()->"",()->Hcfr.start(root));
             }
             ui.focusFirst(root);
         } catch(Exception e){android.util.Log.w("SettingPro","Page unavailable",e);}
@@ -355,7 +473,7 @@ public final class MqttUi {
     public static void manageApps(Object page,LinearLayout list){
         try{
             MqttUi ui=new MqttUi(list.getContext(),list,page);
-            ui.nav("System apps","com.jmgo.setting.recovery.SystemAppsProCfg",0xfe1201);
+            ui.nav("System apps","com.jmgo.setting.recovery.SystemAppsProCfg",0xfe1201,3);
             ui.button("Clear all app caches",()->"",()->AppActions.ask(list,null,AppActions.Action.CACHE));
         }catch(Exception e){android.util.Log.w("Apps","List",e);}
     }
@@ -458,10 +576,12 @@ public final class MqttUi {
     private void weather()throws Exception{
         android.content.SharedPreferences prefs=ctx.getSharedPreferences(PREF,0);
         button("City",()->shortName(prefs.getString("city","Paris")),()->ask("Search for a city","",InputType.TYPE_CLASS_TEXT,this::search));
-        button("Provider",()->prefs.getString("provider","Open-Meteo"),()->{
-            prefs.edit().putString("provider","Open-Meteo".equals(prefs.getString("provider","Open-Meteo"))?"MET Norway":"Open-Meteo").apply();
+        String[] providers={"Open-Meteo","MET Norway"};
+        Index provider=()->"MET Norway".equals(prefs.getString("provider","Open-Meteo"))?1:0;
+        choice("Provider",()->providers[provider.get()],providers,provider,i->{
+            prefs.edit().putString("provider",providers[i]).apply();
             reloadWeather();
-        });
+        },0xfe1206,3);
         button("Refresh weather",()->"",this::reloadWeather);
     }
     private void reloadWeather(){
@@ -504,17 +624,51 @@ public final class MqttUi {
             });
         },"JMGO-City").start();
     }
+    public static void populateHealth(Object p,View v){nativePage(p,v,"Projector health");}
+    private static final class Reading {volatile String text="…";}
+    private long nextHealth;
+    private void health()throws Exception{
+        Reading age=new Reading();
+        List<Ent> list=new ArrayList<>();
+        List<Reading> readings=new ArrayList<>();
+        info("Last reading",()->age.text);
+        for(Ent e:Ent.ALL)if(e.group.equals("health")&&!e.key.equals("sample_age")){
+            Reading reading=new Reading();
+            list.add(e);readings.add(reading);
+            info(e.name,()->reading.text);
+        }
+        Act read=()->{
+            long now=android.os.SystemClock.elapsedRealtime();
+            if(now<nextHealth){android.widget.Toast.makeText(ctx,"Read again in "+((nextHealth-now+999)/1000)+" s",0).show();return;}
+            nextHealth=now+10000;
+            new Thread(()->{
+                Sources source=new Sources(ctx.getApplicationContext(),svc);
+                long stamp=source.monitor().optLong("ts",0);
+                age.text=stamp>0?Math.max(0,System.currentTimeMillis()/1000-stamp)+" s ago":"No data";
+                for(int i=0;i<list.size();i++){
+                    Ent e=list.get(i);
+                    String value=null;
+                    try{value=source.read(e);}catch(Exception ignored){}
+                    readings.get(i).text=value==null?"—":value.equals("ON")?"Yes":value.equals("OFF")?"No":e.unit==null?value:value+" "+e.unit;
+                }
+                main.post(this::refresh);
+            },"JMGO-Health").start();
+        };
+        button("Refresh",()->"",read);
+        read.run();
+    }
     private void web(View root)throws Exception{
         android.content.SharedPreferences pref=LocalServer.options(ctx);
         toggle("Web control",pref.getBoolean("on",false),v->LocalServer.set(ctx,"on",v));
         toggle("Read only",pref.getBoolean("read",true),v->LocalServer.set(ctx,"read",v));
         toggle("File manager",pref.getBoolean("files",true),v->LocalServer.set(ctx,"files",v));
-        button("Local address",LocalServer::url,()->refresh());
-        button("Pairing code",LocalServer::code,()->refresh());
-        button("Connection",LocalServer::state,()->android.widget.Toast.makeText(ctx,LocalServer.status(),1).show());
+        info("Address",LocalServer::url);
+        info("Pairing code",LocalServer::code);
+        info("Connection",LocalServer::state,()->android.widget.Toast.makeText(ctx,LocalServer.status(),1).show());
         button("New pairing code",()->"",()->LocalServer.restart(ctx));
-        button("Forget paired devices",()->"",()->{LocalServer.stop();Pairing.revoke(ctx);LocalServer.restart(ctx);});
-        button("HTTP · Private LAN only",()->"",()->android.widget.Toast.makeText(ctx,"Unencrypted connection. Do not forward port 8787.",1).show());
+        button("Forget paired devices",()->"",()->AppActions.confirm(root,"Forget devices","Every paired phone and computer will need a new pairing code.",
+            ()->{LocalServer.stop();Pairing.revoke(ctx);LocalServer.restart(ctx);}));
+        info("Security",()->"HTTP, private LAN only",()->android.widget.Toast.makeText(ctx,"Unencrypted connection. Do not forward port 8787.",1).show());
         root.post(new Runnable(){public void run(){
             if(!root.isAttachedToWindow())return;
             refresh();root.postDelayed(this,1500);
