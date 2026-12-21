@@ -16,6 +16,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.jmgo.setting.mqtt.Skin;
 import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -62,19 +63,21 @@ final class LsrPanel {
         p.type=WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG;
         p.token=anchor.getWindowToken();
         w.setAttributes(p);
-        w.setBackgroundDrawable(new ColorDrawable(0xff2c263b));
+        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         LinearLayout root=new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(16*c.getResources().getDisplayMetrics().density);
         root.setPadding(pad,pad,pad,pad);
+        Skin.page(root);
         TextView title=new TextView(c);
         title.setText("Laser speckle reduction · LSR");
         title.setTextSize(20);
-        title.setTextColor(Color.WHITE);
+        title.setTypeface(null,android.graphics.Typeface.BOLD);
+        title.setTextColor(Skin.title(c));
         root.addView(title);
         message=new TextView(c);
         message.setTextSize(15);
-        message.setTextColor(Color.WHITE);
+        message.setTextColor(Skin.normal(c));
         message.setGravity(Gravity.CENTER_VERTICAL);
         message.setText("Checking service and driver…");
         root.addView(message,new LinearLayout.LayoutParams(-1,0,1));
@@ -85,11 +88,13 @@ final class LsrPanel {
         }
         root.addView(bars,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout row=new LinearLayout(c);
-        start=button("Test ON · 10s",0xff235967);
+        start=button("Test ON · 10s");
         start.setVisibility(View.GONE);
-        stop=button("Close",0xffa32636);
-        row.addView(start,new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(stop,new LinearLayout.LayoutParams(0,-2,1));
+        stop=button("Close");
+        LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,1),right=new LinearLayout.LayoutParams(0,-2,1);
+        left.topMargin=right.topMargin=left.rightMargin=pad/2;
+        row.addView(start,left);
+        row.addView(stop,right);
         root.addView(row);
         dialog.setContentView(root);
         dialog.setCanceledOnTouchOutside(false);
@@ -121,10 +126,10 @@ final class LsrPanel {
         next=SystemClock.elapsedRealtime()+15000;
         if (!worker.post(this::inspect)) finish("Worker unavailable");
     }
-    private Button button(String text,int color) {
+    private Button button(String text) {
         Button b=new Button(c);
         b.setText(text); b.setTextSize(15); b.setFocusable(true);
-        com.jmgo.setting.mqtt.Skin.button(b);
+        Skin.button(b);
         return b;
     }
     private LsrCheck check() {
