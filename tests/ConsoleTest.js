@@ -1,57 +1,99 @@
 // Run the exact embedded page script against a minimal offline DOM and simulated API.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const script=fs.readFileSync('scripts/console.html','utf8').split('<script>')[1].split('</script>')[0];
+const page=fs.readFileSync('scripts/console.html','utf8'),script=page.split('<script>')[1].split('</script>')[0];
 class Element {
- constructor(tag){this.classList={add(){}};this.tag=tag;this.children=[];this.value=''}
- showModal(){this.open=true}
- close(){this.open=false}
- remove(){}
- append(...children){this.children.push(...children)}
- replaceChildren(){this.children=[]}
+ constructor(tag){this.tag=tag;this.children=[];this.value='';this.style={};this.classList={add(){}}}
+ append(...x){this.children.push(...x)}
+ replaceChildren(...x){this.children=x}
  setAttribute(k,v){this[k]=v}
- matches(){return false}
- add(x){this.children.push(x)}
+ getAttribute(k){return this[k]}
+ removeAttribute(k){delete this[k]}
+ getContext(){return new Proxy({},{get:()=>()=>{},set:()=>true})}
+ remove(){}
  focus(){}
- reportValidity(){return true}
 }
 const elements={},q=k=>elements[k]??=new Element(k);
-const items=[['dmd_temp','thermal','62'],['thermal_fresh','health','ON'],['dmd_margin','health','13'],['mcu_fault','health','OFF'],['white_duv','picture','-0.006','number'],['gaming_mode','state','OFF','switch'],['volume','picture','12','number'],['firmware','versions','1.1.52.6'],['mqtt_bytes','diag','420']].map(([key,group,value,type])=>({name:key,key,group,value,type}));
-let commands=[],controls=true;
+const views=['home','picture','remote','health','more'];
+for(const v of views){const b=new Element('button');b['data-view']=v;q('#tabs').append(b)}
+
+// The projector's own list of readings, so that a new one cannot be forgotten on the page.
+const ent=fs.readFileSync('java/com/jmgo/setting/mqtt/Ent.java','utf8');
+const known=ent.split('\n').filter(x=>/add\(new Ent\("\w+",/.test(x)&&!x.includes('.sens()')).map(x=>x.match(/new Ent\("(\w+)"/)[1]).concat([1,2,3,4].map(i=>'laser'+i+'_temp'));
+assert(known.length>60);
+const values={dmd_temp:'62',laser_max:'50',thermal_fresh:'ON',dmd_margin:'13',laser_margin:'8',laser_shutdown_margin:'8.5',mcu_fault:'OFF',white_duv:'-0.006',white_kelvin:'6500',volume:'12',gaming_mode:'OFF',memc:'1',hdr_mode:'auto',hdr_detected:'ON',low_latency_active:'OFF',iris:'OFF',contrast_auto:'OFF',source:'HDMI',input:'HDMI',picture_mode:'cinema',fan1_rpm:'764',fan2_rpm:'930',boot_time:'2026-01-01T00:00:00+00:00'};
+const types={gaming_mode:{type:'switch'},iris:{type:'switch'},contrast_auto:{type:'switch'},volume:{type:'number',min:0,max:100,step:1},white_duv:{type:'number',min:-.032,max:.032,step:.002},
+ picture_mode:{type:'select',options:['standard','cinema']},memc:{type:'select',options:['0','1','2','3']}};
+let commands=[],controls=true,reply='ok',down=false,sample=1000000,timers=[];
+const items=()=>known.map(key=>({key,name:key,unit:'',value:values[key]??'1',...(controls?types[key]:{})}));
 const context=vm.createContext({
- document:{activeElement:q('body'),querySelector:q,createElement:t=>new Element(t)},Option:class{},confirm:()=>true,
- setInterval(){},clearTimeout(){},setTimeout(){},AbortController,
+ document:{activeElement:q('body'),documentElement:q('html'),querySelector:q,getElementById:()=>null,createElement:t=>new Element(t),addEventListener(){}},
+ window:{scrollTo(){}},getComputedStyle:()=>({getPropertyValue:()=>'#fff'}),confirm:()=>true,setInterval(){},clearTimeout(id){timers[id-1]=null},
+ setTimeout(f,ms){timers.push({f,ms});return timers.length},AbortController,
  fetch:async(path,opts)=>{
+  if(down)throw new TypeError('offline');
   if(path==='/pair')return opts.body==='123456'?{ok:true,json:async()=>({token:'ABCDEFGHIJKLMNOP'})}:{status:401};
   if(opts.headers.Authorization!=='Bearer ABCDEFGHIJKLMNOP')return {status:401};
+  if(path==='/files')return {ok:true,json:async()=>[]};
   if(path==='/command'&&opts.body.startsWith('menu='))return {ok:true,json:async()=>({result:'ok',rows:[{name:'Picture mode',id:'row_2'}]})};
-  if(path==='/command'){commands.push(opts.body);const [k,v]=opts.body.split('=');items.find(x=>x.key===k).value=v;}
-  return {ok:true,json:async()=>({result:'ok',controls,remote:controls,items:controls?items:items.map(x=>({...x,type:null})),mqtt:'connected',expires:55,time:Date.now()})};
+  if(path==='/command'){commands.push(opts.body);const [k,v]=opts.body.split('=');if(reply==='ok')values[k]=v;return {ok:true,json:async()=>({result:reply})}}
+  return {ok:true,json:async()=>({controls,files:true,items:items(),mqtt:'connected',sample:sample+=26000,age:0})};
  }
 });
 vm.runInContext(script,context);
-const idle=()=>new Promise(r=>setImmediate(r));
-async function pair(code){q('#code').value=code;q('#pair').onsubmit({preventDefault(){}});await idle()}
-function tab(n){q('nav').children.find(x=>x.textContent===n).onclick()}
+const idle=async()=>{for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r))};
+const flatten=x=>[x,...x.children.flatMap(flatten)];
+const text=root=>flatten(q(root)).map(x=>x.textContent??'').join('|');
+const field=(root,label)=>flatten(q(root)).find(x=>x['aria-label']===label);
+const run=ms=>{const due=timers.filter(t=>t&&t.ms===ms);timers=timers.map(t=>t&&t.ms===ms?null:t);due.forEach(t=>t.f())};
+async function pair(code){q('#code').value=code;await q('#pair').onsubmit({preventDefault(){}});await idle()}
+async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();await idle()}
 (async()=>{
- await pair('000000');assert.match(q('#hint').textContent,/Check code/);
- await pair('123456');assert.equal(q('#cards').children.length,2);
- assert.equal(q('#cards').children[0].children[1].textContent,'62 / 75 °C');
- const flatten=x=>[x,...x.children.flatMap(flatten)];
- const field=(root,key)=>flatten(q(root)).find(x=>x['aria-label']===key);
- await vm.runInContext("navigate('view')",context);
- assert.equal(q('#nativeRows').children[0].textContent,'Picture mode');
- q('#nativeClose').onclick();assert(!q('#native').open);
- await field('#game','gaming_mode').onclick();
- for(const name of ['Projection','Picture','Sound','Network','Bluetooth','Inputs','General','System']){
-  tab(name);assert(q('#rows').children.length>0);
- }
- tab('Picture');
- let f=field('#rows','white_duv');f.value='-0.02';f.oninput();
- assert.deepEqual(commands,['gaming_mode=ON']);
- await f.onchange();const u=field('#rows','Undo white_duv');assert(!u.disabled);await u.onclick();
- assert.deepEqual(commands,['gaming_mode=ON','white_duv=-0.02','white_duv=-0.006']);
- await q('#lock').onclick();controls=false;await pair('123456');tab('Picture');
- assert(q('#nativeOpen').hidden&&q('#upload').hidden);
- assert(!field('#rows','white_duv'));assert(!field('#game','gaming_mode'));
- console.log('Pairing UI, tabs, switches, temperatures, release-only sliders, undo and read-only passed');
+ await pair('000000');assert.match(q('#hint').textContent,/Code not accepted/);
+ await pair('123456');assert(q('#pair').hidden&&!q('nav').hidden);
+ assert.match(text('#home'),/62 °C/);assert.match(text('#home'),/13 °C below shutdown, which is at 75 °C/);assert.match(text('#home'),/Temperatures are normal/);
+
+ // Every reading is on a page, directly or through the heat scale.
+ for(const v of views)await tab(v);
+ const used=new Set([...script.matchAll(/group\(root,[^;]*?'([a-z0-9_ ]+)'/g)].flatMap(m=>m[1].split(' ')));
+ const indirect=['input','input_signal','input_fps','dmd_temp','laser_max','dmd_margin','laser_margin','laser_shutdown_margin','thermal_fresh','sample_age','fan1_rpm','fan2_rpm'];
+ assert.deepEqual(known.filter(k=>!used.has(k)&&!indirect.includes(k)),[]);
+
+ // Heat: the alert starts 2.5 °C before laser dimming and 5 °C before DMD shutdown.
+ Object.assign(values,{laser_max:'55.5',laser_margin:'2.5',laser_shutdown_margin:'3'});await q('#refresh').onclick();await tab('health');
+ assert.match(text('#health'),/The laser is close to the limit/);
+ Object.assign(values,{dmd_temp:'70',dmd_margin:'5'});await q('#refresh').onclick();assert.match(text('#health'),/The DMD chip and the laser are close/);
+ values.thermal_fresh='OFF';await q('#refresh').onclick();assert.match(text('#health'),/No recent temperature reading/);
+ Object.assign(values,{laser_max:'50',laser_margin:'8',laser_shutdown_margin:'8.5',dmd_temp:'62',dmd_margin:'13',thermal_fresh:'ON'});await q('#refresh').onclick();
+
+ await tab('home');await field('#home','Gaming mode').onclick();
+ await tab('picture');assert(flatten(field('#picture','Motion compensation')).slice(1).every(b=>b.disabled));
+ await tab('home');await field('#home','Gaming mode').onclick();
+ assert.deepEqual(commands,['gaming_mode=ON','gaming_mode=OFF']);commands=[];
+
+ // A slider writes on release, several taps on + make one change, and Undo restores the value.
+ await tab('picture');const name='Green / magenta (Duv)';
+ let f=field('#picture',name);f.value='-0.02';f.oninput();assert.deepEqual(commands,[]);
+ await f.onchange();await field('#picture','Undo '+name).onclick();
+ assert.deepEqual(commands,['white_duv=-0.02','white_duv=-0.006']);commands=[];
+ for(let i=0;i<3;i++)field('#picture','Raise '+name).onclick();
+ assert.deepEqual(commands,[]);run(600);await idle();assert.deepEqual(commands,['white_duv=0.000']);commands=[];
+
+ // A refusal is explained and the old value comes back.
+ reply='manual colour required';f=field('#picture',name);f.value='0.01';await f.onchange();
+ assert.match(q('#notice').textContent,/colour temperature to manual/);assert.equal(Number(field('#picture',name).value),0);reply='ok';commands=[];
+ values.contrast_auto='ON';await q('#refresh').onclick();assert(field('#picture','Dynamic iris').disabled);assert(!field('#picture','Auto contrast').disabled);
+
+ // Remote
+ await tab('remote');assert.equal(q('#nativeRows').children[0].textContent,'Picture mode');
+ q('#find').value='keyst';q('#find').oninput();assert.match(text('#found'),/Auto keystone/);
+ q('#find').value='update';q('#find').oninput();assert(flatten(q('#found')).filter(x=>x.tag==='button').every(x=>x.disabled));
+
+ down=true;await q('#refresh').onclick();assert(!q('#offline').hidden);assert.match(q('#status').textContent,/Not connected/);
+ down=false;await q('#refresh').onclick();assert(q('#offline').hidden);
+
+ await q('#lock').onclick();assert(!q('#pair').hidden&&q('nav').hidden);
+ controls=false;await pair('123456');await tab('picture');assert(!field('#picture',name));
+ await tab('remote');assert(q('#remoteOn').hidden&&!q('#remoteLocked').hidden);
+ await tab('more');assert(q('#sending').hidden);await tab('home');assert(!field('#home','Gaming mode'));assert.deepEqual(commands,[]);
+ console.log('Pairing, tabs, all readings, heat, switches, sliders, undo, refusals, remote, reconnection and read-only passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
