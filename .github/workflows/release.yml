@@ -156,7 +156,7 @@ jobs:
           tag=v1.3.0
           title="JMGO Setting Pro 1.3.0"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3887. Laser hours and dust detection, new phone page, readable DLP diagnostics, freeze, black screen and shutdown timer for the remote buttons, Tencent Bugly and the old report upload removed. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3887. Laser hours and dust detection, new phone page, readable DLP diagnostics, freeze, black screen and shutdown timer for the remote buttons, Tencent Bugly, the old report upload and the request that sent the serial number and MAC addresses to JMGO removed. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0

@@ -573,6 +573,33 @@ assert n==1
 extras.write_text(s)
 (recovery/'SettingsPlusSystemExtras$$ExternalSyntheticLambda1.smali').unlink()
 
+# 3) JMGO's name request, which carried the serial number and MAC addresses. The local default name and renaming stay.
+http=base/'http'
+once(base/'LifecycleDialog$registerObserve$3$needSyncRemoteHostName$1.smali',
+     '    invoke-static {}, Lcom/jmgo/setting/ConfigParseKt;->parseRemoteHostNameEnable()Z\n\n    move-result p1\n','    const/4 p1, 0x0\n')
+def cut(s,start,end):
+    assert s.count(start)==1 and s.count(end)==1,(start,end)
+    a=s.index(start); b=s.index(end); assert a<b
+    return s[:a]+s[b:]
+client=http/'RetrofitClient.smali'
+s=cut(client.read_text(),'    .line 4\n','    .line 8\n')
+s=cut(s,'    .line 13\n','    .line 18\n')
+for name in ['CONTENT_URL','contentOkClient','contentRetrofit']:
+    s,n=re.subn(r'\.field private static final '+name+r':.*?\n\.end field\n\n','',s,flags=re.S)
+    assert n==1,name
+s,n=re.subn(r'\.method public final getContentRetrofit\(.*?\n\.end method\n?','',s,flags=re.S)
+assert n==1
+client.write_text(s)
+repository=http/'repository/DeviceRepository.smali'
+s=cut(repository.read_text(),'    sget-object v0, Lcom/jmgo/setting/http/RetrofitClient;->INSTANCE:','    return-void\n.end method\n\n.method private constructor')
+s=cut(s,'.field private static final apiService:','\n# direct methods\n')
+s,n=re.subn(r'\.method [^\n]*access\$getApiService\$p\(.*?\n\.end method\n\n?','',s,flags=re.S)
+assert n==1
+s=cut(s,'    invoke-static {}, Lkotlinx/coroutines/Dispatchers;->getIO()','    sget-object p1, Lkotlin/Unit;->INSTANCE:')
+repository.write_text(s)
+for name in ['repository/DeviceRepository$syncMachineInfo$2','interceptor/HeadersInterceptor','api/DeviceApiService','entity/MachineInfo','resp/Response']:
+    (http/(name+'.smali')).unlink()
+
 # Freeze picture, Black screen and Shutdown timer as actions for the remote buttons. Existing assignments are not touched.
 remote=mqtt+'RemoteActions;->'
 S='Ljava/lang/String;'

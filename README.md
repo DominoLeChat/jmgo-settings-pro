@@ -80,7 +80,7 @@ Nothing in this version has been tested on a projector yet.
 - **Phone page:** five tabs, larger controls, light or dark, plain words instead of raw values. It refreshes by itself without additional sensor readings.
 - **DLP diagnostics** opens on a verdict and six cards. The technical values are below, the other pages under **Tools**.
 - **Remote buttons:** Freeze picture, Black screen and Shutdown timer can be assigned. Existing assignments do not change.
-- **Privacy:** Tencent's crash reporter and the old Settings+ report upload are removed from the app. See [Privacy](#-privacy).
+- **Privacy:** Tencent's crash reporter, the old Settings+ report upload and JMGO's name request, which sent the serial number and MAC addresses, are removed from the app. See [Privacy](#-privacy).
 
 ## 1.2.1 · Fan speed fix and iris / DBL recording
 
@@ -307,13 +307,12 @@ See the [entity definitions](java/com/jmgo/setting/mqtt/Ent.java) and [MQTT impl
 
 ## 🔒 Privacy
 
-From 1.3.0, two inherited reports are gone from the app. **Tencent Bugly**, JMGO's crash reporter, started at every launch. The **Settings+ diagnostic report** could be sent to a private server from a row that this app already hid. The Settings+ event log and its crash entries stay in the app's private storage, limited to two files of about 192 KB.
+From 1.3.0, three inherited transmissions are gone from the app. **Tencent Bugly**, JMGO's crash reporter, started at every launch. The **Settings+ diagnostic report** could be sent to a private server from a row that this app already hid. The Settings+ event log and its crash entries stay in the app's private storage, limited to two files of about 192 KB. **JMGO's name request** sent the serial number, MAC addresses, model and system version to `content.holatek.cn` until a name was received or chosen. The projector keeps its current name, and you can still rename it in the menu.
 
 The app still contacts these services for its own functions:
 
 - **GitHub** for app updates.
 - **Open-Meteo** and **MET Norway** for the outdoor weather and its city search.
-- **JMGO** (`content.holatek.cn`) to fetch the projector's name. This inherited request carries the serial number, MAC addresses, model and system version. It stops once a name has been received or you have renamed the projector.
 - **JMGO** (`arwen.holatek.cn`) to find a default city when none is selected, and `www.jmgo.com` to detect Wi-Fi sign-in pages.
 
 ## 🧭 Troubleshooting
