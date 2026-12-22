@@ -1,289 +1,492 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/app.webmanifest"><meta name="theme-color" content="#0c1018">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JMGO"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JMGO Setting Pro · Local control</title>
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#1b1c1c" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#d3d7dc" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JMGO">
+<title>JMGO Setting Pro</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1119;--panel:#131e2a;--edge:#283849;--dim:#a7bacb;--mint:#79e3c6;--gold:#ffcb86}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f7fa;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-[hidden]{display:none!important}header,main{max-width:1180px;margin:auto;padding:0 4vw}header{display:flex;align-items:center;gap:12px;padding-block:22px;border-bottom:1px solid var(--edge)}
-header strong{font-size:18px;letter-spacing:-.4px}svg{color:var(--mint)}small,p,footer{color:var(--dim)}small{font-size:13px;display:block}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.8px;font-weight:630}h2{font-size:18px}
-button,input,select{font:inherit;border:1px solid #405469;border-radius:9px;color:inherit;padding:10px 14px;background:#1a2939;min-height:44px}
-button,select{cursor:pointer}button:hover{border-color:var(--mint)}:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
-button.primary{background:var(--mint);color:#091d21;border-color:transparent;font-weight:650}button:disabled{opacity:.55}
-#lock{margin-left:auto}#pair{max-width:460px;margin:10vh auto;background:var(--panel);padding:30px;border:1px solid var(--edge);border-radius:20px}
-#pair p{margin:12px 0 24px}#pair input,#pair button{width:100%;margin-top:10px}#pair input{font-family:monospace;font-size:18px;text-transform:uppercase;letter-spacing:1px}
-.intro,footer,.line,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.intro{margin:26px 0 20px}
-#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,section{background:var(--panel);border:1px solid var(--edge);border-radius:15px;overflow:hidden}.card{padding:16px 18px}
-.card strong{display:block;color:var(--mint);font-size:clamp(23px,3vw,33px);font-weight:550;margin-top:3px}
-nav{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}nav button{background:transparent;border-color:transparent;color:var(--dim);padding:9px 13px}nav button[aria-pressed=true]{background:#203b3d;color:#93f0d7}
-section{padding:17px 20px}section p{font-size:14px;margin:4px 0 14px}.line{padding:12px 0;border-top:1px solid var(--edge);min-height:55px}.line>span{overflow-wrap:anywhere}
-output{font-weight:550;overflow-wrap:anywhere;text-align:right}.actions{gap:7px;flex-shrink:0}.actions input{width:110px}.actions select{max-width:155px}
-footer{padding:18px 0 30px;flex-wrap:wrap;font-size:13px}
-#notice{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#d7ede8;color:#091d21;padding:12px 20px;border-radius:12px;max-width:90%;width:max-content;box-shadow:0 4px 30px #0007}
-.bad{color:var(--gold)!important}#offline{margin:14px 0}#hint{font-size:13px;margin-top:8px}
-@media(max-width:740px){#cards{grid-template-columns:repeat(2,1fr);gap:8px}.card{padding:12px}.intro,footer{flex-wrap:wrap}.line{flex-wrap:wrap}.actions{justify-content:flex-end;flex:1 0 auto}.actions input,.actions select{max-width:130px}nav{gap:1px}nav button{padding:8px}section{padding:15px}header{padding-block:14px}#pair{margin:6vh auto;padding:21px}}
-#game{margin-bottom:12px;background:linear-gradient(110deg,#184341,#112636)}#game .line{padding:0;border:none;font-size:19px;font-weight:600}
-#cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card strong{font-size:clamp(20px,5vw,30px)}#age{margin:9px 0}
-details{border-top:1px solid var(--edge)}summary{cursor:pointer;color:var(--mint);padding:15px 0;font-weight:600}summary::marker{font-size:12px}
-.toggle{border-radius:30px;width:78px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:bold;padding:7px 10px}
-.toggle:after{content:'';border-radius:50%;background:currentColor;width:19px;height:19px;order:-1}
-.toggle[aria-checked=true]{background:var(--mint);color:#082122}.toggle[aria-checked=true]:after{order:1}
-.range{flex-wrap:wrap}.range .actions{width:100%;display:flex}.range input{flex:1;min-width:0;background:none;accent-color:var(--mint);padding:0;max-width:none;cursor:pointer}
-.range output{color:var(--mint)}.actions button:disabled{opacity:.42}.trend{width:100%;height:78px;margin:6px 0 16px}
-#rows .line>span{flex:1}#rows .line>output{max-width:60%}nav{gap:4px}nav button{padding:9px}
-@media(max-width:540px){input,select{font-size:16px}header strong{font-size:16px}header{gap:8px}header svg{width:30px}#lock{font-size:12px;padding:7px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{padding:5px 1px;font-size:13px}#notice{bottom:calc(16px + env(safe-area-inset-bottom))}.card{padding:10px}#rows .line{gap:8px}.actions select{max-width:145px}}
-dialog{background:#251f36;color:#fff;border:1px solid #736785;border-radius:22px;width:min(92vw,480px);max-height:88vh}
-dialog::backdrop{background:#05030ebd}#nativeKeys,#nativeRows{display:grid;gap:6px;grid-template-columns:repeat(2,1fr);margin:12px 0}
-#nativeKeys{grid-template-columns:repeat(5,1fr)}#nativeKeys button:first-child{grid-column:span 3}#nativeKeys button{padding:10px 3px}
-#nativeRows button{text-align:left}#nativeClose{width:100%}
+/* Same roles as the JMGO themes on the projector: neutral rows, and the chosen item is light with dark text. */
+:root{color-scheme:dark light;--ground:#1b1c1c;--row:#292b2a;--control:#3c3f3e;--chosen:#e8e8e8;--on-chosen:#191919;--text:#f3f3f3;--dim:#b0b4b3;--line:#3a3d3c;--blue:#0d81f3;--link:#76b8ff;--warn:#ffbe66;--bad:#ff8478}
+@media(prefers-color-scheme:light){:root{--ground:#d3d7dc;--row:#e6e9ec;--control:#cbd0d5;--chosen:#fff;--on-chosen:#191919;--text:#1c1e1f;--dim:#4c5256;--line:#c6cbd0;--blue:#0a6fd4;--link:#0a55a6;--warn:#804600;--bad:#ab2018}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:17px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h1{font-size:22px;line-height:1.2;font-weight:650}h2{font-size:17px;font-weight:650;margin:0 4px 8px}
+p,small{color:var(--dim)}p,small{font-size:15px}small{display:block}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:12px;background:var(--control);min-height:48px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.primary{background:var(--chosen);color:var(--on-chosen);font-weight:650}
+.warn{color:var(--warn)}.bad{color:var(--bad)}
+header,main{max-width:640px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
+#refresh{width:48px;padding:0;display:grid;place-items:center;background:var(--row)}
+#refresh[aria-busy=true] svg{animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
+main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+#pair{padding-top:8vh}#pair h2{font-size:24px;margin:0 0 12px}#pair ol{margin:0 0 24px;padding-left:22px}#pair li{margin:8px 0}
+#pair label{display:block;font-weight:650;margin-bottom:8px}#pair button{width:100%;margin-top:12px}#pair p{margin-top:16px}
+#code{width:100%;height:64px;font-size:30px;letter-spacing:.3em;text-align:center;text-indent:.3em}
+input:not([type=range]):not([type=file]){border:1px solid var(--dim);border-radius:12px;background:var(--row);padding:10px 14px;min-height:48px;width:100%}
+#offline{background:var(--row);border-radius:12px;padding:14px 16px;margin-bottom:20px;color:var(--warn)}
+.group{margin-bottom:28px}.group>p{margin:8px 4px 0}
+.rows{background:var(--row);border-radius:16px;padding:0 16px}
+.row{padding:12px 0;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}.row+.row{border-top:1px solid var(--line)}
+.row.info{padding:9px 0;min-height:46px}.row>.name{flex:1 1 auto;max-width:100%}.row>.value{color:var(--dim);text-align:right;overflow-wrap:anywhere}.row>.why{flex-basis:100%}.row>.value.warn{color:var(--warn)}.row>.value.bad{color:var(--bad)}
+.row.wide>.name{flex:1 1 0}
+.switch{flex:none;width:58px;height:34px;min-height:0;padding:3px;border-radius:17px;position:relative;background:var(--control);box-shadow:inset 0 0 0 1px var(--dim)}
+.switch:before{content:'';position:absolute;inset:-9px}
+.switch:after{content:'';display:block;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .15s}
+.switch[aria-checked=true]{background:var(--blue);box-shadow:none}.switch[aria-checked=true]:after{transform:translateX(24px)}
+.choices{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-top:6px}
+.choices.four{grid-template-columns:repeat(4,1fr)}.choices button{padding:8px 4px;font-size:16px;min-height:46px}.choices [aria-checked=true]{background:var(--chosen);color:var(--on-chosen);font-weight:650;opacity:1}
+.slide{flex-basis:100%;display:flex;align-items:center;gap:12px}.slide button{flex:none;width:48px;padding:0;font-size:24px;line-height:1}
+.slide input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--blue);touch-action:pan-y;cursor:pointer}
+.undo{min-height:44px;padding:4px 0;background:none;color:var(--link)}
+.pending{opacity:.6}
+.source{padding:4px 4px 24px}.source strong{display:block;font-size:34px;line-height:1.15;font-weight:650;letter-spacing:-.02em}.source p{font-size:17px;margin-top:4px}
+/* Heat scale: 30 °C on the left, the shutdown temperature on the right, a notch where the alert starts. */
+.heat{padding:16px 0}.heat+.heat{border-top:1px solid var(--line)}.heat .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.heat strong{font-size:24px;font-weight:650}
+.scale{position:relative;height:12px;border-radius:6px;background:var(--control);margin:10px 0 8px;overflow:hidden}
+.scale i{position:absolute;inset:0 auto 0 0;background:var(--text);border-radius:6px 0 0 6px}.scale i.warn{background:var(--warn)}.scale i.bad{background:var(--bad)}
+.scale b{position:absolute;top:0;bottom:0;width:3px;background:var(--warn);box-shadow:0 0 0 2px var(--row)}
+.plain{display:block;width:100%;text-align:left;background:var(--row);border-radius:16px;padding:0 16px}
+canvas{display:block;width:100%;height:72px;margin-top:8px}.trend{flex-basis:100%}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto 16px}.pad button{min-height:72px;font-size:19px;background:var(--row)}
+.pad svg{display:block;margin:auto}.pad .ok{background:var(--chosen);color:var(--on-chosen);font-weight:650}
+.list button{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:14px 0;min-height:52px}.list button+button{border-top:1px solid var(--line)}
+.list button.here{font-weight:650}.list button.found{color:var(--link);font-weight:650}.list small{margin-top:1px}
+.sections{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}.sections button{background:var(--row)}
+.file{display:flex;align-items:center;gap:12px;padding:10px 0}.file+.file{border-top:1px solid var(--line)}.file .name{flex:1;min-width:0;overflow-wrap:anywhere}.file button{flex:none;padding:8px 14px}
+#upload{position:absolute;opacity:0;width:1px;height:1px}.pick{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--row);font-weight:650;margin-top:12px;cursor:pointer}#upload:focus-visible+.pick{outline:3px solid var(--link)}#upload:disabled+.pick{opacity:.45}
+#more .stack{display:grid;gap:10px}#more .stack button{background:var(--row)}
+nav{position:fixed;inset:auto 0 0;background:var(--row);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}
+nav>div{max-width:640px;margin:auto;display:flex;gap:4px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+nav button{flex:1 1 0;min-width:0;min-height:54px;padding:5px 0;background:none;font-size:13px;color:var(--dim);display:grid;justify-items:center;gap:1px}
+nav button[aria-current=page]{background:var(--chosen);color:var(--on-chosen);font-weight:650}
+#notice{position:fixed;left:16px;right:16px;bottom:calc(82px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--chosen);color:var(--on-chosen);padding:14px 18px;border-radius:14px;box-shadow:0 6px 30px #0008;z-index:3}
+@media(min-width:900px){header,main,nav>div{max-width:1000px}main .columns{columns:2;column-gap:24px}.columns>*{break-inside:avoid}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head>
-<body><header><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="17"/><path id="blade" d="M5 12h19l5 8"/><use href="#blade" transform="rotate(60 20 20)"/><use href="#blade" transform="rotate(120 20 20)"/><use href="#blade" transform="rotate(180 20 20)"/><use href="#blade" transform="rotate(240 20 20)"/><use href="#blade" transform="rotate(300 20 20)"/></svg>
-<div><strong>JMGO Setting Pro</strong><small>Local control · KD11CN</small></div><button hidden id="lock">Forget device</button></header>
-<main><form id="pair"><h1>Connect to projector</h1><p>Open System → Web control. Use a trusted private network only. HTTP is unencrypted. This browser will be remembered for 30 days in this access mode.</p>
-<label for="code">Pairing code</label><input id="code" autocomplete="off" spellcheck="false" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
-<button class="primary">Connect</button><div id="hint" role="status"></div></form>
-<div id="dash" hidden><div class="intro"><div><h1>N5S Ultra Max</h1><p id="subtitle"></p></div><button id="refresh">Refresh</button></div>
-<p class="bad" role="alert" id="offline" hidden></p><section id="game"></section><button id="nativeOpen" hidden>All settings</button>
-<dialog id="native"><h2>All settings</h2><p id="nativeMsg"></p><div id="nativeKeys"></div><div id="nativeRows"></div><button id="nativeClose">Done</button></dialog><div id="cards"></div><small id="age"></small><nav aria-label="Settings"></nav>
-<section><h2 id="title"></h2><p id="note"></p><div id="rows"></div></section>
-<section id="transfer" hidden><h2>Projector files</h2>
-<p>Setting Pro folder only · 12 MB per file, 64 MB total. JPG, PNG and WebP photos are available in Manual focus. Also accepts TXT, PDF, MP3 and MP4.</p>
-<label for="upload">Upload a file</label><input id="upload" type="file" style="max-width:100%" accept=".jpeg,.jpg,.png,.webp,.pdf,.mp3,.txt,.mp4">
-<button id="browse">Browse folder</button><div id="inbox"></div></section>
-<footer><span id="stamp"></span><button id="export">Export readings</button></footer></div></main><div id="notice" role="status" hidden></div>
+<body>
+<header><div><h1>N5S Ultra Max</h1><small id="status">JMGO Setting Pro</small></div>
+<button id="refresh" aria-label="Refresh" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.500M20 4v4.500h-4.5"/></svg></button></header>
+<main>
+<form id="pair"><h2>Connect to the projector</h2>
+<ol><li>On the projector, open <b>System</b>, then <b>Web control</b>.</li><li>Choose <b>New pairing code</b> if the code is closed. A code lasts 5 minutes.</li><li>Enter the six digits here.</li></ol>
+<label for="code">Pairing code</label><input id="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+<button class="primary">Connect</button><p id="hint" role="status" class="warn"></p>
+<p>This phone is remembered for 30 days. Use your home network only, because the connection is not encrypted.</p></form>
+<div id="dash" hidden><p id="offline" role="alert" hidden></p>
+<section id="home" class="columns"></section>
+<section id="picture" class="columns" hidden></section>
+<section id="remote" hidden>
+ <p id="remoteLocked" hidden></p>
+ <div id="remoteOn"><div class="pad" id="nativeKeys"></div>
+ <div class="group"><h2>On the projector screen</h2><div class="rows list" id="nativeRows"></div><p id="nativeMsg" role="status">Press Open to show the settings menu on the projector.</p></div>
+ <div class="group"><h2><label for="find">Find a setting</label></h2><input id="find" type="search" autocomplete="off" placeholder="Keystone, HDMI, time zone"><div id="found"></div></div></div>
+</section>
+<section id="health" class="columns" hidden></section>
+<section id="more" hidden><div class="columns">
+ <div class="group" id="transfer"><h2>Projector files</h2><div class="rows" id="inbox"></div>
+ <div id="sending"><input id="upload" type="file" accept=".jpeg,.jpg,.png,.webp,.pdf,.mp3,.txt,.mp4"><label class="pick" for="upload">Upload a file</label></div>
+ <p>Photos can be shown in Manual focus. JPG, PNG, WebP, PDF, TXT, MP3 or MP4, up to 12 MB each and 64 MB in total.</p></div>
+ <div class="group"><h2>This phone</h2><div class="stack"><button id="export">Export readings</button><button id="lock" class="bad">Forget this phone</button></div>
+ <p>For a full-screen app on iPhone, open this page in Safari, tap Share, then Add to Home Screen. The new icon asks for its own pairing code.</p></div><div id="facts"></div></div></section>
+</div></main>
+<nav aria-label="Main" hidden><div id="tabs">
+<button data-view="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</button>
+<button data-view="picture"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.500v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>Picture</button>
+<button data-view="remote"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="4"/><circle cx="12" cy="8.5" r="1.8"/><path d="M12 14v.01M12 17.500v.01"/></svg>Remote</button>
+<button data-view="health"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.5 13.500V5.500a2.5 2.5 0 0 0-5 0v8a4.5 4.5 0 1 0 5 0zM12 9v8"/></svg>Health</button>
+<button data-view="more"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
+</div></nav>
+<div id="notice" role="status" hidden></div>
 <script>
 'use strict';
-const q=s=>document.querySelector(s),create=(tag,s,cls)=>{const x=document.createElement(tag);if(s!=null)x.textContent=s;if(cls)x.className=cls;return x};
-let token='',data,tab='Picture',timer,busy=false,writing=false,epoch=0,base=0;
-const storageKey='jmgo.device.v1', undo=new Map(),historyRows=[],expanded=new Map();
-const groups={
- Projection:{'Picture assistant':'@IMAX_mode','Focus':'@Auto_focus @Manual_focus @Focus_settings','Keystone':'@Auto_keystone @Manual_keystone @Edge_smoothing','Position':'@Shift_and_zoom @Screen_alignment @Reset_picture @Picture_memory','Gimbal':'@Rotation_limit @Switch_to_Pro_mode','Other':'@AI_position @Low-loss_picture @Projection_auto_off'},
- Picture:{'Light & aperture':'@Laser_brightness aperture_f iris','Picture mode':'picture_mode brightness contrast saturation sharpness','Colour temperature':'cct white_kelvin white_duv','Image processing':'@Guided_calibration @AI_football @Rainbow_moire_suppression ai_dbl ai_dbl_chip contrast_auto','HDR':'hdr_detected hdr_mode hdr_mapping @Dolby_Vision','Game mode':'low_latency low_latency_active @Smart_clarity high_refresh','Motion compensation':'memc @Extreme_speed_MEMC','Advanced colour & 3D':'@11-point_white_balance @HSV @3D_mode allm vrr','Calibration patterns':'@Grey_steps @Near_black @Near_white @Focus_and_geometry @50%_grey @Red @Green @Blue @White @Black'},
- Sound:{'Audio output':'volume mute @Audio_output @Sound_mode @Reduce_bass','AI sound':'@Dialogue @Separation @Night','Effects & delay':'@Key_sounds @Startup_sound @SPDIF_delay @DTS_DRC'},
- Network:{'Connection':'wifi_rssi @WLAN @Ethernet @Hotspot'},
- Bluetooth:{'Bluetooth':'@Paired_devices @Add_device'},
- Inputs:{'Inputs':'source input input_signal input_fps','HDMI':'@Color_range @Auto_refresh_rate @HDMI-CEC @EDID_version'},
- General:{'Preferences':'@Applications @Outdoor_weather @Time_zone @Remote_buttons @Remote_settings @UI_theme @Shortcuts @Energy_saving @Lab_features @Eye_protection @Power_boot @Voice_assistant @Infrared @Ambient_light @Indicator @One-click_acceleration @Fan @Gestures @Gesture_guide @JMGO_Player @Shutdown_timer @HiLink @Power_off @Standby_time @Standby_space @Focus_restriction'},
- System:{'Updates':'@Check_for_app_updates','Management':'@Web_control @Management','Health':'thermal_fresh sample_age dmd_temp laser_max dmd_margin laser_margin laser_shutdown_margin','Cooling':'laser1_temp laser2_temp laser3_temp laser4_temp lens_temp fan_duty fan1_rpm fan2_rpm fan_mode laser_current','Processor & storage':'system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time','Iris wear':'iris_moves_today iris_moves iris_steps','Controllers':'mcu_lsr_version mcu_motor_version mcu_lsr_status mcu_motor_status mcu_fault lsr_reported','MQTT & Home Assistant':'mqtt_cpu_ms mqtt_publishes mqtt_reconnects mqtt_bytes','Automation':'autorestore_memory autorestore_pending region_guard','About':'power firmware dlp_version dlp_model apk_version @Device_name @System_update @Reset @User_agreement @Privacy_policy'}
-};
-const by=k=>data.items.find(e=>e.key===k), fmt=e=>e?.value==null?'—':e.value+(e.unit?' '+e.unit:'');
-function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>q('#notice').hidden=true,3600)}
+const q=s=>document.querySelector(s);
+const create=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
+const storageKey='jmgo.device.v1',POLL=26000,views=['home','picture','remote','health','more'];
+let token='',data,view='home',noticeTimer,loading=null,epoch=0,base=0,held=false,stale=false;
+const undo=new Map(),pending=new Map(),timers=new Map(),historyRows=[];
+let queue=Promise.resolve();
+
+/* Words. The projector sends keys and raw values, the page shows what they mean. */
+const names={gaming_mode:'Gaming mode',input:'Current input',source:'Source',picture_mode:'Picture mode',cct:'Colour temperature',white_kelvin:'White point',white_duv:'Green / magenta (Duv)',
+ ai_dbl:'AI dynamic black 2.0',ai_dbl_chip:'State read from the DLP chip',iris:'Dynamic iris',contrast_auto:'Auto contrast',aperture_f:'Iris opening',hdr_detected:'HDR signal',hdr_mode:'HDR mode',hdr_mapping:'HDR mapping level',memc:'Motion compensation',
+ low_latency:'Low latency',low_latency_active:'Low latency in use',high_refresh:'High refresh rate',laser_current:'Laser power',fan_duty:'Fan power',fan_mode:'Fan control',fan1_rpm:'Fan 1',fan2_rpm:'Fan 2',
+ laser1_temp:'Laser 1',laser2_temp:'Laser 2',laser3_temp:'Laser 3',laser4_temp:'Laser 4',lens_temp:'Lens',system_temp:'Processor',dmd_temp:'DMD chip',laser_max:'Hottest laser',
+ throttled:'Processor slowed by heat',cpu_usage:'Processor load',cpu_freq_pct:'Processor clock',memory_available:'Free memory',memory_total:'Total memory',storage_free:'Free storage',boot_time:'Running for',
+ iris_moves_today:'Movements today',iris_moves:'Movements in total',iris_steps:'Motor steps',mcu_lsr_status:'Iris controller',mcu_motor_status:'Motor controller',mcu_lsr_version:'Iris controller version',mcu_motor_version:'Motor controller version',
+ laser_hours:'Total',laser_hours_75:'At 75–100 % power',laser_hours_50:'At 50–75 % power',laser_hours_25:'At 25–50 % power',laser_hours_0:'Below 25 % power',cooling_check:'Cooling check',cooling_extra:'Extra cooling effort',cooling_dust:'Dust suspected',
+ mcu_fault:'Controller fault',lsr_reported:'Speckle reduction (LSR)',wifi_rssi:'Wi-Fi signal',region_guard:'Region Guard',autorestore_memory:'AI dynamic black to restore',autorestore_pending:'Restore on hold',
+ mqtt_publishes:'Messages sent',mqtt_reconnects:'Reconnections',mqtt_bytes:'Data sent',mqtt_cpu_ms:'Processor time used',power:'Display',firmware:'Firmware',dlp_version:'DLP version',dlp_model:'DLP model',apk_version:'App'};
+const words={ON:'On',OFF:'Off',on:'On',off:'Off',HDMI:'HDMI 1',HDMI2:'HDMI 2',STORAGE:'Storage'};
+const motion=['Off','Low','Middle','High'];
+const reasons={busy:'The projector is busy. Try again in a moment.',denied:'The projector did not accept this change. Check that Read only is off.',expired:'The session closed. Refresh the page.',invalid:'This value is not accepted.',
+ 'leave Gaming first':'Turn off Gaming mode first.','unavailable in this mode':'Not available with the current signal or latency setting.','manual colour required':'Set the colour temperature to manual on the projector first.',
+ unconfirmed:'Sent, but the projector did not confirm the new value.','rate limited':'Wait five seconds between iris changes.','iris MCU unavailable':'The iris controller is not responding.','blocked: Contrast Auto is on':'Turn off Auto contrast first.',
+ 'blocked: dynamic iris is on':'Turn off Dynamic iris first.','blocked: office overlap picture mode':'Not available in the Office overlap picture mode.','refused by firmware':'The projector refused this change.',refused:'The projector refused this change.','unsupported or busy':'The projector is busy, or does not support this.',
+ 'Open All Settings or close any Android dialog':'No settings menu is on screen. Press Open first.','Refresh the menu':'The screen changed. Try again.','Confirm locally for this setting':'Use the projector remote for this setting.','Use Back to leave pairing settings':'Pairing settings stay on the projector. Press Back to leave them.'};
+const explain=r=>reasons[r]||String(r);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const by=k=>data.items.find(e=>e.key===k),val=k=>by(k)?.value??null,on=k=>val(k)==='ON';
+const nameOf=k=>names[k]||by(k)?.name||k;
+function show(k,v){
+ if(v==null)return k==='cooling_extra'?'Not enough evenings yet':'No reading';
+ if(k==='memc')return motion[v]??v;
+ if(k==='boot_time'){const m=Math.floor((Date.now()-Date.parse(v))/60000);if(!(m>=0))return v;const d=Math.floor(m/1440),h=Math.floor(m/60)%24;return d?d+' d '+h+' h':h?h+' h '+m%60+' min':m+' min'}
+ if(k==='memory_available'||k==='memory_total')return (v/1024).toFixed(1)+' GB';
+ if(k==='mqtt_bytes')return v<1048576?Math.round(v/1024)+' KB':(v/1048576).toFixed(1)+' MB';
+ if(k==='mqtt_cpu_ms')return (v/1000).toFixed(1)+' s';
+ if(k==='wifi_rssi')return (v>=-60?'Strong':v>=-72?'Fair':'Weak')+' ('+v+' dBm)';
+ if(k==='aperture_f')return 'F/'+v;
+ if(/^(fan._rpm|iris_|laser_hours|mqtt_)/.test(k))v=Number(v).toLocaleString('en-US');
+ const unit=by(k)?.unit||'';
+ return (words[v]??(/^[a-z ]+$/.test(v)?cap(v):v))+(unit?' '+(unit==='rpm'?'RPM':unit):'')
+}
+
+function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>q('#notice').hidden=true,4500)}
 function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
- if(q('#native').open)q('#native').close();token='';data=null;undo.clear();historyRows.length=0;
- q('#pair').hidden=false;q('#dash').hidden=q('#lock').hidden=true;
- for(const id of ['#inbox','#rows','#cards','#game','#subtitle','#stamp','#age'])q(id).replaceChildren();
- q('#code').value='';q('#hint').textContent=''
+ token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;
+ q('#pair').hidden=false;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=q('#offline').hidden=true;
+ for(const id of ['#home','#picture','#health','#facts','#inbox','#nativeRows','#found'])q(id).replaceChildren();
+ q('#find').value='';q('#status').textContent='JMGO Setting Pro';q('#code').value='';q('#hint').textContent=''
 }
 async function api(path,body){
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),14500),seq=epoch;
  try{
   const res=await fetch('/'+path,{method:body?'POST':'GET',body,headers:token?{Authorization:'Bearer '+token}:{},cache:'no-store',signal:ctrl.signal});
   if(seq!==epoch)throw Error('Signed out');
-  if(res.status===401){logout();throw Error('Check code or restart local control on the projector.')}
-  if(!res.ok)throw Error('Request declined');
+  if(res.status===401){const known=!!token;logout();throw Error(known?'Pair this phone again. Access ends after 30 days or when Read only changes.':'Code not accepted. Check the digits, or choose New pairing code on the projector.')}
+  if(!res.ok)throw Error('The projector declined the request.');
   return await res.json()
  }finally{clearTimeout(timeout)}
 }
-function age(){
+function status(){
  if(!data)return;
- const elapsed=Math.max(0,Math.floor((Date.now()-base)/1000));
- q('#age').textContent=data.sample?'Measured '+Math.floor(elapsed/60)+' min '+elapsed%60+' s ago · 15 min interval':'No thermal sample';
- const out=q('#sample_age');if(out)out.textContent=data.sample?elapsed+' s':'—';
- q('#age').className=elapsed>930?'bad':''
+ const s=Math.max(0,Math.floor((Date.now()-base)/1000)),lost=!q('#offline').hidden;
+ const ago=s<90?s+' s ago':s<5400?Math.floor(s/60)+' min ago':Math.floor(s/3600)+' h ago';
+ q('#status').textContent=lost?'Not connected':(data.controls?'Connected':'Connected, read only')+(data.sample?'. Measured '+ago:'');
 }
-async function load(force=false){
- if(!token||busy||(!force&&(writing||document.hidden||document.activeElement.matches('input:active,select:focus'))))return;
- busy=true;const seq=epoch;q('#refresh').disabled=true;
- try{
-  const next=await api('state');if(seq!==epoch)return;
-  data=next;base=Date.now()-Number(data.age||0);
-  q('#pair').hidden=true;q('#dash').hidden=q('#lock').hidden=false;q('#offline').hidden=true;
-  if(data.sample && by('thermal_fresh')?.value==='ON' && historyRows[historyRows.length-1]?.sample!==data.sample){
-   historyRows.push({sample:data.sample,dmd_temp:by('dmd_temp')?.value,laser_max:by('laser_max')?.value,fan1_rpm:by('fan1_rpm')?.value,fan2_rpm:by('fan2_rpm')?.value});
-   if(historyRows.length>96)historyRows.shift()
+function load(){
+ if(!token)return Promise.resolve();
+ if(loading)return loading;
+ const seq=epoch;q('#refresh').setAttribute('aria-busy','true');
+ const job=(async()=>{
+  try{
+   const next=await api('state');if(seq!==epoch)return;
+   data=next;base=Date.now()-Number(data.age||0);
+   q('#pair').hidden=true;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=false;q('#offline').hidden=true;
+   record();render()
+  }catch(e){
+   if(seq!==epoch){q('#hint').textContent=e.message;return}
+   if(!data){q('#hint').textContent='The projector does not answer. Check that it is on and that Web control is on.';return}
+   q('#offline').hidden=false;q('#offline').textContent='The projector does not answer. It may be asleep. These are the last readings, and the page keeps trying.'
+  }finally{if(loading===job)loading=null;q('#refresh').setAttribute('aria-busy','false');status()}
+ })();
+ return loading=job
+}
+function record(){
+ if(!data.sample||!on('thermal_fresh')||historyRows[historyRows.length-1]?.sample===data.sample)return;
+ const r={sample:data.sample};for(const k of ['dmd_temp','laser_max','fan1_rpm','fan2_rpm'])r[k]=val(k);
+ historyRows.push(r);if(historyRows.length>240)historyRows.shift()
+}
+
+/* Changes are sent one at a time. The new value shows at once and goes back if the projector refuses it. */
+const slot=k=>[k,val('input'),val('picture_mode'),val('ai_dbl')].join('/');
+const shown=k=>pending.has(k)?pending.get(k):val(k);
+function command(k,v,restore=false){
+ const seq=epoch;pending.set(k,String(v));render();
+ const job=queue.then(async()=>{
+  if(seq!==epoch||!data)return;
+  const before=val(k),id=slot(k);
+  try{
+   if(String(before)===String(v))return;
+   const r=await api('command',k+'='+v);if(seq!==epoch)return;
+   if(r.result!=='ok'){toast(explain(r.result));return}
+   if(by(k)?.type==='number'){if(restore)undo.delete(id);else undo.set(id,{before,after:String(v)})}
+   if(k==='gaming_mode'||k==='ai_dbl')for(const ms of [2200,6000,10500])setTimeout(()=>{if(seq===epoch)load()},ms);
+   if(loading)await loading;
+   await load();
+   if(data&&!same(k,v))toast(nameOf(k)+': sent, waiting for the projector to confirm.')
+  }catch(e){if(seq===epoch)toast(e.name==='AbortError'||e instanceof TypeError?'The projector does not answer. The change may not have been applied.':e.message);await load()}
+  finally{if(seq===epoch){if(pending.get(k)===String(v))pending.delete(k);render()}}
+ });
+ queue=job.catch(()=>{});return queue
+}
+const same=(k,v)=>by(k)?.type==='number'?Number(val(k))===Number(v):String(val(k))===String(v);
+
+/* Why a control cannot change now, so that the answer is visible before a tap. */
+function blocked(k){
+ if((k==='memc'||k==='hdr_mode')&&on('gaming_mode'))return 'Turn off Gaming mode to change this.';
+ if(k==='hdr_mode'&&!on('hdr_detected'))return 'Needs an HDR source.';
+ if(k==='memc'&&on('low_latency_active'))return 'Not available while low latency is in use.';
+ if(k==='iris'&&!on('iris')&&on('contrast_auto'))return 'Turn off Auto contrast to use this.';
+ if(k==='contrast_auto'&&!on('contrast_auto')&&on('iris'))return 'Turn off Dynamic iris to use this.';
+ return ''
+}
+function row(k,root,note){
+ const e=by(k);if(!e)return;
+ const r=create('div',null,'row'),v=shown(k),why=e.type?blocked(k):'';root.append(r);
+ if(pending.has(k))r.classList.add('pending');
+ r.append(create('span',nameOf(k),'name'));
+ if(!e.type||v==null){
+  r.classList.add('info');
+  const fault=['invalid response','unavailable'].includes(v)||(k==='mcu_fault'||k==='throttled')&&v==='ON';
+  r.append(create('span',show(k,v),'value'+(fault?' warn':'')))
+ }else if(e.type==='switch'){
+  r.classList.add('wide');
+  const b=create('button',null,'switch'),yes=v==='ON';b.type='button';b.id='c-'+k;
+  b.setAttribute('role','switch');b.setAttribute('aria-checked',String(yes));b.setAttribute('aria-label',nameOf(k));
+  b.disabled=!!why;b.onclick=()=>command(k,yes?'OFF':'ON');r.append(b)
+ }else if(e.type==='number')slider(k,e,v,r);
+ else{
+  const g=create('div',null,'choices');g.setAttribute('role','radiogroup');if(e.options.length===4)g.classList.add('four');g.setAttribute('aria-label',nameOf(k));
+  for(const o of e.options){
+   const b=create('button',show(k,o)),yes=o===v;b.type='button';b.id='c-'+k+'-'+o;b.setAttribute('role','radio');b.setAttribute('aria-checked',String(yes));
+   b.disabled=!!why;b.onclick=()=>{if(!yes)command(k,o)};g.append(b)
   }
-  render()
- }catch(e){if(seq!==epoch&&token)return;q('#hint').textContent=e.message;q('#offline').hidden=false;q('#offline').textContent='Connection lost · showing previous readings.'}
- finally{busy=false;q('#refresh').disabled=false;q('#pair button').disabled=false}
+  if(!e.options.includes(v))r.append(create('span',show(k,v),'value'));
+  r.append(g)
+ }
+ if(why||note)r.append(create('small',why||note,'why'))
 }
-function slot(k){return [k,by('input')?.value,by('picture_mode')?.value,by('ai_dbl')?.value].join('/')}
-async function command(k,v,restore=false){
- if(!token||busy||writing||!q('#offline').hidden){if(data)render();toast('Wait for refresh or reconnect');return}
- const seq=epoch,prev=by(k).value,id=slot(k);
- if(String(prev)===String(v))return;
- writing=true;
- try{
-  const r=await api('command',k+'='+v);if(seq!==epoch)return;
-  if(r.result!=='ok')toast(r.result);
-  else {
-   if(by(k).type==='number'){if(restore)undo.delete(id);else undo.set(id,{before:prev,after:v})}
-   if(k==='gaming_mode'||k==='ai_dbl')for(const ms of [2200,6000,10500])setTimeout(()=>{if(seq===epoch)load()},ms)
-  }
-  await load(true);
-  if(data&&r.result==='ok'&&String(by(k)?.value)!==String(v))toast('Requested · awaiting confirmation')
- }catch(e){toast(e.message);if(data)await load(true)}
- finally{writing=false;if(data)render()}
+function slider(k,e,v,r){
+ const out=create('span',show(k,v),'value'),box=create('div',null,'slide'),f=create('input'),digits=(String(e.step).split('.')[1]||'').length;
+ f.type='range';f.min=e.min;f.max=e.max;f.step=e.step;f.value=v;f.id='c-'+k;f.setAttribute('aria-label',nameOf(k));
+ const text=()=>{out.textContent=show(k,f.value);f.setAttribute('aria-valuetext',out.textContent)};text();
+ // Several taps on − or + make one change, sent when they stop.
+ const send=ms=>{clearTimeout(timers.get(k));pending.set(k,f.value);timers.set(k,setTimeout(()=>{timers.delete(k);command(k,f.value)},ms))};
+ const step=(sign,label,word)=>{const b=create('button',label);b.type='button';b.id='c-'+k+word;b.setAttribute('aria-label',word+' '+nameOf(k));
+  b.onclick=()=>{f.value=Math.min(e.max,Math.max(e.min,Number(f.value)+sign*e.step)).toFixed(digits);text();send(600)};return b};
+ f.oninput=text;f.onchange=()=>{clearTimeout(timers.get(k));timers.delete(k);return command(k,f.value)};
+ box.append(step(-1,'−','Lower'),f,step(1,'+','Raise'));r.append(out,box);
+ const last=undo.get(slot(k));
+ if(last&&!pending.has(k)&&Number(last.after)===Number(val(k))){const u=create('button','Undo, back to '+show(k,last.before),'undo');u.type='button';u.setAttribute('aria-label','Undo '+nameOf(k));u.onclick=()=>command(k,last.before,true);r.append(u)}
 }
+function group(root,title,keys,note,extra){
+ const g=create('div',null,'group'),rows=create('div',null,'rows');
+ if(title)g.append(create('h2',title));
+ if(extra)extra(rows);
+ for(const k of keys.split(' '))if(k)row(k,rows);
+ g.append(rows);if(note)g.append(create('p',note));root.append(g);return g
+}
+
+/* Heat. The alert notch matches the alerts shown on the projector: 2.5 °C before laser dimming, 5 °C before DMD shutdown. */
+function heat(k){
+ const t=Number(val(k)),dmd=k==='dmd_temp',m=val(dmd?'dmd_margin':'laser_shutdown_margin'),dim=val('laser_margin');
+ if(!on('thermal_fresh')||val(k)==null||m==null)return null;
+ const off=t+Number(m),alert=dmd||dim==null?off-5:t+Number(dim)-2.5,left=Number(m);
+ return {t,off,alert,left,level:left<=0||!dmd&&dim!=null&&Number(dim)<=0?'bad':t>=alert?'warn':''}
+}
+const degrees=n=>Number(n.toFixed(1))+' °C';
+function gauge(k,root){
+ const h=heat(k),d=create('div',null,'heat'),top=create('div',null,'top');root.append(d);
+ top.append(create('span',nameOf(k)),create('strong',h?degrees(h.t):'No reading',h?.level||''));d.append(top);if(!h)return;
+ const at=x=>Math.min(100,Math.max(0,(x-30)/(h.off-30)*100))+'%',s=create('div',null,'scale'),fill=create('i',null,h.level),notch=create('b');
+ fill.style.width=at(h.t);notch.style.left=at(h.alert);s.append(fill,notch);d.append(s);
+ d.append(create('small',h.left>0?degrees(h.left)+' below shutdown, which is at '+degrees(h.off):'At the shutdown temperature, '+degrees(h.off)))
+}
+function verdict(){
+ const all=[['The DMD chip',heat('dmd_temp')],['The laser',heat('laser_max')]];
+ if(all.some(x=>!x[1]))return ['No recent temperature reading','warn'];
+ const hot=all.filter(x=>x[1].level);
+ if(!hot.length)return ['Temperatures are normal',''];
+ return [hot.map(x=>x[0]).join(' and ').replace(' and The',' and the')+(hot.length>1?' are':' is')+' close to the limit',hot.some(x=>x[1].level==='bad')?'bad':'warn']
+}
+function trend(k,root){
+ const pts=historyRows.filter(x=>x[k]!=null&&Number.isFinite(+x[k])),r=create('div',null,'row info');root.append(r);
+ r.append(create('span',nameOf(k),'name'),create('span',show(k,val(k)),'value'));
+ if(pts.length<2)return;
+ const vals=pts.map(x=>+x[k]),low=Math.min(...vals),high=Math.max(...vals),first=pts[0].sample,last=pts[pts.length-1].sample,box=create('div',null,'trend'),c=create('canvas');
+ const mins=Math.max(1,Math.round((last-first)/60000));
+ c.setAttribute('role','img');c.setAttribute('aria-label',nameOf(k)+', from '+low+' to '+high+' over '+mins+' min');
+ box.append(c,create('small','Between '+low.toLocaleString('en-US')+' and '+show(k,high)+' over '+mins+' min'));r.append(box);
+ const w=c.width=1200,h=c.height=216,g=c.getContext('2d'),css=getComputedStyle(document.documentElement);
+ // A flat line stays flat: the scale never covers less than 4 °C or 200 RPM.
+ const span=Math.max(high-low,k.startsWith('fan')?200:4),mid=(high+low)/2,x=s=>12+(w-24)*(s-first)/Math.max(1,last-first),y=v=>h/2-(v-mid)/span*(h-36);
+ g.strokeStyle=css.getPropertyValue('--line');g.lineWidth=3;g.beginPath();g.moveTo(0,h-2);g.lineTo(w,h-2);g.stroke();
+ g.strokeStyle=g.fillStyle=css.getPropertyValue('--link');g.lineWidth=6;g.lineJoin='round';g.beginPath();
+ // Leave a gap where the page was closed or in the background.
+ pts.forEach((p,i)=>{i&&p.sample-pts[i-1].sample<100000?g.lineTo(x(p.sample),y(vals[i])):g.moveTo(x(p.sample),y(vals[i]))});g.stroke();
+ g.beginPath();g.arc(x(last),y(vals[vals.length-1]),11,0,Math.PI*2);g.fill()
+}
+
+function home(root){
+ const s=create('div',null,'source'),signal=val('input_signal'),fps=val('input_fps');
+ s.append(create('strong',val('source')==null?'No source':show('source',val('source'))));
+ s.append(create('p',[signal&&signal.replace(/x/,' × '),fps&&fps!=='0'&&fps+' Hz',on('hdr_detected')&&'HDR',on('vrr')&&'VRR on'].filter(Boolean).join(', ')||'No signal details'));
+ root.append(s);
+ group(root,null,'gaming_mode');
+ group(root,'Sound','volume mute');
+ group(root,null,'picture_mode');
+ const [text,level]=verdict(),g=create('div',null,'group'),b=create('div',null,'rows');
+ g.append(create('h2',text,level),b);gauge('dmd_temp',b);gauge('laser_max',b);root.append(g);
+ group(root,null,'source')
+}
+function picture(root){
+ group(root,'Levels','brightness contrast saturation sharpness');
+ group(root,'Black level and light','ai_dbl ai_dbl_chip iris contrast_auto aperture_f laser_current');
+ group(root,'Colour','cct white_kelvin white_duv',data.controls?'The white point can be changed only when the colour temperature is set to manual on the projector.':'');
+ group(root,'HDR','hdr_detected hdr_mode hdr_mapping');
+ group(root,null,'memc');
+ group(root,'Games and refresh rate','low_latency low_latency_active vrr allm high_refresh')
+}
+function health(root){
+ const [text,level]=verdict();
+ group(root,text,'',data.sample?'The notch marks the temperature where the projector shows its alert.':'',r=>{gauge('dmd_temp',r);gauge('laser_max',r)});
+ group(root,'Lasers and lens','laser1_temp laser2_temp laser3_temp laser4_temp lens_temp laser_current');
+ group(root,'Fans','fan_duty fan_mode','',r=>{trend('fan1_rpm',r);trend('fan2_rpm',r)});
+ if(historyRows.length>1)group(root,'Since you opened this page','','',r=>{trend('dmd_temp',r);trend('laser_max',r)});
+ group(root,'Dust','cooling_check cooling_extra cooling_dust','Compares the cooling with the first ten evenings. After cleaning, choose Reset cooling reference in Projector health on the projector.');
+ group(root,'Laser hours','laser_hours laser_hours_75 laser_hours_50 laser_hours_25 laser_hours_0','Counted since 1.3.0 was installed.');
+ group(root,'Iris wear','iris_moves_today iris_moves iris_steps','These counts are a minimum. Very quick movements can be counted once.');
+ group(root,'Controllers','mcu_lsr_status mcu_motor_status mcu_fault mcu_lsr_version mcu_motor_version lsr_reported');
+ group(root,'Processor and memory','system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time')
+}
+function facts(root){
+ group(root,'Connection','wifi_rssi region_guard','',r=>{const m=create('div',null,'row info');m.append(create('span','Home Assistant (MQTT)','name'),create('span',cap(String(data.mqtt)),'value'));r.append(m)});
+ group(root,'MQTT activity','mqtt_publishes mqtt_bytes mqtt_reconnects mqtt_cpu_ms');
+ group(root,'AI dynamic black memory','autorestore_memory autorestore_pending');
+ group(root,'About','apk_version firmware dlp_model dlp_version power')
+}
+function render(force=false){
+ if(!data)return;
+ // Never replace a control under a finger or while taps are being counted.
+ if(!force&&(held||timers.size)){stale=true;return}stale=false;
+ const focus=document.activeElement?.id;
+ for(const [id,draw] of [['home',home],['picture',picture],['health',health],['facts',facts]]){
+  const host=id==='facts'?'more':id;if(host!==view)continue;
+  const box=create('div');draw(box);q('#'+id).replaceChildren(...box.children)
+ }
+ for(const v of views)q('#'+v).hidden=v!==view;
+ for(const b of q('#tabs').children)if(b.getAttribute('data-view')===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ q('#remoteOn').hidden=!data.controls;q('#remoteLocked').hidden=data.controls;
+ q('#remoteLocked').textContent='The remote is off because this phone is connected in read only mode. On the projector, open System, then Web control, and turn off Read only. This phone will then ask for a new code.';
+ q('#transfer').hidden=!data.files;q('#sending').hidden=!data.controls;
+ if(focus&&focus.startsWith('c-'))document.getElementById(focus)?.focus({preventScroll:true});
+ status()
+}
+function go(v){view=v;render(true);window.scrollTo(0,0);if(v==='more'&&data.files)inbox();if(v==='remote'&&data.controls)navigate('view',true)}
+for(const b of q('#tabs').children)b.onclick=()=>go(b.getAttribute('data-view'));
+document.addEventListener('pointerdown',()=>{held=true});
+for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{setTimeout(()=>{held=false;if(stale)render()},60)});
+
+/* Remote. Keys go to an open Setting Pro window on the projector, never to other apps. */
+const catalog={
+ projection:'IMAX mode, Auto focus, Manual focus, Focus settings, Auto keystone, Manual keystone, Edge smoothing, Shift and zoom, Screen alignment, Reset picture, Picture memory, Rotation limit, Switch to Pro mode, AI position, Low-loss picture, Projection auto off',
+ picture:'Laser brightness, Guided calibration, AI football, Rainbow moire suppression, Dolby Vision, Smart clarity, Extreme speed MEMC, 11-point white balance, HSV, 3D mode, Grey steps, Near black, Near white, Focus and geometry, 50% grey, Red, Green, Blue, White, Black',
+ sound:'Audio output, Sound mode, Reduce bass, Dialogue, Separation, Night, Key sounds, Startup sound, SPDIF delay, DTS DRC',
+ network:'WLAN, Ethernet, Hotspot',bluetooth:'Paired devices, Add device',
+ inputs:'Color range, Auto refresh rate, HDMI-CEC, EDID version',
+ general:'Applications, Outdoor weather, Time zone, Remote buttons, Remote settings, UI theme, Shortcuts, Energy saving, Lab features, Eye protection, Power boot, Voice assistant, Infrared, Ambient light, Indicator, One-click acceleration, Fan, Gestures, Gesture guide, JMGO Player, Shutdown timer, HiLink, Power off, Standby time, Standby space, Focus restriction',
+ system:'Check for app updates, Web control, Management, Device name, System update, Reset, User agreement, Privacy policy'};
+const local=/web control|reset|update|power off/i;
 let menuBusy=false;
-async function navigate(action,target=''){
- if(!data?.controls||menuBusy||data.demo)return;
- menuBusy=true;
- const modal=q('#native'),msg=q('#nativeMsg'),list=q('#nativeRows'),seq=epoch;
- if(!modal.open)modal.showModal();
- msg.textContent='Reading menu…';list.replaceChildren();
+async function navigate(action,quiet=false,target=''){
+ if(!data?.controls||menuBusy)return;
+ menuBusy=true;const msg=q('#nativeMsg'),list=q('#nativeRows'),seq=epoch;
  try{
   let res=await api('command','menu='+action);
-  if(res.result!=='ok')throw Error(res.result);
+  if(res.result!=='ok')throw Error(explain(res.result));
   if(action!=='view'){
-   await new Promise(resolve=>setTimeout(resolve,action.startsWith('open')?650:260));
-   if(seq!==epoch||!modal.open)return;
-   res=await api('command','menu=view');
-   if(res.result!=='ok')throw Error(res.result)
+   await new Promise(done=>setTimeout(done,action.startsWith('open')?650:260));
+   if(seq!==epoch)return;
+   res=await api('command','menu=view');if(res.result!=='ok')throw Error(action==='back'?'The settings menu is closed.':explain(res.result))
   }
-  msg.textContent=(target?target+' · ':'')+'Use the keys to move through the on-screen menu. Android confirmations stay local.';
+  if(seq!==epoch)return;
+  list.replaceChildren();let hit=false;const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
   for(const entry of res.rows||[]){
-   const link=create('button',(entry.focus?'› ':'')+entry.name);
-   link.onclick=()=>navigate(entry.id);list.append(link)
+   const found=!!target&&plain(entry.name)===plain(target);hit||=found;
+   const b=create('button',entry.name,found?'found':entry.focus?'here':'');b.type='button';if(entry.focus)b.setAttribute('aria-current','true');
+   b.onclick=()=>navigate(entry.id);list.append(b)
   }
- }catch(e){msg.textContent=e.message}
+  msg.textContent=target?(hit?target+' is highlighted above. Tap it to open it.':target+' is not on this page. Look through the list above, or scroll with the arrows.')
+   :list.children.length?'Tap a line to open it. Some settings can only be confirmed with the projector remote.':'Nothing to tap here. Use the arrows and OK.'
+ }catch(e){if(seq===epoch){list.replaceChildren();msg.textContent=quiet?'Press Open to show the settings menu on the projector.':e.message}}
  finally{menuBusy=false}
 }
-for(const [key,label] of Object.entries({open:'Open settings',view:'Refresh',back:'Back',left:'←',up:'↑',ok:'OK',down:'↓',right:'→'})){
- const b=create('button',label);b.onclick=()=>navigate(key);q('#nativeKeys').append(b)
+const arrow={up:'M6 15l6-6 6 6',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6'};
+for(const [key,label] of [['open','Open'],['up','Up'],['back','Back'],['left','Left'],['ok','OK'],['right','Right'],['',''],['down','Down'],['view','Reload']]){
+ if(!key){q('#nativeKeys').append(create('span'));continue}
+ const b=create('button',arrow[key]?null:label,key==='ok'?'ok':'');b.type='button';b.setAttribute('aria-label',label);
+ if(arrow[key])b.innerHTML='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+arrow[key]+'"/></svg>';
+ b.onclick=()=>navigate(key);q('#nativeKeys').append(b)
 }
-q('#nativeClose').onclick=()=>q('#native').close();
-q('#nativeOpen').onclick=()=>navigate('open');
+function find(){
+ const text=q('#find').value.trim().toLowerCase(),out=q('#found');out.replaceChildren();
+ if(!text){
+  const g=create('div',null,'sections');
+  // The projector opens these pages directly. The others start from the main menu.
+  for(const s of ['picture','sound','inputs','network','bluetooth','system']){const b=create('button',cap(s));b.type='button';b.onclick=()=>jump(s);g.append(b)}
+  out.append(g);return
+ }
+ const box=create('div',null,'rows list');let n=0;
+ for(const [s,list] of Object.entries(catalog))for(const name of list.split(', ')){
+  if(!(name+' '+s).toLowerCase().includes(text)||n>=12)continue;n++;
+  const only=local.test(name),b=create('button',name);b.type='button';b.append(create('small',cap(s)+(only?', use the projector remote':'')));b.disabled=only;b.onclick=()=>jump(s,name);box.append(b)
+ }
+ out.append(n?box:create('p','No setting has this name. Try a shorter word.'));if(n)box.style.marginTop='12px'
+}
+function jump(section,name){window.scrollTo(0,0);return navigate('open_'+section,false,name)}
+q('#find').oninput=find;find();
 
-function row(k,root){
- const r=create('div',null,'line');root.append(r);
- if(k.startsWith('@')){
-  const name=k.slice(1).replace(/_/g,' ');r.append(create('span',name));
-  const local=/web control|reset|update|power off/i.test(name);
-  if(!data.controls||data.demo||local){r.append(create('small',local?'Local confirmation':'Read only'));return}
-  const link=create('button','Menu ›');
-  link.onclick=()=>navigate('open_'+tab.toLowerCase(),name);
-  r.append(link);return}
- const e=by(k);if(!e){r.remove();return}
- r.append(create('span',e.name));
- if(!e.type||e.value==null){
-  const out=create('output',fmt(e),['invalid response','unavailable','unknown'].includes(e.value)||k==='mcu_fault'&&e.value==='ON'?'bad':'');
-  if(k==='sample_age')out.id=k;r.append(out);return
- }
- const a=create('div',null,'actions'),num=e.type==='number',sw=e.type==='switch';
- const f=create(sw?'button':num?'input':'select');
- f.setAttribute('aria-label',e.name);f.disabled=writing;
- if(sw){
-  const on=e.value==='ON';f.className='toggle';f.setAttribute('role','switch');f.setAttribute('aria-checked',String(on));f.textContent=e.value;
-  f.onclick=()=>command(k,on?'OFF':'ON')
- }else if(num){
-  r.classList.add('range');const o=create('output',fmt(e));r.append(o);
-  f.type='range';f.min=e.min;f.max=e.max;f.step=e.step;f.value=e.value;
-  f.oninput=()=>{o.textContent=f.value+(e.unit?' '+e.unit:'')};
-  f.onchange=()=>command(k,f.value);
-  const u=create('button','Undo'),last=undo.get(slot(k));
-  u.disabled=writing||!last||Number(last.after)!==Number(e.value);
-  u.setAttribute('aria-label','Undo '+e.name);u.onclick=()=>command(k,last.before,true);a.append(f,u)
- }else{
-  for(const val of e.options)f.add(new Option(k==='memc'?['Off','Low','Middle','High'][val]:val,val));
-  f.value=e.value;f.onchange=()=>command(k,f.value)
- }
- if(!num)a.append(f);r.append(a)
-}
-function trend(parent,k){
- const points=historyRows.filter(x=>x[k]!=null&&Number.isFinite(+x[k]));
- if(!points.length)return;
- const vals=points.map(x=>+x[k]),low=Math.min(...vals),high=Math.max(...vals);
- parent.append(create('small',by(k).name+' · '+low+' – '+high+' '+by(k).unit+' · '+vals.length+' samples'));
- const c=create('canvas',null,'trend');c.width=800;c.height=156;parent.append(c);
- const g=c.getContext('2d');g.strokeStyle='#304554';g.lineWidth=2;
- for(let i=16;i<=140;i+=62){g.beginPath();g.moveTo(0,i);g.lineTo(800,i);g.stroke()}
- g.strokeStyle=g.fillStyle='#79e3c6';g.lineWidth=4;
- let prev;
- points.forEach((v,i)=>{
-  const x=10+780*(v.sample-points[0].sample)/Math.max(1,points[points.length-1].sample-points[0].sample),y=high===low?78:140-124*(vals[i]-low)/(high-low);
-  if(prev&&v.sample-prev.t<1200000){g.beginPath();g.moveTo(prev.x,prev.y);g.lineTo(x,y);g.stroke()}
-  g.beginPath();g.arc(x,y,6,0,Math.PI*2);g.fill();prev={x,y,t:v.sample}
- })
-}
+/* Files */
 async function files(path,method='GET',body){
- const key=token;
- const r=await fetch('/'+path,{method,body,headers:{Authorization:'Bearer '+key},cache:'no-store'});
- if(!r.ok||!key||token!==key)throw Error('Transfer failed · check session, name and available space');
+ const key=token,r=await fetch('/'+path,{method,body,headers:{Authorization:'Bearer '+key},cache:'no-store'});
+ if(r.status===409)throw Error('Not saved. A file with this name exists, or the 64 MB folder is full.');
+ if(!r.ok||!key||token!==key)throw Error('Transfer failed. Refresh the page and try again.');
  return r
 }
 async function inbox(){
  const area=q('#inbox');
  try{
-  const items=await (await files('files')).json();
-  area.replaceChildren();
+  const items=await (await files('files')).json();area.replaceChildren();
   for(const file of items){
-   const line=create('div',null,'line'),get=create('button',file.name+' · '+Math.ceil(file.bytes/1024)+' KB'),del=create('button','Delete');
-   get.style.overflowWrap='anywhere';
+   const line=create('div',null,'file'),label=create('span',file.name,'name'),get=create('button','Save'),del=create('button','Delete');
+   label.append(create('small',file.bytes<1048576?Math.ceil(file.bytes/1024)+' KB':(file.bytes/1048576).toFixed(1)+' MB'));
+   get.setAttribute('aria-label','Save '+file.name);del.setAttribute('aria-label','Delete '+file.name);
    get.onclick=async()=>{try{
     const a=create('a');a.href=URL.createObjectURL(await (await files('download/'+file.name)).blob());a.download=file.name;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
    }catch(e){toast(e.message)}};
-   del.onclick=async()=>{if(confirm('Delete '+file.name+' from this projector?'))try{await files('delete/'+file.name,'POST',new Uint8Array(0));await inbox()}catch(e){toast(e.message)}};
-   line.append(get);if(data.controls)line.append(del);area.append(line)
+   del.onclick=async()=>{if(confirm('Delete '+file.name+' from the projector?'))try{await files('delete/'+file.name,'POST',new Uint8Array(0));toast('Deleted '+file.name);await inbox()}catch(e){toast(e.message)}};
+   line.append(label,get);if(data.controls)line.append(del);area.append(line)
   }
-  if(!items.length)area.textContent='Folder empty'
+  if(!items.length)area.append(create('div','No files yet','row'))
  }catch(e){toast(e.message)}
 }
-q('#browse').onclick=inbox;
 q('#upload').onchange=async e=>{
  const field=e.target,f=field.files[0];if(!f)return;
- field.disabled=true;
+ field.disabled=true;q('.pick').textContent='Uploading…';
  try{
   const name=f.name.replace(/[^A-Za-z0-9._-]/g,'_');
-  if(!/^[a-z0-9][a-z0-9_-]{0,69}\.(jpg|jpeg|png|webp|txt|pdf|mp3|mp4)$/i.test(name)||!f.size||f.size>12582912)throw Error('Use a short name and a supported file up to 12 MB');
+  if(!f.size||f.size>12582912)throw Error('This file is over 12 MB.');
+  if(!/^[a-z0-9][a-z0-9_-]{0,69}\.(jpg|jpeg|png|webp|txt|pdf|mp3|mp4)$/i.test(name))throw Error('Rename the file: letters, digits, - and _ only, and a supported type.');
   await files('upload/'+name,'POST',f);toast('Uploaded '+name);await inbox()
- }catch(err){toast(err.message)}finally{field.value='';field.disabled=false}
+ }catch(err){toast(err.message)}finally{field.value='';field.disabled=false;q('.pick').textContent='Upload a file'}
 };
-function render(){
- q('#nativeOpen').hidden=!data.controls||!!data.demo;
- q('#upload').hidden=q('label[for="upload"]').hidden=!data.controls;
- q('#transfer').hidden=!(data.files&&tab==='System');
- q('#subtitle').textContent=(data.controls?'Control':'Read only')+' · MQTT '+data.mqtt;
- q('#stamp').textContent=data.demo?'Simulation':'Local network · HTTP';
- q('#game').replaceChildren();row('gaming_mode',q('#game'));
- q('#cards').replaceChildren();
- for(const [k,m,n] of [['dmd_temp','dmd_margin','DMD'],['laser_max','laser_shutdown_margin','Hottest laser']]){
-  const a=create('div',null,'card'),v=by(k)?.value,d=by(m)?.value;
-  const valid=by('thermal_fresh')?.value==='ON'&&v!=null&&d!=null;
-  a.append(create('small',n),create('strong',valid?v+' / '+Number((+v + +d).toFixed(1))+' °C':'—',valid&&+d<=0?'bad':''));
-  q('#cards').append(a)
- }
- const nav=q('nav');nav.replaceChildren();
- for(const k of Object.keys(groups)){const b=create('button',k);b.setAttribute('aria-pressed',String(k===tab));b.onclick=()=>{tab=k;render()};nav.append(b)}
- q('#title').textContent=tab;
- q('#note').textContent=tab==='Picture'?'Choose manual colour on the projector for white point adjustments.':tab==='System'?'Trends cover this page session. Health readings are snapshots.':'';
- const rows=q('#rows');rows.replaceChildren();
- for(const [name,keys] of Object.entries(groups[tab])){
-  const d=create('details'),id=tab+'/'+name;d.open=expanded.get(id)??(['Health','Picture mode','Inputs','Audio output','Connection'].includes(name)||Object.keys(groups[tab]).length===1);
-  d.ontoggle=()=>{if(d.isConnected)expanded.set(id,d.open)};
-  d.append(create('summary',name));rows.append(d);
-  if(name==='Health'){trend(d,'dmd_temp');trend(d,'laser_max')}
-  if(name==='Cooling'){trend(d,'fan1_rpm');trend(d,'fan2_rpm')}
-  for(const key of keys.split(' '))row(key,d)
- }
- age()
-}
+
 q('#pair').onsubmit=async e=>{
- e.preventDefault();if(busy)return;const field=q('#code');q('#pair button').disabled=true;
+ e.preventDefault();const field=q('#code'),b=q('#pair button');b.disabled=true;q('#hint').textContent='';
  try{
   token=(await api('pair',field.value)).token;field.value='';
-  try{localStorage.setItem(storageKey,token)}catch{toast('Storage unavailable · temporary access')}
-  await load(true)
- }catch(x){q('#hint').textContent=x.message}finally{q('#pair button').disabled=false}
+  let kept=true;try{localStorage.setItem(storageKey,token)}catch{kept=false}
+  await load();if(!kept)toast('This browser does not store data. You will need a new code next time.')
+ }catch(x){q('#hint').textContent=x instanceof TypeError||x.name==='AbortError'?'The projector does not answer. Check that it is on and that Web control is on.':x.message}finally{b.disabled=false}
 };
-q('#refresh').onclick=()=>load(true);
-q('#lock').onclick=async()=>{try{await api('forget','1')}catch{toast('Cleared locally. Revoke on the projector too.')}logout()};
+q('#refresh').onclick=()=>load();
+q('#lock').onclick=async()=>{if(!confirm('Forget this phone? You will need a new pairing code to connect again.'))return;try{await api('forget','1')}catch{toast('Removed from this phone. Also choose Forget paired devices on the projector.')}logout()};
 q('#export').onclick=()=>{const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({data,historyRows},null,2)],{type:'application/json'}));a.download='JMGO-readings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-setInterval(age,1000);
-setInterval(()=>{if(data&&Date.now()-base>=900000)load()},30000);
+setInterval(status,1000);
+// The monitor on the projector samples by itself. The page only asks for its last sample, every 26 s and only while visible.
+let polled=Date.now();const poll=()=>{if(document.hidden||!token)return;polled=Date.now();load()};
+setInterval(()=>{if(Date.now()-polled>=(q('#offline').hidden?POLL:10000))poll()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-polled>3000)poll()});
 try{token=localStorage.getItem(storageKey)||''}catch{}
-if(token)load(true);
+if(token)load();
 </script></body></html>

@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3886').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.2.1'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3887').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.3.0'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.2.1,',names,'resource sets')
+print('JMGO Setting Pro 1.3.0,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -396,6 +396,9 @@ store.write_text(store.read_text()+'''
 # Count iris movements from the position that the service stores.
 once(base/'App.smali',start,start+
      '\n\n    invoke-static {p0}, Lcom/jmgo/setting/diagnostics/IrisWear;->start(Landroid/content/Context;)V')
+# Laser hours and dust detection, from the samples that the monitor already takes.
+once(base/'App.smali',start,start+
+     '\n\n    invoke-static {p0}, Lcom/jmgo/setting/diagnostics/LaserWear;->start(Landroid/content/Context;)V')
 # Use the temperatures that the service sends. Ask for them only when no recent message arrived.
 feed='Lcom/jmgo/setting/diagnostics/TempFeed;->'
 once(monitor,'''    const/16 v6, 0x105
@@ -530,3 +533,149 @@ scoped(track,'.method protected onDraw(Landroid/graphics/Canvas;)V','    .locals
 # Room for the whole explanation under a sound title.
 scoped(recovery/'SoundSettingsBridge.smali','.method private static root(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout;',
        '    const/4 p2, 0x2\n','    const/4 p2, 0x4\n')
+
+# Privacy: nothing may leave the projector for a third party on its own.
+# 1) Tencent Bugly, started by JMGO at every launch.
+import shutil
+crash=base/'App$init$1.smali'
+s=crash.read_text()
+s,n=re.subn(r'    iget-object p1, p0, Lcom/jmgo/setting/App\$init\$1;->this\$0:Lcom/jmgo/setting/App;\n\n'
+            r'    invoke-virtual \{p1\}, Landroid/app/Application;->getApplicationContext\(\)Landroid/content/Context;\n\n'
+            r'    move-result-object p1\n\n    const/4 v0, 0x0\n\n    const-string v1, "\w+"\n\n'
+            r'    invoke-static \{p1, v1, v0\}, Lcom/tencent/bugly/crashreport/CrashReport;->initCrashReport\([^\n]*\n\n','',s)
+assert n==1
+crash.write_text(s)
+shutil.rmtree(src/'smali_classes2/com/tencent/bugly')
+for name in ['libBugly.so','libBugly_Native.so']:
+    (src/'lib/armeabi-v7a'/name).unlink()
+# 2) The Settings+ report sent to a private server. The local event log stays.
+report=recovery/'SettingsPlusDiagnostics.smali'
+s=report.read_text()
+for name in ['createZip','lambda$sendOneTap$3','lambda$showMessage$2','lambda$upload$1','saveDownloads','sendOneTap',
+             'showMessage','upload','writeFile','writeSummary']:
+    s,n=re.subn(r'\.method [^\n]*\b'+re.escape(name)+r'\(.*?\n\.end method\n\n?','',s,flags=re.S)
+    assert n==1,(name,n)
+for name in ['CERTIFICATE_HOST','ENDPOINT','MAIN','UPLOADING']:
+    s,n=re.subn(r'\.field private static final '+name+r':[^\n]*\n\n?','',s)
+    assert n==1,name
+a=s.index('    .line 236\n'); b=s.index('    return-void',a)
+assert s[a:b].count('sput-object')==2
+report.write_text(s[:a]+s[b:])
+for i in (1,2,3): (recovery/f'SettingsPlusDiagnostics$$ExternalSyntheticLambda{i}.smali').unlink()
+# Its row in System, which was only hidden.
+extras=recovery/'SettingsPlusSystemExtras.smali'
+s=extras.read_text()
+a=s.index('    .line 83\n'); b=s.index('    .line 105\n',a)
+assert 'settingsplus_3830_diagnostics' in s[a:b] and ':cond' not in s[a:b] and ':try' not in s[a:b]
+s=s[:a]+s[b:]
+s,n=re.subn(r'\.method [^\n]*lambda\$attachSystemPage\$3\(.*?\n\.end method\n?','',s,flags=re.S)
+assert n==1
+extras.write_text(s)
+(recovery/'SettingsPlusSystemExtras$$ExternalSyntheticLambda1.smali').unlink()
+
+# 3) JMGO's name request, which carried the serial number and MAC addresses. The local default name and renaming stay.
+http=base/'http'
+once(base/'LifecycleDialog$registerObserve$3$needSyncRemoteHostName$1.smali',
+     '    invoke-static {}, Lcom/jmgo/setting/ConfigParseKt;->parseRemoteHostNameEnable()Z\n\n    move-result p1\n','    const/4 p1, 0x0\n')
+def cut(s,start,end):
+    assert s.count(start)==1 and s.count(end)==1,(start,end)
+    a=s.index(start); b=s.index(end); assert a<b
+    return s[:a]+s[b:]
+client=http/'RetrofitClient.smali'
+s=cut(client.read_text(),'    .line 4\n','    .line 8\n')
+s=cut(s,'    .line 13\n','    .line 18\n')
+for name in ['CONTENT_URL','contentOkClient','contentRetrofit']:
+    s,n=re.subn(r'\.field private static final '+name+r':.*?\n\.end field\n\n','',s,flags=re.S)
+    assert n==1,name
+s,n=re.subn(r'\.method public final getContentRetrofit\(.*?\n\.end method\n?','',s,flags=re.S)
+assert n==1
+client.write_text(s)
+repository=http/'repository/DeviceRepository.smali'
+s=cut(repository.read_text(),'    sget-object v0, Lcom/jmgo/setting/http/RetrofitClient;->INSTANCE:','    return-void\n.end method\n\n.method private constructor')
+s=cut(s,'.field private static final apiService:','\n# direct methods\n')
+s,n=re.subn(r'\.method [^\n]*access\$getApiService\$p\(.*?\n\.end method\n\n?','',s,flags=re.S)
+assert n==1
+s=cut(s,'    invoke-static {}, Lkotlinx/coroutines/Dispatchers;->getIO()','    sget-object p1, Lkotlin/Unit;->INSTANCE:')
+repository.write_text(s)
+for name in ['repository/DeviceRepository$syncMachineInfo$2','interceptor/HeadersInterceptor','api/DeviceApiService','entity/MachineInfo','resp/Response']:
+    (http/(name+'.smali')).unlink()
+
+# Freeze picture, Black screen and Shutdown timer as actions for the remote buttons. Existing assignments are not touched.
+remote=mqtt+'RemoteActions;->'
+S='Ljava/lang/String;'
+executor=base/'recovery/QuickActionExecutor.smali'
+quick=base/'recovery/QuickActionPicker.smali'
+def early(path,method,call,kind):
+    """Answer before the original code when the action is one of ours."""
+    s=path.read_text()
+    assert s.count(method+'\n')==1,(path,method)
+    a=s.index(method+'\n'); at=re.compile(r'    \.locals [1-9]\d*\n').search(s,a).end()
+    assert at<s.index('.end method',a)
+    back='return-object' if kind=='-object' else 'return'
+    path.write_text(s[:at]+f'''
+    invoke-static {call}
+    move-result{kind} v0
+    if-eqz v0, :remote_stock
+    {back} v0
+    :remote_stock
+'''+s[at:])
+early(executor,'.method public static executeAction(Landroid/content/Context;'+S+')Z','{p0, p1}, '+remote+'dispatch(Landroid/content/Context;'+S+')Z','')
+early(executor,'.method public static isInterceptAction('+S+')Z','{p0}, '+remote+'isAction('+S+')Z','')
+early(quick,'.method public static resolveActionLabel(Landroid/content/Context;'+S+')'+S,'{p1}, '+remote+'label('+S+')'+S,'-object')
+early(quick,'.method private static actionToPseudoPackage('+S+')'+S,'{p0}, '+remote+'pseudo('+S+')'+S,'-object')
+early(quick,'.method private static pseudoToAction('+S+')'+S,'{p0}, '+remote+'action('+S+')'+S,'-object')
+shortcuts=[('PICTURE_FREEZE_TOGGLE','__quick.picture_freeze__','Freeze picture','0x1080023','Any key except volume resumes.'),
+           ('BLACK_SCREEN_TOGGLE','__quick.black_screen__','Black screen','0x1080057','Sound continues. Any key except volume restores it.'),
+           ('SHUTDOWN_TIMER_CYCLE','__quick.shutdown_timer__','Shutdown timer','0x108002e','30 min, 1 h, 2 h, 3 h or off. Press again to change.')]
+java_names=(Path(__file__).resolve().parents[1]/'java/com/jmgo/setting/mqtt/RemoteActions.java').read_text()
+assert all('"'+x+'"' in java_names for row_ in shortcuts for x in row_[:3])
+# Remote buttons page: two parallel lists, one entry per register.
+bridge=recovery/'RemoteKeyBridge.smali'
+s=bridge.read_text()
+a=s.index('.method static constructor <clinit>()V'); b=s.index('.end method',a)
+body=s[a:b]
+assert body.count('    .locals 27\n')==1 and body.count('{v1 .. v26}')==2
+body=body.replace('    .locals 27\n','    .locals 30\n')
+parts=body.split('    filled-new-array/range {v1 .. v26}')
+for i,column in [(0,1),(1,0)]:
+    parts[i]+=''.join(f'    const-string v{27+n}, "{x[column]}"\n\n' for n,x in enumerate(shortcuts))
+bridge.write_text(s[:a]+'    filled-new-array/range {v1 .. v29}'.join(parts)+s[b:])
+tiles='''    const-string v3, "Gaming mode ON/OFF"
+
+    invoke-direct {v6, v7, v2, v3, v4}, Lcom/jmgo/setting/recovery/RemoteCompactPicker;->customAction(Landroid/widget/GridLayout;Ljava/lang/String;Ljava/lang/String;I)V
+'''
+once(picker,tiles,tiles+''.join(f'''
+    move-object/from16 v0, p0
+    move-object v1, v7
+    const-string v2, "{pseudo}"
+    const-string v3, "{label}"
+    const v4, {icon}
+    const-string v5, "{text}"
+    invoke-direct/range {{v0 .. v5}}, Lcom/jmgo/setting/recovery/RemoteCompactPicker;->customAction(Landroid/widget/GridLayout;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)V
+''' for _,pseudo,label,icon,text in shortcuts))
+# Colour and app buttons page.
+s=quick.read_text()
+at=s.index('    const-string v4, "quick_action_unassigned"')
+at=s.rindex('    const-string v8, "com.jmgo.setting.clone"',0,at)
+quick.write_text(s[:at]+''.join(f'''    const v8, {icon}
+    invoke-virtual {{v0, v8}}, Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable;
+    move-result-object v8
+    const-string v4, "quick_{action.lower()}"
+    const-string v5, "{label}"
+    const-string v6, "{pseudo}"
+    invoke-static {{v0, v8, v4, v5, v6}}, Lcom/jmgo/setting/recovery/QuickActionPicker;->makeEntry(Landroid/content/Context;Landroid/graphics/drawable/Drawable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/jmgo/setting/module/general/AppButton/ButtonApp;
+    move-result-object v7
+    invoke-virtual {{v2, v7}}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+''' for action,pseudo,label,icon,_ in shortcuts)+s[at:])
+# Before every other key handler: menus cannot be seen while the picture is held.
+keys='    invoke-static {p0, p1}, Lcom/jmgo/setting/recovery/LaserIdleController;->key(Landroid/content/Context;Landroid/view/KeyEvent;)V'
+once(a11y,keys,keys+'\n\n    invoke-static {p0, p1}, '+remote+'''key(Landroid/content/Context;Landroid/view/KeyEvent;)Z
+
+    move-result v0
+
+    if-eqz v0, :remote_visible
+
+    return v0
+
+    :remote_visible''')

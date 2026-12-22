@@ -20,6 +20,9 @@ public final class Protection {
     /** Called by Monitor with the line it has just read. */
     public static String tach(String raw) { return rules.tach(raw,SystemClock.elapsedRealtime()); }
 
+    /** Three zero readings in a row while the firmware asks the fan to turn. For display. */
+    static boolean stopped(int fan,double duty) { return rules.stopped(fan,duty); }
+
     /** Called by JmgoTempEventStore before its own checks, on each new sample. */
     public static void sample(Object store,JSONObject data) {
         try {

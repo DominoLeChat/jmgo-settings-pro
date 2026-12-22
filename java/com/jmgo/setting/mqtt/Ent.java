@@ -120,6 +120,14 @@ final class Ent {
         add(new Ent("iris_moves_today","Iris movements today","health",7).sum().diag().icon("mdi:camera-iris"));
         add(new Ent("iris_moves","Iris movements","health",7).sum().diag().icon("mdi:camera-iris"));
         add(new Ent("iris_steps","Iris motor steps","health",7).sum().diag().icon("mdi:camera-iris"));
+        add(new Ent("laser_hours","Laser hours","health",7).unit("h").dc("duration").sum().diag().icon("mdi:timer-sand"));
+        add(new Ent("laser_hours_75","Laser at 75–100 %","health",7).unit("h").dc("duration").sum().diag().icon("mdi:timer-sand"));
+        add(new Ent("laser_hours_50","Laser at 50–75 %","health",7).unit("h").dc("duration").sum().diag().icon("mdi:timer-sand"));
+        add(new Ent("laser_hours_25","Laser at 25–50 %","health",7).unit("h").dc("duration").sum().diag().icon("mdi:timer-sand"));
+        add(new Ent("laser_hours_0","Laser below 25 %","health",7).unit("h").dc("duration").sum().diag().icon("mdi:timer-sand"));
+        add(new Ent("cooling_check","Cooling check","health",7).diag().icon("mdi:fan-alert"));
+        add(new Ent("cooling_extra","Extra cooling effort","health",7).unit("%").meas().diag().icon("mdi:fan-plus"));
+        add(new Ent("cooling_dust","Dust suspected","health",7).bin().dc("problem").diag());
         add(new Ent("mcu_lsr_version","Iris / LSR MCU version","health",7).diag());
         add(new Ent("mcu_motor_version","Motor MCU version","health",7).diag());
         add(new Ent("mcu_lsr_status","Iris / LSR MCU","health",7).diag());
