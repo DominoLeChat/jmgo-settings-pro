@@ -34,6 +34,9 @@ final class Sources {
     private static final String OEM = "com.jmgo.setting.recovery.OemSoundBinderClient";
     private static final String MON = "io.github.jmgotemp.Monitor";
 
+    /** Seconds. The service measures about every 10 s and the shared sample lives 25 s. */
+    private static final int FRESH = 90;
+
     private final Context c;
     private final MqttService svc;
     private JSONObject mon;          // per-cycle Monitor snapshot
@@ -46,7 +49,8 @@ final class Sources {
     private static volatile JSONObject shared;
     private static volatile long sharedTime;
     private static final Object SAMPLING=new Object();
-    static boolean due() {return shared==null || SystemClock.elapsedRealtime()-sharedTime>=900000;}
+    /** The monitor runs with the app. Taking its last sample reads nothing more from the projector. */
+    static boolean due() {return shared==null || SystemClock.elapsedRealtime()-sharedTime>=25000;}
     JSONObject monitor() {
         if (mon!=null) return mon;
         synchronized (SAMPLING) {
@@ -64,6 +68,11 @@ final class Sources {
         boolean acquired = false;
         try {
             m = Rf.scall(MON, "get", c);
+            Object ready = Rf.call(m, "latest");
+            if (ready instanceof JSONObject) {
+                long age = System.currentTimeMillis() / 1000 - ((JSONObject) ready).optLong("ts", 0);
+                if (age >= 0 && age <= 10 && !((JSONObject) ready).has("error")) return mon = (JSONObject) ready;
+            }
             final CountDownLatch latch = new CountDownLatch(1);
             Class<?> li = Class.forName(MON + "$Listener");
             l = Proxy.newProxyInstance(li.getClassLoader(), new Class<?>[]{li}, new InvocationHandler() {
@@ -132,7 +141,7 @@ final class Sources {
         synchronized(Sources.class){
             long now=SystemClock.elapsedRealtime();
             long[] r=states.get(idx);
-            if(r==null || now-r[0]>=900000) {
+            if(r==null || now-r[0]>=(r[1]<0 ? 60000 : 900000)) {
                 states.put(idx,new long[]{now,-1});
                 r=new long[]{now,direct(idx)};
                 states.put(idx,r);
@@ -148,12 +157,17 @@ final class Sources {
         if ("health".equals(e.group)) {
             if (e.key.startsWith("mcu_") || e.key.equals("lsr_reported"))
                 return com.jmgo.setting.diagnostics.DblWake.supported() ? Health.mcu().get(e.key) : null;
+            switch(e.key) {
+                case "iris_moves_today": return com.jmgo.setting.diagnostics.IrisWear.today();
+                case "iris_moves": return com.jmgo.setting.diagnostics.IrisWear.total();
+                case "iris_steps": return com.jmgo.setting.diagnostics.IrisWear.steps();
+            }
             JSONObject t=thermal(), limits=monitor().optJSONObject("limits");
             long age=System.currentTimeMillis()/1000-monitor().optLong("ts",0);
-            if(e.key.equals("sample_age")) return age>=0 && monitor().optLong("ts",0)>0?Long.toString(age):null;
-            boolean fresh=age>=0 && age<=930 && t.optBoolean("fresh") && !monitor().has("error");
+            if(e.key.equals("sample_age")) return age>=0 && monitor().optLong("ts",0)>0?Long.toString(age+t.optInt("age")):null;
+            boolean fresh=age>=0 && age<=FRESH && t.optInt("age")<=FRESH && t.optBoolean("fresh") && !monitor().has("error");
             if (e.key.equals("thermal_fresh")) return onOff(fresh);
-            if (e.key.equals("aperture_f")) return age>=0 && age<=930 ? num(monitor().opt("aperture"),1) : null;
+            if (e.key.equals("aperture_f")) return age>=0 && age<=FRESH ? num(monitor().opt("aperture"),1) : null;
             if (e.key.equals("laser_max")) return fresh ? num(t.opt("laser_max"),1) : null;
             boolean dmd=e.key.equals("dmd_margin");
             String limit=dmd ? "dmd_shutdown" : e.key.equals("laser_margin") ? "laser_derate" : "laser_shutdown";

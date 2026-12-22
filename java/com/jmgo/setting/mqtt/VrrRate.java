@@ -107,7 +107,7 @@ public final class VrrRate {
                 caption = new TextView(s);
                 caption.setTextColor(ACTIVE);
                 caption.setGravity(Gravity.CENTER_HORIZONTAL);
-                caption.setSingleLine(true);
+                caption.setMaxLines(1);
                 caption.setIncludeFontPadding(false);
                 caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
                 place = new WindowManager.LayoutParams(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
