@@ -26,7 +26,7 @@ public final class HeatRulesTest {
         r=new HeatRules();
         r.tach("0 0",0); r.tach("0 0",30000); r.tach("0 0",500000); eq(r.stopped(0,25),false);
 
-        eq(HeatRules.early(54.9,58),false); eq(HeatRules.early(55,58),true);
+        eq(HeatRules.early(55.4,58),false); eq(HeatRules.early(55.5,58),true);
         eq(HeatRules.early(Double.NaN,58),false); eq(HeatRules.early(57,Double.NaN),false);
 
         r=new HeatRules();

@@ -393,3 +393,48 @@ store.write_text(store.read_text()+'''
     return-void
 .end method
 ''')
+# Count iris movements from the position that the service stores.
+once(base/'App.smali',start,start+
+     '\n\n    invoke-static {p0}, Lcom/jmgo/setting/diagnostics/IrisWear;->start(Landroid/content/Context;)V')
+# Use the temperatures that the service sends. Ask for them only when no recent message arrived.
+feed='Lcom/jmgo/setting/diagnostics/TempFeed;->'
+once(monitor,'''    const/16 v6, 0x105
+
+    invoke-direct {v1, v6}, Lio/github/jmgotemp/Monitor;->getString(I)Ljava/lang/String;''',
+     '    invoke-direct {v1}, Lio/github/jmgotemp/Monitor;->temperatures()Ljava/lang/String;')
+once(monitor,'''    const-string v6, "age"
+
+    const/4 v9, 0x0
+
+    invoke-virtual {v7, v6, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;''',
+     '''    const-string v6, "age"
+
+    invoke-static {}, '''+feed+'''age()I
+
+    move-result v9
+
+    invoke-virtual {v7, v6, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
+
+    const/4 v9, 0x0''')
+monitor.write_text(monitor.read_text()+'''
+.method private temperatures()Ljava/lang/String;
+    .locals 1
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Exception;
+        }
+    .end annotation
+    invoke-direct {p0}, Lio/github/jmgotemp/Monitor;->dlp()Landroid/os/IBinder;
+    move-result-object v0
+    invoke-static {v0}, '''+feed+'''latest(Landroid/os/IBinder;)Ljava/lang/String;
+    move-result-object v0
+    if-nez v0, :clean
+    const/16 v0, 0x105
+    invoke-direct {p0, v0}, Lio/github/jmgotemp/Monitor;->getString(I)Ljava/lang/String;
+    move-result-object v0
+    :clean
+    invoke-static {v0}, '''+feed+'''clean(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+''')
