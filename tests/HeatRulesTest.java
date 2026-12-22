@@ -5,21 +5,19 @@ public final class HeatRulesTest {
         if (a==null ? b!=null : !a.equals(b)) throw new AssertionError(a+" != "+b);
     }
     public static void main(String[] args) {
-        eq(HeatRules.rpm(20000),3000); eq(HeatRules.rpm(40000),1500); eq(HeatRules.rpm(0),0); eq(HeatRules.rpm(-1),0);
-
         HeatRules r=new HeatRules();
-        eq(r.tach("20000 30000 \n",0),"3000 2000");
-        eq(r.tach("20000",30000),"3000");
+        eq(r.tach("3000 2100 \n",0),"3000 2100");
+        eq(r.tach("3000",30000),"3000");
         eq(r.tach("10000 10000 10000 10000\n",60000),null);
-        eq(r.tach("10000 20000",60000),"6000 3000");
+        eq(r.tach("10000 3000",60000),"10000 3000");
         for (String s : new String[]{null,""," \n","error","1x 2"}) eq(r.tach(s,60000),null);
 
         // A stop needs three readings in a row and a fan that should be turning.
         r=new HeatRules();
-        eq(r.tach("0 20000",0),"0 3000"); r.tach("0 20000",30000); eq(r.stopped(0,25),false);
-        r.tach("0 20000",60000); eq(r.stopped(0,25),true); eq(r.stopped(1,25),false);
+        eq(r.tach("0 3000",0),"0 3000"); r.tach("0 3000",30000); eq(r.stopped(0,25),false);
+        r.tach("0 3000",60000); eq(r.stopped(0,25),true); eq(r.stopped(1,25),false);
         eq(r.stopped(0,0),false); eq(r.stopped(0,Double.NaN),false);
-        r.tach("21000 20000",90000); eq(r.stopped(0,25),false);
+        r.tach("2900 3000",90000); eq(r.stopped(0,25),false);
         r.tach("0 0",120000); r.tach("0 0",150000); r.tach("10000 10000",180000); r.tach("0 0",210000);
         eq(r.stopped(0,25),false);
         // Readings from before a long pause do not count.

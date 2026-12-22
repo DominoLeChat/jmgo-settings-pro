@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/tests
-          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/{DblCheck,DblThermal}.java tests/DblCheckTest.java java/com/jmgo/setting/diagnostics/HeatRules.java tests/HeatRulesTest.java java/com/jmgo/setting/diagnostics/{FeedClock,IrisCount}.java tests/FeedClockTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java java/com/jmgo/setting/mqtt/VrrRules.java tests/VrrRulesTest.java
+          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/{DblCheck,DblThermal}.java tests/DblCheckTest.java java/com/jmgo/setting/diagnostics/HeatRules.java tests/HeatRulesTest.java java/com/jmgo/setting/diagnostics/{FeedClock,IrisCount}.java tests/FeedClockTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LightRecord.java tests/LightRecordTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java java/com/jmgo/setting/mqtt/VrrRules.java tests/VrrRulesTest.java
           java -cp work/tests com.jmgo.setting.mqtt.LocalTest
           java -cp work/tests com.jmgo.setting.mqtt.VrrRulesTest
           javac -cp work/tests -d work/tests java/com/jmgo/setting/mqtt/VisualGuide.java tests/GuideTest.java
@@ -60,13 +60,14 @@ jobs:
           java -cp work/tests com.jmgo.setting.diagnostics.WakeTraceTest
           java -cp work/tests com.jmgo.setting.diagnostics.ControllerReportTest
           java -cp work/tests com.jmgo.setting.diagnostics.LightTraceTest
+          java -cp work/tests com.jmgo.setting.diagnostics.LightRecordTest
           java -cp work/tests com.jmgo.setting.diagnostics.LsrCheckTest
           bash scripts/prepare.sh
           bash scripts/build.sh
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3885' versionName='JMGO Setting Pro 1.2.0'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3886' versionName='JMGO Setting Pro 1.2.1'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -102,7 +103,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.2.0-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.2.1-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -139,7 +140,7 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.2.0.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.2.1.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
           cp staging/JMGO-Focus-UHD.png staging/hcfr.py staging/hcfr-relay.ps1 dist/
@@ -149,10 +150,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.2.0
-          title="JMGO Setting Pro 1.2.0"
+          tag=v1.2.1
+          title="JMGO Setting Pro 1.2.1"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3885. Temperatures sent by the JMGO service, fresher Home Assistant values, iris movement counter, first laser alert at 55.5 °C, measured VRR rate and JMGO style on the remaining screens. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3886. Fan speed shown in real RPM again, one-minute recording of laser levels and iris position in DLP diagnostics. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0

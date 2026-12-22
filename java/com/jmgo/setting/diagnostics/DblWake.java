@@ -215,6 +215,7 @@ public final class DblWake extends BroadcastReceiver {
     private static void receive(Context c,boolean off,boolean boot,boolean androidOn,String reason) {
         if (off) {
             LsrPanel.sleep();
+            LightRecorder.sleep();
             stale();
             if (worker!=null) worker.removeCallbacks(verify);
             com.jmgo.setting.mqtt.Management.sleep();

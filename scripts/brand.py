@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3885').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.2.0'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3886').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.2.1'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.2.0,',names,'resource sets')
+print('JMGO Setting Pro 1.2.1,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -306,7 +306,7 @@ prot='Lcom/jmgo/setting/diagnostics/Protection;->'
 start='    invoke-static {p0}, Lcom/jmgo/setting/recovery/AutoRestore;->start(Landroid/content/Context;)V'
 once(base/'App.smali',start,start+
      '\n\n    invoke-static {p0}, Lcom/jmgo/setting/recovery/JmgoTempTelemetryKeeper;->ensure(Landroid/content/Context;)V')
-# The tachometer file holds microseconds per turn. Convert before anything uses it.
+# Watch the tachometer line for a stopped fan. Its values are already RPM.
 tach='''    const-string v0, "/sys/class/jmgo_fan/tachometer"
 
     invoke-static {v0}, Lio/github/jmgotemp/Monitor;->readFile(Ljava/lang/String;)Ljava/lang/String;
@@ -383,7 +383,7 @@ scoped(overlay,show,'    invoke-static {p0}, Lcom/jmgo/setting/recovery/JmgoTemp
        '    invoke-static {p0, p1}, '+prot+'banner(Landroid/content/Context;Ljava/lang/String;)Z')
 missing='    const-string p0, "Overlay permission missing; warning saved in journal only"'
 scoped(overlay,show,missing,'    invoke-static {p0, p2}, '+prot+'fallback(Landroid/content/Context;Ljava/lang/String;)V\n\n'+missing)
-# Convert the fan speeds already stored. Keep the database version, so an older app can still open it.
+# Restore the fan speeds stored by 1.1.8 to 1.2.0. Keep the database version, so an older app can still open it.
 store=recovery/'JmgoTempHistoryStore.smali'
 store.write_text(store.read_text()+'''
 .method public onOpen(Landroid/database/sqlite/SQLiteDatabase;)V

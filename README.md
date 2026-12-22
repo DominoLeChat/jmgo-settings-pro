@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.9 | Install 1.2.0 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.2.0 | Install 1.2.1 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.2.0.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.2.1.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.2.0.apk
-adb install -r JMGO-Setting-Pro-1.2.0.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.2.1.apk
+adb install -r JMGO-Setting-Pro-1.2.1.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,11 +65,16 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.2.0 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.2.1 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
+
+## 1.2.1 · Fan speed fix and iris / DBL recording
+
+- **Fan speed is correct again.** Versions 1.1.8 to 1.2.0 showed five-digit values: they converted a number that the driver already reports in RPM. The stored seven-day history is restored. Home Assistant keeps the wrong values that it recorded with those versions. The stopped-fan alert was not affected, because a stopped fan reads zero either way.
+- **Iris and AI DBL recording.** **DLP diagnostics → Iris / DBL** records the laser levels and the iris position for one minute and shows the lowest level reached, how smooth the changes are and how the colours drift. It only reads. See [Iris and AI DBL recording](#iris-and-ai-dbl-recording).
 
 ## 1.2.0 · Fresher temperatures and iris wear
 
@@ -169,7 +174,7 @@ The temperature monitor now starts with the app and runs while the screen is on.
 - **Lasers:** a first alert appears 2.5 °C before the firmware reduces brightness (55.5 °C on most KD11CN units), then a second one at 1.5 °C. An alert that is already due at the first reading is no longer ignored.
 - **Fans:** an alert appears when a fan that should be turning reads zero three times in a row, which takes about a minute. The firmware itself only reports a stopped fan above 30 % duty.
 - **Banner:** laser, DMD and fan banners are on by default. Your earlier choice is kept, and the existing banner switch still turns them all off. Processor banners only appear if you turned the banner on yourself.
-- **Fan speed:** the driver reports microseconds per turn, which earlier versions showed as RPM. Speeds are now converted with the firmware's own formula, and the stored seven-day history is converted once. Home Assistant keeps the old values it already recorded.
+- **Fan speed:** the driver reports RPM directly, and the app shows that value.
 - **Lens temperature** is read every 30 seconds, because each reading triggers five measurements.
 
 These alerts only inform you. They never change brightness, fans or any other setting. Stock layout still turns the monitor off.
@@ -196,6 +201,14 @@ On KD11CN firmware 1.1.52.6, use the same manual colour temperature and DUV cont
 Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. The chip check is not used here. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
 
 To verify on the projector, close the editor, switch DBL, then reopen it and check both numbers. Switch back and repeat after restarting the app. Hardware validation is pending.
+
+### Iris and AI DBL recording
+
+**DLP diagnostics → Iris / DBL** shows the positions that the JMGO service stored for both iris motors, the dynamic iris setting, the laser groups and the firmware's own dark or bright scene flag. **Record 60s** then reads the driver's RGB levels and the lens iris position four times a second for one minute, after a delay of five seconds to close the menu. A message announces the end.
+
+The last four recordings stay on the page until the app restarts. Each one gives the lowest, average and highest level, the biggest step between two samples, how often the level changes direction, the average RGB values per level with the red and blue drift from the brightest level, and the time spent at each aperture. To compare, play the same scene with AI DBL on and off.
+
+Recording only reads. It does not use the driver selector shared with the DMD temperature, never moves the iris and never changes the lasers. It stops when the projector sleeps, when the AI DBL or dynamic iris setting changes, or when the levels cannot be read. All-zero samples are counted apart, because the driver can also print zeros after a failed read. Values are driver codes, not measured light, and the TI guide says that they stay readable while AI DBL controls the lasers. This has not been tested on a projector.
 
 ### AI DBL chip check
 

@@ -150,8 +150,8 @@ public final class Dlp {
         void paint(Button b,boolean focus) {
             Skin.button(b);
         }
-        boolean wakePage,tracePage;
-        Button history;
+        boolean wakePage,tracePage,lightPage;
+        Button history,light,record,lsr;
         volatile boolean closed;
         String feedback="";
         Button page,read,restart,check;
@@ -163,7 +163,7 @@ public final class Dlp {
                     "Read again in "+((nextRead-now+999)/1000)+"s",Toast.LENGTH_SHORT).show();
                 return;
             }
-            wakePage=tracePage=false;
+            wakePage=tracePage=lightPage=false;
             nextRead=now+60000;
             long epoch=DblWake.epoch();
             ControllerReport result=new ControllerReport(now);
@@ -179,7 +179,7 @@ public final class Dlp {
                             report=result;
                             shown=latest;
                         }
-                        if (!wakePage && !tracePage) render();
+                        if (!wakePage && !tracePage && !lightPage) render();
                     });
                 }
                 public void run() {
@@ -212,12 +212,17 @@ public final class Dlp {
             if (ref!=null) message+="\n\nMarked snapshot · "+ref.report()+"\n"+ref.details;
             if (page!=null) {
                 history.setText(tracePage?"Controller":"RGB trace");
+                light.setText(lightPage?"Controller":"Iris / DBL");
+                if (!lightPage && record.hasFocus()) refresh.requestFocus();
+                record.setVisibility(lightPage?View.VISIBLE:View.GONE);
+                lsr.setVisibility(lightPage?View.GONE:View.VISIBLE);
                 restart.setVisibility(wakePage?View.VISIBLE:View.GONE);
                 check.setVisibility(wakePage?View.VISIBLE:View.GONE);
                 page.setText(wakePage?"Controller":"Wake log");
                 String wake="Chip check on boot / wake · "+(DblWake.checking(context)?"ON":"OFF")+
                     "\nRestart AI DBL on boot / wake · "+(DblWake.enabled(context)?"ON":"OFF");
                 if (tracePage) message=trace.show(SystemClock.elapsedRealtime());
+                else if (lightPage) message=DblWake.chipStatus(context)+"\n\n"+LightRecorder.show(context);
                 else if (wakePage) message=wake+"\n"+DblWake.status(context);
                 else {
                     String info=report==null?"Select Read DLP to check the chip and service settings":
@@ -264,9 +269,14 @@ public final class Dlp {
             refresh=action("Refresh",v -> { shown=latest; render(); });
             if (DblWake.supported()) {
                 read=action("Read DLP",v -> readOnce());
-                action("LSR",v -> LsrPanel.open(anchor));
-                history=action("RGB trace",v -> { tracePage=!tracePage; wakePage=false; render(); });
-                page=action("Wake log",v -> { wakePage=!wakePage; tracePage=false; render(); });
+                lsr=action("LSR",v -> LsrPanel.open(anchor));
+                history=action("RGB trace",v -> { tracePage=!tracePage; wakePage=lightPage=false; render(); });
+                page=action("Wake log",v -> { wakePage=!wakePage; tracePage=lightPage=false; render(); });
+                light=action("Iris / DBL",v -> { lightPage=!lightPage; wakePage=tracePage=false; render(); });
+                record=action("Record 60s",v -> {
+                    Toast.makeText(context,LightRecorder.start(context),Toast.LENGTH_LONG).show();
+                    render();
+                });
             }
             mark=action("Mark",v -> {
                 if (shown!=null && shown.usable && shown.age()<=30) {

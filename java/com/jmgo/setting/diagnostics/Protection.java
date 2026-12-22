@@ -60,25 +60,29 @@ public final class Protection {
         catch (RuntimeException e) { Log.w(TAG,"Warning not shown",e); }
     }
 
-    /** Converts the fan speeds stored by older versions, once. The marker is in the same database and transaction. */
+    /**
+     * Versions 1.1.8 to 1.2.0 took the RPM of the driver for a duration and stored 60,000,000 / RPM, also for the older
+     * rows. Restores the real speeds, once. The markers are in the same database and transaction.
+     */
     public static void history(SQLiteDatabase db) {
         if (db.isReadOnly()) return;
         db.beginTransaction();
         try {
-            boolean done;
-            try (Cursor c=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fan_rpm'",null)) {
-                done=c.moveToFirst();
-            }
-            if (!done) {
-                db.execSQL("CREATE TABLE fan_rpm (done INTEGER)");
-                db.execSQL(HISTORY_SQL);
+            if (!table(db,"fan_direct")) {
+                db.execSQL("CREATE TABLE fan_direct (done INTEGER)");
+                if (table(db,"fan_rpm")) db.execSQL(HISTORY_SQL);
             }
             db.setTransactionSuccessful();
-        } catch (RuntimeException e) { Log.w(TAG,"Fan history not converted",e); }
+        } catch (RuntimeException e) { Log.w(TAG,"Fan history not restored",e); }
         finally { db.endTransaction(); }
+    }
+    private static boolean table(SQLiteDatabase db,String name) {
+        try (Cursor c=db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",new String[]{name})) {
+            return c.moveToFirst();
+        }
     }
     static final String HISTORY_SQL="UPDATE samples SET "+column("fan1")+","+column("fan2");
     private static String column(String c) {
-        return c+"=CASE WHEN "+c+"="+HeatRules.ASLEEP+" THEN NULL WHEN "+c+">0 THEN ROUND(60000000.0/"+c+") ELSE "+c+" END";
+        return c+"=CASE WHEN "+c+">0 THEN ROUND(60000000.0/"+c+") ELSE "+c+" END";
     }
 }
