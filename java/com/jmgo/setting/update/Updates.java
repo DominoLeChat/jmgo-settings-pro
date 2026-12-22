@@ -140,7 +140,11 @@ public final class Updates {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));
                     } catch (RuntimeException e) {
                         toast(c,"Could not open Android installer. Install the APK from GitHub Releases.");
+                        return;
                     }
+                    // The menu is an overlay: left open, it stays above the installer and keeps the remote.
+                    // Close it only now, since a visible window is what lets the app start an activity.
+                    com.jmgo.setting.mqtt.PhoneMenu.close();
                 });
             } catch (Exception e) {
                 tmp.delete();

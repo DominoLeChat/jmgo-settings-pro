@@ -22,6 +22,18 @@ public final class PhoneMenu {
         windows.removeIf(ref->ref.get()==null||ref.get()==d);
         windows.add(new WeakReference<>(d));
     }
+    /** Close every tracked window, newest first, so an Android screen opened from the menu is not covered by it. */
+    public static void close(){
+        for(int i=windows.size()-1;i>=0;i--){
+            Dialog d=windows.get(i).get();
+            if(d==null||!d.isShowing())continue;
+            // The Home key sets this reason too: the next opening starts from the first page.
+            if(d.getClass().getName().equals("com.jmgo.setting.LifecycleDialog"))
+                try{Rf.call(d,"setDismissReason","backkey");}
+                catch(Exception e){android.util.Log.w("SettingPro","Dismiss reason",e);}
+            d.dismiss();
+        }
+    }
     static Window owner(View v){
         for(WeakReference<Dialog> ref:windows){
             Dialog d=ref.get();
