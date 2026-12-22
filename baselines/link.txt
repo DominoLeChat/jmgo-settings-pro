@@ -112,11 +112,8 @@ ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeBoundReplayBuf
 ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeBoundReplayBuffer; get()Ljava/lang/Object; (from Lio/reactivex/subjec <- ReplaySubject$SizeBoundReplayBuffer; 
 ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeAndTimeBoundReplayBuffer; compareAndSet(Ljava/lang/Object;Ljava/lang/ <- ReplaySubject$SizeAndTimeBoundReplayBuffer; 
 ABSTRACT_NOT_IMPLEMENTED Lio/reactivex/subjects/ReplaySubject$SizeAndTimeBoundReplayBuffer; get()Ljava/lang/Object; (from Lio/reactivex <- ReplaySubject$SizeAndTimeBoundReplayBuffer; 
-ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/bq; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- bq; 
-ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/bu; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- bu; 
-ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/br; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- br; 
-ABSTRACT_NOT_IMPLEMENTED Lcom/tencent/bugly/proguard/bo; a(Ljava/lang/StringBuilder;I)V (from Lcom/tencent/bugly/proguard/m;) <- bo; 
 ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/net/wifi/ApiScanResult; toString()Ljava/lang/String; (from Lcom/jmgo/systemlibrary/net <- ApiScanResult; 
 ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/storage/SysStorageVolumeImpl; equals(Ljava/lang/Object;)Z (from Lcom/jmgo/systemlibrar <- SysStorageVolumeImpl; 
 ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/storage/SysStorageVolumeImpl; hashCode()I (from Lcom/jmgo/systemlibrary/storage/IStora <- SysStorageVolumeImpl; 
 ABSTRACT_NOT_IMPLEMENTED Lcom/jmgo/systemlibrary/storage/SysStorageVolumeImpl; toString()Ljava/lang/String; (from Lcom/jmgo/systemlibra <- SysStorageVolumeImpl; 
+MISSING_METHOD           Lcom/jmgo/setting/recovery/JmgoTempHistoryStore;->getWritableDatabase()Landroid/database/sqlite/SQLiteDatabase <- JmgoTempHistoryStore; 
