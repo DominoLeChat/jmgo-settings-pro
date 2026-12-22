@@ -75,6 +75,9 @@ The check contacts GitHub without a GitHub account or token. It only updates thi
 
 Nothing in this version has been tested on a projector yet.
 
+- **VRR rate in the gaming bar.** While JMGO's gaming bar is open, the measured rate appears under its VRR tile, for example **118 Hz**, and refreshes four times a second. Nothing appears when VRR is inactive. This needs the Setting Pro accessibility service, already used for the remote buttons.
+- **Picture → Show VRR rate** turns on an overlay that JMGO built into the firmware and left off. It shows **FPS 118** at the top left of HDMI sources for as long as VRR is active. It is off by default. The projector remembers it, so turn it off before removing the app if you no longer want it.
+
 ## 1.1.9 · AI DBL state on the switch
 
 The **AI dynamic black 2.0** switch now carries a badge with the last state read from the DLP chip.

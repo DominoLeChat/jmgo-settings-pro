@@ -39,8 +39,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/tests
-          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/{DblCheck,DblThermal}.java tests/DblCheckTest.java java/com/jmgo/setting/diagnostics/HeatRules.java tests/HeatRulesTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java
+          javac -d work/tests java/com/jmgo/setting/update/Release.java tests/ReleaseTest.java java/com/jmgo/setting/diagnostics/DblCycle.java tests/DblCycleTest.java java/com/jmgo/setting/diagnostics/{DblCheck,DblThermal}.java tests/DblCheckTest.java java/com/jmgo/setting/diagnostics/HeatRules.java tests/HeatRulesTest.java java/com/jmgo/setting/diagnostics/WakeTrace.java tests/WakeTraceTest.java java/com/jmgo/setting/diagnostics/ControllerReport.java tests/ControllerReportTest.java java/com/jmgo/setting/diagnostics/LightTrace.java tests/LightTraceTest.java java/com/jmgo/setting/diagnostics/LsrCheck.java tests/LsrCheckTest.java java/com/jmgo/setting/mqtt/WhitePoint.java tests/WhitePointTest.java java/com/jmgo/setting/mqtt/{Transfer,LocalHttp,Ent,Health,Controls}.java tests/LocalTest.java java/com/jmgo/setting/mqtt/VrrRules.java tests/VrrRulesTest.java
           java -cp work/tests com.jmgo.setting.mqtt.LocalTest
+          java -cp work/tests com.jmgo.setting.mqtt.VrrRulesTest
           javac -cp work/tests -d work/tests java/com/jmgo/setting/mqtt/VisualGuide.java tests/GuideTest.java
           java -cp work/tests com.jmgo.setting.mqtt.GuideTest
           python3 scripts/uhd-target.py
