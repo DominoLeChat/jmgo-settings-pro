@@ -10,7 +10,7 @@ public final class LightRecordTest {
         same(java.util.Arrays.toString(LightRecord.parse("R1023G950B920C0\n")),"[1023, 950, 920]");
         same(java.util.Arrays.toString(LightRecord.parse("R1G2B3")),"[1, 2, 3]");
         for (String bad:new String[]{null,"","R1G2","error","R-1G2B3","R123456G1B1"}) same(LightRecord.parse(bad),null);
-        same(LightRecord.stop(0),"F/2"); same(LightRecord.stop(148),"F/4");
+        same(LightRecord.stop(0),"F/2"); same(LightRecord.stop(1),"F/2"); same(LightRecord.stop(148),"F/4");
         same(LightRecord.stop(120),"position 120"); same(LightRecord.stop(-1),"—");
         has(new LightRecord("Empty").show(),"0 samples");
 
@@ -42,6 +42,11 @@ public final class LightRecordTest {
         LightRecord up=new LightRecord("Up");
         for (int i=0;i<=40;i++) up.add(i*1500,new int[]{400+3*i,400+3*i,400+3*i},0);
         has(up.show(),"direction   0 per minute");
+
+        // The dynamic iris stores 1 at F/2.
+        LightRecord open=new LightRecord("Open");
+        open.add(0,full,1); open.add(250,full,100);
+        has(open.show(),"F/2 50 %"); no(open.show(),"other");
 
         // A failed read must not look like a black picture or a big step.
         LightRecord gap=new LightRecord("Gap");
