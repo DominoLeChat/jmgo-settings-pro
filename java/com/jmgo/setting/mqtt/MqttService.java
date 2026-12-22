@@ -90,6 +90,9 @@ public final class MqttService {
         } catch (Throwable t) { Log.w(TAG, "apply failed: " + t); }
     }
 
+    /** The AI DBL state reported by the chip changed. Does nothing unless MQTT runs. */
+    public static void chipRead() { MqttService s = inst; if (s != null && s.st.enabled()) s.mark("ai_dbl_chip"); }
+
     public static synchronized MqttService get(Context c) { if (inst == null) inst = new MqttService(c); return inst; }
 
     public String statusText() {

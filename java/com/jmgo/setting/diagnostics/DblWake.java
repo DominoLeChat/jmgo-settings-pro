@@ -19,7 +19,7 @@ public final class DblWake extends BroadcastReceiver {
     private static final String TAG="JMGO_DBL_WAKE";
     private static final String STR_ON="com.jmgo.action.STR_SCREEN_ON";
     private static final String STR_OFF="com.jmgo.action.STR_SCREEN_OFF";
-    private static final String PREF="dbl_wake_105";
+    private static final String PREF="dbl_wake_105", SETTING="dynamic_black_enabled";
     private static final AtomicLong adjustments=new AtomicLong();
     private static volatile Handler worker;
     private static volatile long generation;
@@ -82,11 +82,50 @@ public final class DblWake extends BroadcastReceiver {
         prefs(c).edit().putBoolean("check",value).apply();
         note(c,value ? "Chip check enabled" : "Chip check disabled · timer cleared");
     }
+    private static int requested(Context c) {
+        return Settings.System.getInt(c.getContentResolver(),SETTING,-1);
+    }
+    static int requested() { return app==null ? -1 : requested(app); }
+
+    /** Any source: menu, phone, MQTT, Gaming mode, automatic restore or the firmware itself. */
+    private static void changed() {
+        stale();
+        if (worker==null || !checking(app)) return;
+        worker.removeCallbacks(verify);
+        // Lets a short OFF/ON cycle and the firmware's own linked changes finish.
+        worker.postDelayed(verify,1500);
+    }
+    private static void stale() {
+        DblChip.forget();
+        published();
+    }
+    private static void published() {
+        DblRow.refresh();
+        com.jmgo.setting.mqtt.MqttService.chipRead();
+    }
+    private static final Runnable verify=DblWake::verify;
+    private static void verify() {
+        Context c=app;
+        // A pending boot or wake check covers this change.
+        if (c==null || sleeping || due!=0 || !checking(c) || LsrPanel.busy()) return;
+        String result;
+        try { result=DblCheck.run(new Device(c,generation,adjustments.get(),false),DblChip.AFTER_CHANGE); }
+        catch (Exception | LinkageError e) { result="Check failed · "+e.getClass().getSimpleName(); }
+        lastCheck="Change · "+result;
+        note(c,lastCheck);
+        published();
+        // No reading was made because of the one-minute limit. Come back once when it allows one.
+        if (result.contains(DblCheck.name(DblCheck.LATER))) {
+            worker.removeCallbacks(verify);
+            worker.postDelayed(verify,DblChip.pause()+500);
+        }
+    }
+
     private static volatile String lastCheck="";
     /** Local text only. Shown at the top of the diagnostics page. */
     static String chipStatus(Context c) {
         return "AI DBL · hardware state\n"+
-            DblChip.show(Settings.System.getInt(c.getContentResolver(),"dynamic_black_enabled",-1))+
+            DblChip.show(requested(c))+
             (lastCheck.isEmpty() ? "" : "\nLast check   "+lastCheck);
     }
     /** Requested by the user from the diagnostics panel. Call on the worker. */
@@ -96,6 +135,7 @@ public final class DblWake extends BroadcastReceiver {
         catch (Exception | LinkageError e) { result="Check failed · "+e.getClass().getSimpleName(); }
         lastCheck="Read DLP · "+result;
         note(c,"Manual · "+result);
+        published();
         return result;
     }
     public static void adjustment() { adjustments.incrementAndGet(); }
@@ -121,6 +161,12 @@ public final class DblWake extends BroadcastReceiver {
         worker=h;
         com.jmgo.setting.mqtt.WhiteBalance.start(app);
         started=SystemClock.elapsedRealtime();
+        try {
+            app.getContentResolver().registerContentObserver(Settings.System.getUriFor(SETTING),false,
+                new android.database.ContentObserver(h) {
+                    @Override public void onChange(boolean self) { changed(); }
+                });
+        } catch (RuntimeException e) { Log.w(TAG,"DBL observer unavailable",e); }
         IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         try {
@@ -169,6 +215,8 @@ public final class DblWake extends BroadcastReceiver {
     private static void receive(Context c,boolean off,boolean boot,boolean androidOn,String reason) {
         if (off) {
             LsrPanel.sleep();
+            stale();
+            if (worker!=null) worker.removeCallbacks(verify);
             com.jmgo.setting.mqtt.Management.sleep();
             gate.reset();
             boolean waiting=due!=0;
@@ -221,6 +269,7 @@ public final class DblWake extends BroadcastReceiver {
         if (device!=null && device.trace.length()>0) note(c,"Checks"+device.trace);
         lastCheck=reason+" · "+result;
         note(c,reason+" · "+result);
+        published();
         Log.i(TAG,reason+" · "+result);
     }
     private static final class Device implements DblCycle.Device {
@@ -243,7 +292,7 @@ public final class DblWake extends BroadcastReceiver {
         public boolean unchanged() { return revision==adjustments.get(); }
         public boolean cool() { return DblThermal.cool(); }
         public int saved() {
-            int value=Settings.System.getInt(c.getContentResolver(),"dynamic_black_enabled",-1);
+            int value=requested(c);
             trace.append(" saved=").append(value);
             return value;
         }

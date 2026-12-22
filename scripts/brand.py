@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3883').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.8'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3884').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.9'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.8,',names,'resource sets')
+print('JMGO Setting Pro 1.1.9,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -98,6 +98,14 @@ call='    invoke-static {}, Lcom/jmgo/setting/recovery/AutoRestore;->cond()I\n\n
 assert text.count(call)==2
 head,tail=text.rsplit(call,1)
 auto.write_text(head+call+'\n    invoke-static {v4}, Lcom/jmgo/setting/diagnostics/DblThermal;->conditions(I)I\n\n    move-result v4\n'+tail)
+# Chip state next to the stock switch.
+once(base/'module/video/VideoPage.smali','''    :cond_l3on
+    invoke-virtual {v0, v2}, Lcom/jmgo/setting/widget/ConfigItem;->setChecked(Z)V
+''','''    :cond_l3on
+    invoke-virtual {v0, v2}, Lcom/jmgo/setting/widget/ConfigItem;->setChecked(Z)V
+
+    invoke-static {v0}, Lcom/jmgo/setting/diagnostics/DblRow;->show(Landroid/view/View;)V
+''')
 setter='.method public final setDynamicBlack(I)V\n    .locals 1'
 once(base/'data/video/brightness/BrightnessData.smali',setter,setter+
      '\n\n    invoke-static {}, Lcom/jmgo/setting/diagnostics/DblWake;->adjustment()V')

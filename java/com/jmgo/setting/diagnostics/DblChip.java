@@ -27,6 +27,14 @@ public final class DblChip {
     private static int seen=DblCheck.UNKNOWN;
     private static String access="";
 
+    /** After a DBL command the driver usually still points at the DBL state. Trust that only when it agrees. */
+    static final DblCheck.Chip AFTER_CHANGE=new DblCheck.Chip() {
+        public int read() {
+            int wanted=DblWake.requested();
+            return wanted>=0 && confirm(wanted) ? wanted : DblChip.read();
+        }
+        public int peek() { return DblChip.peek(); }
+    };
     static final DblCheck.Chip CHIP=new DblCheck.Chip() {
         public int read() { return DblChip.read(); }
         public int peek() { return DblChip.peek(); }
@@ -46,6 +54,16 @@ public final class DblChip {
             return record(null,"selection failed · "+cause(e));
         }
         return peek();
+    }
+
+    private static synchronized boolean confirm(int wanted) {
+        if (!DblWake.supported()) return false;
+        try (BufferedReader in=new BufferedReader(new FileReader(FILE))) {
+            String raw=in.readLine();
+            if (DblCheck.parse(raw)!=wanted) return false;
+            record(raw,"driver file");
+            return true;
+        } catch (java.io.IOException | SecurityException e) { return false; }
     }
 
     private static synchronized int peek() {
@@ -76,6 +94,15 @@ public final class DblChip {
     static synchronized String show(int wanted) {
         return DblCheck.show(wanted,seen,seenAt<0 ? -1 : (SystemClock.elapsedRealtime()-seenAt)/1000,access);
     }
+
+    /** The last reading no longer describes the chip, for example after sleep or a new choice. */
+    static synchronized void forget() { seen=DblCheck.UNKNOWN; seenAt=-1; access=""; }
+    /** 1 or 0 as last reported by the chip, negative when not known. Never touches the chip. */
+    static synchronized int state() { return seen==1 || seen==0 ? seen : DblCheck.UNKNOWN; }
+    /** For MQTT. Never touches the chip. */
+    public static String report() { return DblCheck.report(state()); }
+    /** Milliseconds before the chip may be selected again. */
+    static synchronized long pause() { return Math.max(0,GAP-(SystemClock.elapsedRealtime()-last)); }
 
     /** State right after a DBL command, as text for a log. Does not select anything. */
     public static String afterCommand() { return DblCheck.name(peek()); }

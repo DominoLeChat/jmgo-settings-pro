@@ -86,6 +86,7 @@ final class Ent {
         add(new Ent("low_latency", "Low latency", "state", 5).sel(1, "off", "normal", "ultra").icon("mdi:timer-sand"));
         add(new Ent("low_latency_active", "Low latency active", "state", 5).bin().diag());
         add(new Ent("ai_dbl", "AI Dynamic Black Level 2.0", "state", 5).sw(2).icon("mdi:contrast-box"));
+        add(new Ent("ai_dbl_chip", "AI DBL reported by the DLP chip", "state", 5).icon("mdi:chip").diag());
         add(new Ent("iris", "Dynamic iris", "state", 5).sw(3).icon("mdi:camera-iris"));
         add(new Ent("contrast_auto", "Contrast Auto", "state", 5).sw(2).icon("mdi:contrast-circle"));
         add(new Ent("picture_mode", "Picture mode", "state", 5).sel(1, "standard", "soft", "vivid", "office", "cinema", "movie").icon("mdi:image-filter-hdr"));
