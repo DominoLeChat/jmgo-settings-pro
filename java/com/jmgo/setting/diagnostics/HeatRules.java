@@ -14,10 +14,10 @@ final class HeatRules {
     private long lastRead=-1;
     private final long[] lastTrue=new long[7];
 
-    /** The driver reports microseconds per turn. The JMGO service uses the same conversion. */
-    static int rpm(int period) { return period<=0 ? 0 : (int)Math.round(6.0E7/period); }
-
-    /** Converts one tachometer line to RPM. Null when it holds no measurement. */
+    /**
+     * Checks one tachometer line. The driver already multiplies the pulses per second by the feedback ratio of the
+     * device tree (30, for two pulses per turn), so the values are RPM. Null when the line holds no measurement.
+     */
     synchronized String tach(String raw,long now) {
         if (lastRead>=0 && now-lastRead>READ_GAP) zeros[0]=zeros[1]=0;
         if (raw==null || raw.trim().isEmpty()) return null;
@@ -35,7 +35,7 @@ final class HeatRules {
         StringBuilder out=new StringBuilder();
         for (int i=0;i<v.length;i++) {
             if (i<zeros.length) zeros[i]=v[i]>0 ? 0 : zeros[i]+1;
-            out.append(i==0 ? "" : " ").append(rpm(v[i]));
+            out.append(i==0 ? "" : " ").append(Math.max(0,v[i]));
         }
         return out.toString();
     }
