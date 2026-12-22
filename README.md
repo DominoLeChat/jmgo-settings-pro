@@ -262,6 +262,18 @@ Open **DLP diagnostics → Tools → Wake log** once after installing. Confirm A
 - **Checks** lists values in read order. Light is brightness, iris is aperture × 100, AC is auto contrast and ? indicates a missing reading or acknowledgement. Checks stop at the first blocker. **Sent** describes the request. **Chip** is the state reported by the DLP chip, when it could be read.
 - A later Android screen-on can recover from a missed screen-off after 60 seconds. A repeated STR ON without an intervening OFF also requires evidence of deep sleep. The one-minute cooldown still applies.
 
+## 🎛️ Remote shortcuts: freeze, black screen, shutdown timer
+
+From 1.3.0, three more actions can be assigned to the remote buttons, next to the existing ones. Nothing changes until you assign one. **None of them has been tried on a projector yet.**
+
+- **Freeze picture** holds the current image. The firmware refuses it in 3D.
+- **Black screen** blacks out the picture while the sound continues. The laser stays on, so this is not a way to save power.
+- **Shutdown timer** uses the same timer as JMGO's General page. The first press starts 30 minutes, or shows the time left when a timer is running. Press again within four seconds for 1, 2 or 3 hours, then off. JMGO shows a ten-second countdown before switching off and **Back** cancels it.
+
+While the picture is frozen or black, menus cannot be seen. The next key therefore only brings the picture back. Volume, playback and power keys keep working as usual. The picture also comes back by itself after sleep. If it ever stays frozen or black, switch the projector off and on.
+
+The first two need KD11CN on 1.1.52.6. Remote buttons need the Setting Pro accessibility service.
+
 <a id="home-assistant"></a>
 ## 🏠 Home Assistant
 

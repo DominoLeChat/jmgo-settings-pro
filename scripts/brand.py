@@ -572,3 +572,83 @@ s,n=re.subn(r'\.method [^\n]*lambda\$attachSystemPage\$3\(.*?\n\.end method\n?',
 assert n==1
 extras.write_text(s)
 (recovery/'SettingsPlusSystemExtras$$ExternalSyntheticLambda1.smali').unlink()
+
+# Freeze picture, Black screen and Shutdown timer as actions for the remote buttons. Existing assignments are not touched.
+remote=mqtt+'RemoteActions;->'
+S='Ljava/lang/String;'
+executor=base/'recovery/QuickActionExecutor.smali'
+quick=base/'recovery/QuickActionPicker.smali'
+def early(path,method,call,kind):
+    """Answer before the original code when the action is one of ours."""
+    s=path.read_text()
+    assert s.count(method+'\n')==1,(path,method)
+    a=s.index(method+'\n'); at=re.compile(r'    \.locals [1-9]\d*\n').search(s,a).end()
+    assert at<s.index('.end method',a)
+    back='return-object' if kind=='-object' else 'return'
+    path.write_text(s[:at]+f'''
+    invoke-static {call}
+    move-result{kind} v0
+    if-eqz v0, :remote_stock
+    {back} v0
+    :remote_stock
+'''+s[at:])
+early(executor,'.method public static executeAction(Landroid/content/Context;'+S+')Z','{p0, p1}, '+remote+'dispatch(Landroid/content/Context;'+S+')Z','')
+early(executor,'.method public static isInterceptAction('+S+')Z','{p0}, '+remote+'isAction('+S+')Z','')
+early(quick,'.method public static resolveActionLabel(Landroid/content/Context;'+S+')'+S,'{p1}, '+remote+'label('+S+')'+S,'-object')
+early(quick,'.method private static actionToPseudoPackage('+S+')'+S,'{p0}, '+remote+'pseudo('+S+')'+S,'-object')
+early(quick,'.method private static pseudoToAction('+S+')'+S,'{p0}, '+remote+'action('+S+')'+S,'-object')
+shortcuts=[('PICTURE_FREEZE_TOGGLE','__quick.picture_freeze__','Freeze picture','0x1080023','Any key except volume resumes.'),
+           ('BLACK_SCREEN_TOGGLE','__quick.black_screen__','Black screen','0x1080057','Sound continues. Any key except volume restores it.'),
+           ('SHUTDOWN_TIMER_CYCLE','__quick.shutdown_timer__','Shutdown timer','0x108002e','30 min, 1 h, 2 h, 3 h or off. Press again to change.')]
+java_names=(Path(__file__).resolve().parents[1]/'java/com/jmgo/setting/mqtt/RemoteActions.java').read_text()
+assert all('"'+x+'"' in java_names for row_ in shortcuts for x in row_[:3])
+# Remote buttons page: two parallel lists, one entry per register.
+bridge=recovery/'RemoteKeyBridge.smali'
+s=bridge.read_text()
+a=s.index('.method static constructor <clinit>()V'); b=s.index('.end method',a)
+body=s[a:b]
+assert body.count('    .locals 27\n')==1 and body.count('{v1 .. v26}')==2
+body=body.replace('    .locals 27\n','    .locals 30\n')
+parts=body.split('    filled-new-array/range {v1 .. v26}')
+for i,column in [(0,1),(1,0)]:
+    parts[i]+=''.join(f'    const-string v{27+n}, "{x[column]}"\n\n' for n,x in enumerate(shortcuts))
+bridge.write_text(s[:a]+'    filled-new-array/range {v1 .. v29}'.join(parts)+s[b:])
+tiles='''    const-string v3, "Gaming mode ON/OFF"
+
+    invoke-direct {v6, v7, v2, v3, v4}, Lcom/jmgo/setting/recovery/RemoteCompactPicker;->customAction(Landroid/widget/GridLayout;Ljava/lang/String;Ljava/lang/String;I)V
+'''
+once(picker,tiles,tiles+''.join(f'''
+    move-object/from16 v0, p0
+    move-object v1, v7
+    const-string v2, "{pseudo}"
+    const-string v3, "{label}"
+    const v4, {icon}
+    const-string v5, "{text}"
+    invoke-direct/range {{v0 .. v5}}, Lcom/jmgo/setting/recovery/RemoteCompactPicker;->customAction(Landroid/widget/GridLayout;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)V
+''' for _,pseudo,label,icon,text in shortcuts))
+# Colour and app buttons page.
+s=quick.read_text()
+at=s.index('    const-string v4, "quick_action_unassigned"')
+at=s.rindex('    const-string v8, "com.jmgo.setting.clone"',0,at)
+quick.write_text(s[:at]+''.join(f'''    const v8, {icon}
+    invoke-virtual {{v0, v8}}, Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable;
+    move-result-object v8
+    const-string v4, "quick_{action.lower()}"
+    const-string v5, "{label}"
+    const-string v6, "{pseudo}"
+    invoke-static {{v0, v8, v4, v5, v6}}, Lcom/jmgo/setting/recovery/QuickActionPicker;->makeEntry(Landroid/content/Context;Landroid/graphics/drawable/Drawable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/jmgo/setting/module/general/AppButton/ButtonApp;
+    move-result-object v7
+    invoke-virtual {{v2, v7}}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+
+''' for action,pseudo,label,icon,_ in shortcuts)+s[at:])
+# Before every other key handler: menus cannot be seen while the picture is held.
+keys='    invoke-static {p0, p1}, Lcom/jmgo/setting/recovery/LaserIdleController;->key(Landroid/content/Context;Landroid/view/KeyEvent;)V'
+once(a11y,keys,keys+'\n\n    invoke-static {p0, p1}, '+remote+'''key(Landroid/content/Context;Landroid/view/KeyEvent;)Z
+
+    move-result v0
+
+    if-eqz v0, :remote_visible
+
+    return v0
+
+    :remote_visible''')
