@@ -71,7 +71,7 @@ To check immediately, go to **System → Check for app updates**, at the top of 
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.2.1 · Fan speed fix
+## 1.2.1 · Fan speed fix and iris / DBL recording
 
 - **Fan speed is correct again.** Versions 1.1.8 to 1.2.0 showed five-digit values: they converted a number that the driver already reports in RPM. The stored seven-day history is restored. Home Assistant keeps the wrong values that it recorded with those versions. The stopped-fan alert was not affected, because a stopped fan reads zero either way.
 - **Iris and AI DBL recording.** **DLP diagnostics → Iris / DBL** records the laser levels and the iris position for one minute and shows the lowest level reached, how smooth the changes are and how the colours drift. It only reads. See [Iris and AI DBL recording](#iris-and-ai-dbl-recording).

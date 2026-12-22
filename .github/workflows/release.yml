@@ -153,7 +153,7 @@ jobs:
           tag=v1.2.1
           title="JMGO Setting Pro 1.2.1"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3886. Fan speed shown in real RPM again. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3886. Fan speed shown in real RPM again, one-minute recording of laser levels and iris position in DLP diagnostics. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0
