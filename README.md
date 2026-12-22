@@ -79,6 +79,8 @@ Nothing in this version has been tested on a projector yet.
 - **Home Assistant and Web control** get the monitor's current temperatures at each publish interval. They used to reuse one sample for 15 minutes. This adds no hardware reading. Controller versions are still read every 15 minutes.
 - **Iris wear:** Projector health, Web control and Home Assistant show the iris movements of the day, their total and the motor steps, automatic and manual. Counting starts with this version, while the app runs. Very quick movements can be counted once and resets are not measured, so the figures are a minimum. The app only reads the position that the service stores and never moves the motor.
 - **First laser alert** at 55.5 °C instead of 55 °C.
+- **JMGO style everywhere:** the dashboard and its editor, sound details, temperature pages, laser idle, weather keyboard, recent apps, phone transfer, volume and brightness overlays and the remaining Android dialogs follow the JMGO theme (white, dark, gray or blue). The focused item is light with dark text, as in the JMGO menus.
+- The **heat warning** stays red. The **calibration guide** stays neutral gray in every theme, so that it does not influence the eye.
 
 ## 1.1.9 · AI DBL state on the switch
 

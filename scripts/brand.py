@@ -438,3 +438,83 @@ monitor.write_text(monitor.read_text()+'''
     return-object v0
 .end method
 ''')
+
+# Settings+ screens drawn in their own colours follow the JMGO theme. Look maps each old colour to its role.
+# The heat alert banner stays red on purpose.
+look='Lcom/jmgo/setting/mqtt/Look;->'
+glass=recovery/'GlassDashboardTheme.smali'
+def result(path,method,call):
+    s=path.read_text()
+    a=s.index(method); b=s.index('.end method',a)
+    path.write_text(s[:a]+method+'\n    .locals 1\n'+call+'\n    move-result-object v0\n    return-object v0\n'+s[b:])
+result(glass,'.method public static overlayPanel(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;',
+       '    invoke-static {p0}, '+look+'page(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;')
+result(glass,'.method public static panel(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;',
+       '    invoke-static {p0}, '+look+'dash(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;')
+G='Landroid/graphics/drawable/GradientDrawable;'
+D='Landroid/graphics/drawable/Drawable;'
+T='Landroid/content/res/ColorStateList;'
+swaps=[(re.compile(r'invoke-virtual(/range)? (\{[^}]*\}), '+a),r'invoke-static\1 \2, '+look.replace('\\','')+b) for a,b in [
+    (re.escape(G)+r'->setColor\(I\)V','fill('+G+'I)V'),
+    (re.escape(G)+r'->setStroke\(II\)V','stroke('+G+'II)V'),
+    (re.escape(G)+r'->setCornerRadius\(F\)V','corner('+G+'F)V'),
+    (r'Landroid/widget/(?:TextView|Button|EditText);->setTextColor\(I\)V','text(Landroid/widget/TextView;I)V'),
+    (r'Landroid/widget/EditText;->setHintTextColor\(I\)V','hint(Landroid/widget/TextView;I)V'),
+    (r'Landroid/widget/ImageView;->setColorFilter\(I\)V','icon(Landroid/widget/ImageView;I)V'),
+    (r'Landroid/graphics/Paint;->setColor\(I\)V','paint(Landroid/graphics/Paint;I)V'),
+    (r'L[\w/$]+;->setBackground\('+re.escape(D)+r'\)V','background(Landroid/view/View;'+D+')V'),
+]]
+swaps.append((re.compile(r'invoke-static (\{[^}]*\}), '+re.escape(T)+r'->valueOf\(I\)'+re.escape(T)),r'invoke-static \1, '+look+'tint(I)'+T))
+count=0
+for name in ['DashboardCustomizer','DashboardTelemetry','DashboardUnifiedController','GlassDashboardTheme','JmgoTempChartView',
+             'JmgoTempDiagnostics','LaserIdleController','RecentAppsOverlay','WeatherCityKeyboard','OutdoorWeather','PhoneTransferBridge',
+             'FirstRunNativeOverlay','QuickFeedback','QuickCenterFeedback','RemoteCompactPicker','SoundSettingsBridge','SoundEqVerticalBand',
+             'FineVolumeOverlay','SmartBrightnessOverlay3796','VideoDimmerBridge','WeatherGlyph']:
+    files=[recovery/(name+'.smali'),*recovery.glob(name+'$*.smali')]
+    for path in files:
+        s=path.read_text()
+        for pattern,new in swaps:
+            s,n=pattern.subn(new,s)
+            count+=n
+        path.write_text(s)
+if count<150: sys.exit('Settings+ colour calls changed: '+str(count))
+s=glass.read_text()
+s,n=re.subn(r'invoke-virtual \{(\w+), (\w+), \w+\}, Landroid/widget/ImageView;->setColorFilter\(ILandroid/graphics/PorterDuff\$Mode;\)V',
+            r'invoke-static {\1, \2}, '+look+'icon(Landroid/widget/ImageView;I)V',s)
+assert n==2
+s,n=re.subn(r'invoke-virtual \{(\w+), (\w+), \w+\}, Landroid/graphics/drawable/Drawable;->setColorFilter\(ILandroid/graphics/PorterDuff\$Mode;\)V',
+            r'invoke-static {\1, \2}, '+look+'glyph(Landroid/graphics/drawable/Drawable;I)V',s)
+assert n==1
+glass.write_text(s)
+for name,wanted in [('OEMExpandedBridge',1),('RemoteInputDiagnostics',1),('ScreensaverDialogs',2)]:
+    path=next(src.glob('smali*/com/jmgo/setting/recovery/'+name+'.smali'))
+    s=path.read_text()
+    s,n=re.subn(r'invoke-virtual (\{\w+\}), Landroid/app/(?:Alert)?Dialog;->show\(\)V',r'invoke-static \1, '+look+'show(Landroid/app/AlertDialog;)V',s)
+    assert n==wanted,(name,n)
+    path.write_text(s)
+s=(recovery/'DashboardUnifiedController.smali').read_text()
+a=s.index('.method private showMenu(I)V'); b=s.index('.end method',a)
+body,n=re.subn(r'invoke-virtual \{(\w+), \w+\}, Landroid/widget/TextView;->setFocusable\(Z\)V',r'invoke-static {\1}, '+look+'heading(Landroid/widget/TextView;)V',s[a:b])
+assert n==1
+(recovery/'DashboardUnifiedController.smali').write_text(s[:a]+body+s[b:])
+picker=recovery/'RemoteCompactPicker.smali'
+s,n=re.subn(r'invoke-virtual (\{\w+, \w+\}), Landroid/graphics/drawable/Drawable;->setTint\(I\)V',
+            r'invoke-static \1, '+look+'glyph(Landroid/graphics/drawable/Drawable;I)V',picker.read_text())
+assert n==2
+picker.write_text(s)
+# One line, so that it fits under the event list.
+for path in [recovery/'SettingsPlusLocaleText.smali',src/'smali_classes4/com/jmgo/setting/plus/Tr.smali']:
+    s=path.read_text()
+    assert 'Log: up to 100 events, stored locally' in s
+    path.write_text(re.sub(r'Log: up to 100 events, stored locally[^"]*','Up to 100 events, stored locally',s))
+scoped(glass,'.method public static overlayTab(Landroid/content/Context;ZZ)Landroid/graphics/drawable/Drawable;',
+       'Lcom/jmgo/setting/recovery/GlassDashboardTheme;->headerAction(',look+'chosen(')
+track=recovery/'SoundEqVerticalBand$Track.smali'
+s=track.read_text()
+assert s.count(look+'paint(')==4
+track.write_text(s.replace(look+'paint(',look+'scale('))
+scoped(track,'.method protected onDraw(Landroid/graphics/Canvas;)V','    .locals 21\n',
+       '    .locals 21\n\n    invoke-static/range {p0 .. p0}, '+look+'drawing(Landroid/view/View;)V\n')
+# Room for the whole explanation under a sound title.
+scoped(recovery/'SoundSettingsBridge.smali','.method private static root(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout;',
+       '    const/4 p2, 0x2\n','    const/4 p2, 0x4\n')
