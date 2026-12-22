@@ -74,7 +74,7 @@ The check contacts GitHub without a GitHub account or token. It only updates thi
 ## 1.2.1 · Fan speed fix and iris / DBL recording
 
 - **Fan speed is correct again.** Versions 1.1.8 to 1.2.0 showed five-digit values: they converted a number that the driver already reports in RPM. The stored seven-day history is restored. Home Assistant keeps the wrong values that it recorded with those versions. The stopped-fan alert was not affected, because a stopped fan reads zero either way.
-- **Iris and AI DBL recording.** **DLP diagnostics → Iris / DBL** records the laser levels and the iris position for one minute and shows the lowest level reached, how smooth the changes are and how the colours drift. It only reads. See [Iris and AI DBL recording](#iris-and-ai-dbl-recording).
+- **Iris and AI DBL recording.** **DLP diagnostics → Tools → Iris / DBL** records the laser levels and the iris position for one minute and shows the lowest level reached, how smooth the changes are and how the colours drift. It only reads. See [Iris and AI DBL recording](#iris-and-ai-dbl-recording).
 
 ## 1.2.0 · Fresher temperatures and iris wear
 
@@ -150,9 +150,13 @@ The app draws on an Android surface. Output range, resampling, colour management
 
 ## 🔍 DLP diagnostics
 
-Open the quick panel and wait for readings. Choose **All Settings → System → Management → DLP diagnostics**. Use **Up / Down** to scroll, **Left / Right** to select an action and **OK** to confirm. **Back** closes the panel.
+Choose **All Settings → System → Management → DLP diagnostics**. Use **Up / Down** to scroll, **Left / Right** to select an action and **OK** to confirm. **Back** returns to the previous page, then closes the panel.
 
-**Refresh** shows the latest cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
+The first line says whether temperatures and fans are normal, or names the problem. Six cards follow: AI DBL, lasers, DMD chip, fans, iris and brightness. A green dot means a recent reading within its limits, a triangle asks for attention, and a hollow dot means that the value is missing, old or cannot be judged. The limits are the ones used by the alerts below. The page updates by itself from data that the app already holds and adds no reading on the projector. Readings older than 30 seconds are not shown as current.
+
+The technical values are below the cards. **Tools** opens **Iris / DBL**, **RGB trace**, **Wake log** and **LSR**. This layout has not been tested on a projector.
+
+The values come from the cached monitor data. This includes the DLP model and version, SoC, input and Android display timings, brightness, estimated light level, RGB current, thermal limits and fans where available. A dash means no value was supplied. The Android display rate may differ from the actual projection cadence.
 
 **Read DLP** is a manual snapshot for KD11CN on 1.1.52.6. Allow about seven seconds. The app asks the JMGO service for twelve values, with at least 500 ms between calls and a minute between starts in this process. It stops on panel closure, sleep, a pending wake cycle or a failed core integer transport. No register sweep, automatic retries or new polling. It ends with the AI DBL chip check described below, which can send one correction. Service values can reflect saved policy. Physical iris movement remains unverified.
 
@@ -181,18 +185,18 @@ These alerts only inform you. They never change brightness, fans or any other se
 
 ### Laser speckle reduction
 
-Select **LSR** on KD11CN firmware 1.1.52.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
+Select **Tools → LSR** on KD11CN firmware 1.1.52.6. Compare the JMGO flag with the driver flag. Two ON values indicate an enabled setting. They cannot verify vibration or optical performance. The four colour patches help inspect visible grain. A missing or conflicting flag blocks activation.
 
 Only two confirmed OFF values offer **Test ON · 10s**. This optional experiment is untested on hardware. **STOP** or **Back** requests early restoration to OFF. Software cannot guarantee a hardware stop. Keep the panel open until the result appears. After interruption reopen LSR to verify the flags. See [trial limitations and recovery](docs/LSR.md). There is no speed control.
 
 ### RGB history
 
-**RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred from them.
+**Tools → RGB trace** shows up to 90 seconds of raw RGB driver values already read by the monitor from `/sys/class/jmgo_dlp/brightness`. No new polling. Values are driver codes, not measured current or luminance. DBL is the saved preference. Aperture is the reported gear. Minima and maxima are independent per channel. Last wake and successful command pair are timing markers. No hardware DBL state is inferred from them.
 
-For a comparison, play the same moving SDR sequence twice at identical brightness, picture mode and aperture settings, once with DBL off and once on. Close the menu during playback to avoid changing picture brightness. Open **RGB trace** immediately afterwards and press **Refresh**. Keep the projector settings unchanged during each run. A single sample cannot establish modulation. The trace stays in RAM and is excluded from MQTT.
+For a comparison, play the same moving SDR sequence twice at identical brightness, picture mode and aperture settings, once with DBL off and once on. Close the menu during playback to avoid changing picture brightness. Open **Tools → RGB trace** immediately afterwards and press **Refresh**. Keep the projector settings unchanged during each run. A single sample cannot establish modulation. The trace stays in RAM and is excluded from MQTT.
 
 
-Press **Mark** after reading to keep a fresh monitor sample and any service report up to 30 seconds old. After the cooldown press **Read DLP** again. Changed service values show the previous value in parentheses. **Clear** removes the mark. Samples live only in process memory.
+Press **Mark** after reading to keep a fresh monitor sample and any service report up to 30 seconds old. Every value that changes afterwards shows the marked one in parentheses. For the service values, press **Read DLP** again after the cooldown. **Clear mark** removes the mark. Samples live only in process memory.
 
 ### Automatic white point profiles in 1.1.0
 
@@ -204,7 +208,7 @@ To verify on the projector, close the editor, switch DBL, then reopen it and che
 
 ### Iris and AI DBL recording
 
-**DLP diagnostics → Iris / DBL** shows the positions that the JMGO service stored for both iris motors, the dynamic iris setting, the laser groups and the firmware's own dark or bright scene flag. **Record 60s** then reads the driver's RGB levels and the lens iris position four times a second for one minute, after a delay of five seconds to close the menu. A message announces the end.
+**DLP diagnostics → Tools → Iris / DBL** shows the positions that the JMGO service stored for both iris motors, the dynamic iris setting, the laser groups and the firmware's own dark or bright scene flag. **Record 60s** then reads the driver's RGB levels and the lens iris position four times a second for one minute, after a delay of five seconds to close the menu. A message announces the end.
 
 The last four recordings stay on the page until the app restarts. Each one gives the lowest, average and highest level, the biggest step between two samples, how often the level changes direction, the average RGB values per level with the red and blue drift from the brightest level, and the time spent at each aperture. To compare, play the same scene with AI DBL on and off.
 
@@ -222,7 +226,7 @@ The OFF reading was confirmed on a projector. The ON reading and the correction 
 
 ### Optional AI DBL restart
 
-On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → Management → DLP diagnostics → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
+On KD11CN firmware 1.1.52.6, press **DBL restart** in **System → Management → DLP diagnostics → Tools → Wake log** to enable or disable this experimental workaround. It starts disabled. Leave the normal AI DBL switch on if you want it to run. Enabling this feature does not immediately change your picture.
 
 The existing thermal monitor now also reports its sleep and resume transitions to the same wake handler. A public JMGO power broadcast alone cannot trigger a write. After a boot broadcast (30 seconds) or wake event (12 seconds), the app checks the saved preference again. If it is on, the app requests OFF and ON about 250 ms apart. The worker skips the cycle when settings change during the wait, the screen is off, readings are missing, brightness is below 100, brightness mode differs from −1, the reported aperture is outside F/2–F/5, Auto Contrast is on or the projector is not known to be cool. When enabled, this restart replaces the automatic chip check for that event and logs the chip state afterwards. The dynamic iris switch itself is left alone. There is no polling or repeated retry. Events within a minute of the last attempt are suppressed.
 
@@ -230,7 +234,7 @@ You may notice a brief brightness change. Firmware rules can disable the anti-ra
 
 ### Capture a wake report
 
-Open **DLP diagnostics → Wake log** once after installing. Confirm AI DBL and either **DBL check** or **DBL restart** are enabled. Allow at least a minute since the last attempt. Put the projector in standby, wake it, wait 20 seconds and press **Refresh** in **Wake log**. After a cold boot wait 35 seconds. Photograph the top of the panel including the latest log entries. Scroll down for older events. Select **Controller** for the picture snapshot. Refresh only redraws the panel from local state.
+Open **DLP diagnostics → Tools → Wake log** once after installing. Confirm AI DBL and either **DBL check** or **DBL restart** are enabled. Allow at least a minute since the last attempt. Put the projector in standby, wake it, wait 20 seconds and press **Refresh** in **Wake log**. After a cold boot wait 35 seconds. Photograph the top of the panel including the latest log entries. Scroll down for older events. Press **Back** twice for the picture values. Refresh only redraws the panel from local state.
 
 - **Worker**, **receivers** and **interactive** describe the app and Android at refresh time. **Asleep** is cumulative deep sleep since boot. **DBL edits** counts calls to the normal setter in this process.
 - The newest 12 events are kept locally across app restarts. Process init after a scheduled event without a result can indicate an interrupted timer. **Observed only** means the original app receiver saw a broadcast. That path never starts a DBL cycle.

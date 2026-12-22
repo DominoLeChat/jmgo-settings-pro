@@ -92,8 +92,11 @@ public final class DblChip {
 
     /** Last reading for the diagnostics page. Never touches the chip. */
     static synchronized String show(int wanted) {
-        return DblCheck.show(wanted,seen,seenAt<0 ? -1 : (SystemClock.elapsedRealtime()-seenAt)/1000,access);
+        return DblCheck.show(wanted,seen,age(),access);
     }
+
+    /** Seconds since the last reading, negative when there is none. Never touches the chip. */
+    static synchronized long age() { return seenAt<0 ? -1 : (SystemClock.elapsedRealtime()-seenAt)/1000; }
 
     /** The last reading no longer describes the chip, for example after sleep or a new choice. */
     static synchronized void forget() { seen=DblCheck.UNKNOWN; seenAt=-1; access=""; }
