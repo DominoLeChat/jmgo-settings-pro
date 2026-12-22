@@ -74,6 +74,7 @@ The check contacts GitHub without a GitHub account or token. It only updates thi
 ## 1.2.1 · Fan speed fix
 
 - **Fan speed is correct again.** Versions 1.1.8 to 1.2.0 showed five-digit values: they converted a number that the driver already reports in RPM. The stored seven-day history is restored. Home Assistant keeps the wrong values that it recorded with those versions. The stopped-fan alert was not affected, because a stopped fan reads zero either way.
+- **Iris and AI DBL recording.** **DLP diagnostics → Iris / DBL** records the laser levels and the iris position for one minute and shows the lowest level reached, how smooth the changes are and how the colours drift. It only reads. See [Iris and AI DBL recording](#iris-and-ai-dbl-recording).
 
 ## 1.2.0 · Fresher temperatures and iris wear
 
@@ -200,6 +201,14 @@ On KD11CN firmware 1.1.52.6, use the same manual colour temperature and DUV cont
 Allow about two seconds after switching before adjusting the values. Gaming selects the other pair only when it changes the saved AI DBL flag. A short off/on cycle during wake is filtered out. The chip check is not used here. Automatic colour temperature suspends restoration. The gamma curve is unchanged.
 
 To verify on the projector, close the editor, switch DBL, then reopen it and check both numbers. Switch back and repeat after restarting the app. Hardware validation is pending.
+
+### Iris and AI DBL recording
+
+**DLP diagnostics → Iris / DBL** shows the positions that the JMGO service stored for both iris motors, the dynamic iris setting, the laser groups and the firmware's own dark or bright scene flag. **Record 60s** then reads the driver's RGB levels and the lens iris position four times a second for one minute, after a delay of five seconds to close the menu. A message announces the end.
+
+The last four recordings stay on the page until the app restarts. Each one gives the lowest, average and highest level, the biggest step between two samples, how often the level changes direction, the average RGB values per level with the red and blue drift from the brightest level, and the time spent at each aperture. To compare, play the same scene with AI DBL on and off.
+
+Recording only reads. It does not use the driver selector shared with the DMD temperature, never moves the iris and never changes the lasers. It stops when the projector sleeps, when the AI DBL or dynamic iris setting changes, or when the levels cannot be read. All-zero samples are counted apart, because the driver can also print zeros after a failed read. Values are driver codes, not measured light, and the TI guide says that they stay readable while AI DBL controls the lasers. This has not been tested on a projector.
 
 ### AI DBL chip check
 
