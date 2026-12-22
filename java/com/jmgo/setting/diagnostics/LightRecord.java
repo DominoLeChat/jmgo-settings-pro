@@ -6,7 +6,7 @@ import java.util.Locale;
 final class LightRecord {
     /** Driver values that the JMGO service uses for 100 % brightness on KD11CN. */
     private static final int[] FULL={1023,950,920};
-    /** Lens iris motor positions on KD11CN, F/2 to F/7. */
+    /** Lens iris motor positions on KD11CN, F/2 to F/7. The dynamic iris uses 1 for F/2, which avoids a motor reset. */
     private static final int[] STOPS={0,100,148,172,216,244};
     /** Lower limit of each level band, in percent. */
     private static final int[] BANDS={75,50,25,10,0};
@@ -38,8 +38,15 @@ final class LightRecord {
             Integer.parseInt(m.group(3))} : null;
     }
 
+    /** Index of the aperture, or -1 between two apertures. */
+    private static int index(int position) {
+        for (int i=0;i<STOPS.length;i++) if (STOPS[i]==position || (i==0 && position==1)) return i;
+        return -1;
+    }
+
     static String stop(int position) {
-        for (int i=0;i<STOPS.length;i++) if (STOPS[i]==position) return "F/"+(i+2);
+        int i=index(position);
+        if (i>=0) return "F/"+(i+2);
         return position<0 ? "—" : "position "+position;
     }
 
@@ -51,9 +58,8 @@ final class LightRecord {
             if (position>=0 && iris!=position) moves++;
             position=iris;
             irisSamples++;
-            int i=0;
-            while (i<STOPS.length && STOPS[i]!=iris) i++;
-            if (i<STOPS.length) at[i]++; else elsewhere++;
+            int i=index(iris);
+            if (i>=0) at[i]++; else elsewhere++;
         }
         if (rgb==null) { failed++; previous=-1; return; }
         // The driver can also print zeros after a failed chip read. Keep them out of the figures.
