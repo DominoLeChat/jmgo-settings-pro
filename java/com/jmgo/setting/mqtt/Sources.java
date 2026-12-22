@@ -225,6 +225,7 @@ final class Sources {
             case "cct": return ((Enum<?>) Rf.call(Rf.single(PIC, c), "getColorTemp")).name().toLowerCase(Locale.US);
 
             // --- automations ---
+            case "ai_dbl_chip": return com.jmgo.setting.diagnostics.DblChip.report();
             case "autorestore_memory": {
                 SharedPreferences p = c.getSharedPreferences("k6_autorestore_v1", Context.MODE_PRIVATE);
                 int w = p.getInt("want", -1);

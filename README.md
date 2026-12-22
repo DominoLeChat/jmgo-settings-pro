@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.7 | Install 1.1.8 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.8 | Install 1.1.9 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.8.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.9.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.8.apk
-adb install -r JMGO-Setting-Pro-1.1.8.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.9.apk
+adb install -r JMGO-Setting-Pro-1.1.9.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,15 +65,25 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.8 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.1.9 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
+## 1.1.9 · AI DBL state on the switch
+
+The **AI dynamic black 2.0** switch now carries a badge with the last state read from the DLP chip.
+
+- **Active** means the chip confirms that AI DBL is on.
+- **Not active** or **Still active** means the chip reports the opposite of the switch. **DLP diagnostics** gives the reason.
+- No badge means that it is off as requested, or that no recent reading is available.
+
+The app checks about 1.5 seconds after every change, whether it comes from the menu, the phone, MQTT, Gaming mode or the firmware. A confirmed change needs no extra selection on the driver. MQTT also publishes `ai_dbl_chip` as ON, OFF or unknown. This display has not been tested on a projector.
+
 ## 1.1.8 · AI DBL hardware state
 
-Open **System → Management → DLP diagnostics** and press **Read DLP**. After about seven seconds, the **AI DBL · hardware state** block shows **match** or **DIFFERENT**. **Unreadable** means the projector refused access; the **Access** line gives the reason. See [AI DBL chip check](#ai-dbl-chip-check). Not tested on hardware.
+Open **System → Management → DLP diagnostics** and press **Read DLP**. After about seven seconds, the **AI DBL · hardware state** block shows **match** or **DIFFERENT**. **Unreadable** means the projector refused access; the **Access** line gives the reason. See [AI DBL chip check](#ai-dbl-chip-check). The OFF reading was confirmed on a projector on 1.1.52.6.
 
 ## 1.1.7 · Management and calibration
 
@@ -176,9 +186,9 @@ To verify on the projector, close the editor, switch DBL, then reopen it and che
 
 ### AI DBL chip check
 
-On KD11CN firmware 1.1.52.6, the app compares the saved AI DBL choice with the state reported by the DLP chip, 30 seconds after boot, 12 seconds after wake and at the end of **Read DLP**. If they differ, it sends the normal command once and reads the chip again. The top of **DLP diagnostics** shows the requested state, the last state read from the chip, its age, how it was read and any failure cause. **Wake log** keeps the history. The automatic check starts enabled. Switch it with **DBL check** in **Wake log**.
+On KD11CN firmware 1.1.52.6, the app compares the saved AI DBL choice with the state reported by the DLP chip, 30 seconds after boot, 12 seconds after wake, after each change and at the end of **Read DLP**. If they differ, it sends the normal command once and reads the chip again. The top of **DLP diagnostics** shows the requested state, the last state read from the chip, its age, how it was read and any failure cause. **Wake log** keeps the history. The automatic check starts enabled. Switch it with **DBL check** in **Wake log**.
 
-This was written from static analysis of the firmware and has not been tested on a projector. If the chip cannot be read, the log says so and nothing is sent.
+The OFF reading was confirmed on a projector. The ON reading and the correction still need confirmation. If the chip cannot be read, the log says so and nothing is sent.
 
 - **Heat comes first.** Turning AI DBL on makes the firmware set brightness to 100, which would cancel its own thermal reduction. The app never turns AI DBL on by itself unless every laser is at or below 55 °C and the DMD at or below 70 °C. A missing temperature counts as hot. This also applies to the restart below, the Gaming mode helper and the automatic restore, which additionally wait for brightness 100. The normal switch is not affected.
 - **Turning on** also requires brightness 100, brightness mode −1, a reported aperture of F/2 to F/5 and Auto Contrast off. Otherwise the difference is only reported.

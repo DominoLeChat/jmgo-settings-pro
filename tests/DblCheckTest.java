@@ -21,6 +21,9 @@ public final class DblCheckTest {
     static void parse(String raw,int expected) {
         if (DblCheck.parse(raw)!=expected) throw new AssertionError(raw+" "+DblCheck.parse(raw));
     }
+    static void same(String actual,String expected) {
+        if (!java.util.Objects.equals(actual,expected)) throw new AssertionError(actual+" "+expected);
+    }
     static void shows(String text,String part) {
         if (!text.contains(part)) throw new AssertionError(text);
     }
@@ -63,6 +66,11 @@ public final class DblCheckTest {
         shows(DblCheck.show(0,DblCheck.UNKNOWN,-1,""),"not read yet");
         shows(DblCheck.printable("52\t0\n"),"52 0");
         shows(DblCheck.printable("\n"),"(empty)");
+
+        same(DblCheck.badge(1,1),"Active"); same(DblCheck.badge(1,0),"Not active"); same(DblCheck.badge(0,1),"Still active");
+        same(DblCheck.badge(0,0),null); same(DblCheck.badge(1,DblCheck.UNKNOWN),null); same(DblCheck.badge(-1,1),null);
+        same(DblCheck.hint(1,DblCheck.UNKNOWN),""); shows(DblCheck.hint(1,1),"Confirmed"); shows(DblCheck.hint(1,0),"opposite");
+        same(DblCheck.report(1),"ON"); same(DblCheck.report(0),"OFF"); same(DblCheck.report(DblCheck.OTHER),"unknown");
 
         cool(table("55.0","60"),true); cool(table("55.1","60"),false); cool(table("50","70.5"),false);
         cool(table("50","10.0"),false); cool(table("50","11.0"),false); cool(table("50","-273.0"),false);

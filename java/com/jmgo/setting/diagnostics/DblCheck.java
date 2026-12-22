@@ -32,6 +32,21 @@ final class DblCheck {
         }
     }
 
+    static String report(int state) { return state==1 ? "ON" : state==0 ? "OFF" : "unknown"; }
+
+    /** Badge next to the AI DBL switch. Null when there is nothing worth showing. */
+    static String badge(int wanted,int actual) {
+        if (actual<0 || (wanted!=0 && wanted!=1)) return null;
+        if (actual!=wanted) return wanted==1 ? "Not active" : "Still active";
+        return wanted==1 ? "Active" : null;
+    }
+    /** Extra line of the stock help bubble. */
+    static String hint(int wanted,int actual) {
+        if (badge(wanted,actual)==null) return "";
+        return actual==wanted ? "\nConfirmed by the DLP chip" :
+            "\nThe DLP chip reports the opposite. See DLP diagnostics for the reason";
+    }
+
     /** Bounded text safe for the panel. */
     static String printable(String raw) {
         String s=raw.trim().replaceAll("[^ -~]"," ");
