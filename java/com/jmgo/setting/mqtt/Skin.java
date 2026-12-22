@@ -19,7 +19,7 @@ public final class Skin {
     private static final int TITLE=0x7f060203,NORMAL=0x7f06022c,VALUE=0x7f06022e;
     private Skin(){}
 
-    private static Drawable drawable(Context c,int id){
+    static Drawable drawable(Context c,int id){
         try{return (Drawable)Rf.scall(THEMED,"getDrawable",c,id);}
         catch(Exception | LinkageError e){return c.getDrawable(id);}
     }
@@ -27,6 +27,7 @@ public final class Skin {
         try{return (ColorStateList)Rf.scall(THEMED,"getColorStateList",c,id);}
         catch(Exception | LinkageError e){return c.getColorStateList(id);}
     }
+    static int color(Context c,int id){return colors(c,id).getDefaultColor();}
     /** Page title. */
     public static int title(Context c){return colors(c,TITLE).getDefaultColor();}
     /** Row title. */

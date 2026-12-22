@@ -97,6 +97,8 @@ public final class Calibration extends View {
         }
     }
     private Calibration(View v) { super(v.getContext()); setFocusable(true); }
+    /** Stock dark theme. Kept neutral in every theme, because a tint next to a pattern would mislead the eye. */
+    private static final int BAR=0xf2222222,FOCUS=0xffe5e5e5;
     private static int grey(int n) {return Color.rgb(n,n,n);}
     protected void onDraw(Canvas c) {
         int w=getWidth(),h=getHeight();
@@ -140,7 +142,6 @@ public final class Calibration extends View {
         if(!labels&&!options)return;
         if(index==15&&!source){
             p.setAntiAlias(true);p.setTextAlign(Paint.Align.CENTER);
-            p.setColor(0xff94ecd8);
             line(c,"Setting                              Start       /       Current",.19f,.032f);
             int i=0;
             for(java.util.Map.Entry<String,String> row:readings.entrySet()){
@@ -151,26 +152,30 @@ public final class Calibration extends View {
                 c.drawText(name,w*.48f,y,p);
                 p.setTextAlign(Paint.Align.CENTER);
                 c.drawText(start,w*.56f,y,p);
-                if(!start.equals(row.getValue()))p.setColor(0xff94ecd8);
+                p.setColor(start.equals(row.getValue())?0x99ffffff:Color.WHITE);
                 c.drawText(row.getValue(),w*.67f,y,p);
             }
             if(i==0)line(c,"No readings available",.50f,.034f);
         }
         p.setTextAlign(Paint.Align.CENTER);p.setAntiAlias(true);
-        p.setColor(0xf0141820);
+        p.setColor(BAR);
         c.drawRect(0,h*.845f,w,h,p);
         if(options){
             line(c,"Applied immediately  ·  Select an action",.898f,.033f);
             String next=VisualGuide.compare(original.get(page().key),edits.get(page().key),reading);
             String[] actions={"Continue",next==null?"No A/B":next.equals(original.get(page().key))?"Use before":"Use after","Hide guide","Close"};
             for(int i=0;i<4;i++){
-                p.setTextSize(h*.031f);p.setColor(i==choice?0xff94ecd8:Color.WHITE);
-                c.drawText((i==choice?"‹  ":"")+actions[i]+(i==choice?"  ›":""),w*(i+1)/5f,h*.963f,p);
+                p.setTextSize(h*.031f);
+                float x=w*(i+1)/5f,half=w*.085f;
+                p.setColor(i==choice?FOCUS:0x1affffff);
+                c.drawRoundRect(x-half,h*.922f,x+half,h*.985f,h*.0222f,h*.0222f,p);
+                p.setColor(i==choice?0xe6000000:Color.WHITE);
+                c.drawText(actions[i],x,h*.964f,p);
             }
         }else{
             c.drawRect(0,0,w,h*.09f,p);
             line(c,page().tip(source),.056f,.029f);
-            p.setColor(0xff89dfc9);
+            p.setColor(FOCUS);
             c.drawRect(0,h*.085f,w*(step+1f)/VisualGuide.steps.length,h*.09f,p);
             String saved=original.get(page().key);
             String value=page().key==null?"":("    ‹  "+(reading==null?"—":reading)+"  ›"+(saved==null?"":"   Start "+saved));

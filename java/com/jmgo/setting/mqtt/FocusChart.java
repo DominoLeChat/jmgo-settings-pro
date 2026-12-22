@@ -184,7 +184,7 @@ public final class FocusChart extends View {
             float x=photo.getWidth()*ratio/2,y=photo.getHeight()*ratio/2;
             c.drawBitmap(photo,null,new RectF(1920-x,1080-y,1920+x,1080+y),null);
         }
-        p.setColor(0xff121920);c.drawRect(740,2010,3100,2110,p);
+        p.setColor(0xff222222);c.drawRect(740,2010,3100,2110,p);
         p.setTextAlign(Paint.Align.CENTER);p.setTextSize(42);p.setColor(Color.WHITE);p.setAntiAlias(true);
         c.drawText((surface?"Buffer ": "Window ")+w+" × "+h+"     ↑ ↓ Focus     ← → Chart "+(index+1)+" / "+(photos.size()+3)+"     Back to close",1920,2074,p);
         p.setAntiAlias(false);

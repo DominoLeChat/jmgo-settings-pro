@@ -81,6 +81,8 @@ Nothing in this version has been tested on a projector yet.
 - **First laser alert** at 55.5 °C instead of 55 °C.
 - **VRR rate in the gaming bar.** While JMGO's gaming bar is open, the measured rate appears under its VRR tile, for example **118 Hz**, and refreshes four times a second. Nothing appears when VRR is inactive. This needs the Setting Pro accessibility service, already used for the remote buttons.
 - **Picture → Show VRR rate** turns on an overlay that JMGO built into the firmware and left off. It shows **FPS 118** at the top left of HDMI sources for as long as VRR is active. It is off by default. The projector remembers it, so turn it off before removing the app if you no longer want it.
+- **JMGO style everywhere:** the dashboard and its editor, sound details, temperature pages, laser idle, weather keyboard, recent apps, phone transfer, volume and brightness overlays and the remaining Android dialogs follow the JMGO theme (white, dark, gray or blue). The focused item is light with dark text, as in the JMGO menus.
+- The **heat warning** stays red. The **calibration guide** stays neutral gray in every theme, so that it does not influence the eye.
 
 ## 1.1.9 · AI DBL state on the switch
 
