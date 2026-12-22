@@ -197,6 +197,14 @@ Allow about two seconds after switching before adjusting the values. Gaming sele
 
 To verify on the projector, close the editor, switch DBL, then reopen it and check both numbers. Switch back and repeat after restarting the app. Hardware validation is pending.
 
+### Iris and AI DBL recording
+
+**DLP diagnostics → Iris / DBL** shows the positions that the JMGO service stored for both iris motors, the dynamic iris setting, the laser groups and the firmware's own dark or bright scene flag. **Record 60s** then reads the driver's RGB levels and the lens iris position four times a second for one minute, after a delay of five seconds to close the menu. A message announces the end.
+
+The last four recordings stay on the page until the app restarts. Each one gives the lowest, average and highest level, the biggest step between two samples, how often the level changes direction, the average RGB values per level with the red and blue drift from the brightest level, and the time spent at each aperture. To compare, play the same scene with AI DBL on and off.
+
+Recording only reads. It does not use the driver selector shared with the DMD temperature, never moves the iris and never changes the lasers. It stops when the projector sleeps, when the AI DBL or dynamic iris setting changes, or when the levels cannot be read. All-zero samples are counted apart, because the driver can also print zeros after a failed read. Values are driver codes, not measured light, and it is not yet known whether they follow the chip's own AI DBL dimming. This has not been tested on a projector.
+
 ### AI DBL chip check
 
 On KD11CN firmware 1.1.52.6, the app compares the saved AI DBL choice with the state reported by the DLP chip, 30 seconds after boot, 12 seconds after wake, after each change and at the end of **Read DLP**. If they differ, it sends the normal command once and reads the chip again. The top of **DLP diagnostics** shows the requested state, the last state read from the chip, its age, how it was read and any failure cause. **Wake log** keeps the history. The automatic check starts enabled. Switch it with **DBL check** in **Wake log**.
