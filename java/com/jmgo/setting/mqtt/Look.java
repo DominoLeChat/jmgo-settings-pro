@@ -54,7 +54,7 @@ public final class Look {
     }
 
     /** Status colours were chosen for a dark page. Darken them on the white theme. */
-    private static int status(int old){
+    static int status(int old){
         if(Color.luminance(normal())>.5f)return old;
         float[] hsv=new float[3];
         Color.colorToHSV(old,hsv);

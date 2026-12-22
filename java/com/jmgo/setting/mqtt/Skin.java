@@ -16,7 +16,7 @@ import android.widget.*;
 public final class Skin {
     private static final String THEMED="skin.support.content.res.SkinCompatResources";
     private static final int BUTTON=0x7f08049f,BUTTON_TEXT=0x7f06024b,PAGE=0x7f080563;
-    private static final int TITLE=0x7f060203,NORMAL=0x7f06022c,VALUE=0x7f06022e;
+    private static final int TITLE=0x7f060203,NORMAL=0x7f06022c,VALUE=0x7f06022e,ROW=0x7f060090;
     private Skin(){}
 
     static Drawable drawable(Context c,int id){
@@ -40,6 +40,15 @@ public final class Skin {
         v.setBackground(drawable(v.getContext(),PAGE));
         v.setPadding(l,t,r,b);
     }
+    /** Fill of a stock row, without its focus states. */
+    public static void card(View v){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
+        d.setColor(color(v.getContext(),ROW));
+        d.setCornerRadius(12*v.getResources().getDisplayMetrics().density);
+        v.setBackground(d);
+    }
+    /** Green, amber or red that stays readable on the white theme. */
+    public static int status(int color){return Look.status(color);}
     public static void button(Button b){
         int l=b.getPaddingLeft(),r=b.getPaddingRight(),t=b.getPaddingTop(),d=b.getPaddingBottom();
         b.setBackground(drawable(b.getContext(),BUTTON));

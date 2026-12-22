@@ -35,17 +35,16 @@ final class ControllerReport {
         }
         values[count++]=s;
     }
-    String display(long now,ControllerReport previous) {
+    /** Label and value pairs. A value that changed since the marked report also shows the old one. */
+    String[][] rows(ControllerReport previous) {
+        String[][] out=new String[count][];
+        for (int i=0;i<count;i++) out[i]=new String[]{names[i]+" · 0x"+Integer.toHexString(ids[i]),
+            values[i]+(previous!=null && !values[i].equals(previous.values[i]) ? "  (was "+previous.values[i]+")" : "")};
+        return out;
+    }
+    String title(long now,ControllerReport previous) {
         long age=(now-start)/1000;
-        StringBuilder b=new StringBuilder("JMGO DLP service · ").append(age).append("s ago");
-        if (age>30) b.append(" · STALE");
-        if (previous!=null) b.append(" · changes vs mark");
-        for (int i=0;i<count;i++) {
-            b.append("\n0x").append(Integer.toHexString(ids[i])).append("   ").append(names[i])
-                .append("   ").append(values[i]);
-            if (previous!=null && !values[i].equals(previous.values[i]))
-                b.append("   (was ").append(previous.values[i]).append(")");
-        }
-        return b.append("\nDriver nodes · ").append(nodes).toString();
+        return "JMGO DLP service · read "+DlpSummary.ago(age)+(age>30 ? " · STALE" : "")+
+            (previous!=null ? " · changes since mark" : "");
     }
 }
