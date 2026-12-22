@@ -272,6 +272,17 @@ MQTT starts disabled. General commands default to enabled when you turn on the s
 
 See the [entity definitions](java/com/jmgo/setting/mqtt/Ent.java) and [MQTT implementation notes](docs/reports/REPORT_L5.fr.md).
 
+## 🔒 Privacy
+
+From 1.3.0, two inherited reports are gone from the app. **Tencent Bugly**, JMGO's crash reporter, started at every launch. The **Settings+ diagnostic report** could be sent to a private server from a row that this app already hid. The Settings+ event log and its crash entries stay in the app's private storage, limited to two files of about 192 KB.
+
+The app still contacts these services for its own functions:
+
+- **GitHub** for app updates.
+- **Open-Meteo** and **MET Norway** for the outdoor weather and its city search.
+- **JMGO** (`content.holatek.cn`) to fetch the projector's name. This inherited request carries the serial number, MAC addresses, model and system version. It stops once a name has been received or you have renamed the projector.
+- **JMGO** (`arwen.holatek.cn`) to find a default city when none is selected, and `www.jmgo.com` to detect Wi-Fi sign-in pages.
+
 ## 🧭 Troubleshooting
 
 - **An option is missing.** Check the active HDMI source, signal format and picture mode. For 3D, verify that the player and receiver pass the requested format.

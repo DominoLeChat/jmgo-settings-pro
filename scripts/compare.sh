@@ -11,8 +11,10 @@ with zipfile.ZipFile(sys.argv[2]) as z:
 diff=[n for n in sorted(expected.keys()|actual.keys()) if expected.get(n)!=actual.get(n)]
 print('L13 reference',len(expected),'rebuilt',len(actual),'differences',len(diff))
 print(*diff[:20],sep='\n')
-allowed={'AndroidManifest.xml','resources.arsc','assets/jmgo-console.html','classes.dex','classes3.dex','classes4.dex','classes6.dex','classes7.dex'}
-if set(diff)!=allowed or len(expected)!=3728 or set(actual)!=set(expected)|{'assets/jmgo-console.html'}:
+allowed={'AndroidManifest.xml','resources.arsc','assets/jmgo-console.html','classes.dex','classes2.dex','classes3.dex','classes4.dex','classes6.dex','classes7.dex'}
+# Tencent Bugly is removed on purpose, see the privacy block of brand.py.
+removed={'lib/armeabi-v7a/libBugly.so','lib/armeabi-v7a/libBugly_Native.so'}
+if set(diff)!=allowed|removed or len(expected)!=3728 or set(actual)!=(set(expected)-removed)|{'assets/jmgo-console.html'}:
     sys.exit('Unexpected difference from Settings+ L13')
-print('Only the eight expected entries changed.')
+print('Only the expected entries changed.')
 PY

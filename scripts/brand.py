@@ -533,3 +533,42 @@ scoped(track,'.method protected onDraw(Landroid/graphics/Canvas;)V','    .locals
 # Room for the whole explanation under a sound title.
 scoped(recovery/'SoundSettingsBridge.smali','.method private static root(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout;',
        '    const/4 p2, 0x2\n','    const/4 p2, 0x4\n')
+
+# Privacy: nothing may leave the projector for a third party on its own.
+# 1) Tencent Bugly, started by JMGO at every launch.
+import shutil
+crash=base/'App$init$1.smali'
+s=crash.read_text()
+s,n=re.subn(r'    iget-object p1, p0, Lcom/jmgo/setting/App\$init\$1;->this\$0:Lcom/jmgo/setting/App;\n\n'
+            r'    invoke-virtual \{p1\}, Landroid/app/Application;->getApplicationContext\(\)Landroid/content/Context;\n\n'
+            r'    move-result-object p1\n\n    const/4 v0, 0x0\n\n    const-string v1, "\w+"\n\n'
+            r'    invoke-static \{p1, v1, v0\}, Lcom/tencent/bugly/crashreport/CrashReport;->initCrashReport\([^\n]*\n\n','',s)
+assert n==1
+crash.write_text(s)
+shutil.rmtree(src/'smali_classes2/com/tencent/bugly')
+for name in ['libBugly.so','libBugly_Native.so']:
+    (src/'lib/armeabi-v7a'/name).unlink()
+# 2) The Settings+ report sent to a private server. The local event log stays.
+report=recovery/'SettingsPlusDiagnostics.smali'
+s=report.read_text()
+for name in ['createZip','lambda$sendOneTap$3','lambda$showMessage$2','lambda$upload$1','saveDownloads','sendOneTap',
+             'showMessage','upload','writeFile','writeSummary']:
+    s,n=re.subn(r'\.method [^\n]*\b'+re.escape(name)+r'\(.*?\n\.end method\n\n?','',s,flags=re.S)
+    assert n==1,(name,n)
+for name in ['CERTIFICATE_HOST','ENDPOINT','MAIN','UPLOADING']:
+    s,n=re.subn(r'\.field private static final '+name+r':[^\n]*\n\n?','',s)
+    assert n==1,name
+a=s.index('    .line 236\n'); b=s.index('    return-void',a)
+assert s[a:b].count('sput-object')==2
+report.write_text(s[:a]+s[b:])
+for i in (1,2,3): (recovery/f'SettingsPlusDiagnostics$$ExternalSyntheticLambda{i}.smali').unlink()
+# Its row in System, which was only hidden.
+extras=recovery/'SettingsPlusSystemExtras.smali'
+s=extras.read_text()
+a=s.index('    .line 83\n'); b=s.index('    .line 105\n',a)
+assert 'settingsplus_3830_diagnostics' in s[a:b] and ':cond' not in s[a:b] and ':try' not in s[a:b]
+s=s[:a]+s[b:]
+s,n=re.subn(r'\.method [^\n]*lambda\$attachSystemPage\$3\(.*?\n\.end method\n?','',s,flags=re.S)
+assert n==1
+extras.write_text(s)
+(recovery/'SettingsPlusSystemExtras$$ExternalSyntheticLambda1.smali').unlink()

@@ -69,7 +69,6 @@ public final class Menu112 {
                 if(name.equals("aperture"))aperture=v;
                 if(name.equals("brightness"))brightness=v;
             }
-            if(page==3&&tag.equals("settingsplus_3830_diagnostics"))v.setVisibility(View.GONE);
             if(page==4&&i==0&&l.getChildCount()>1)v.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
         }
         for(View v:lower)l.bringChildToFront(v);
