@@ -32,6 +32,7 @@ final class Ent {
     Ent dc(String v) { devClass = v; return this; }
     Ent unit(String v) { unit = v; return this; }
     Ent meas() { stateClass = "measurement"; return this; }
+    Ent sum() { stateClass = "total_increasing"; return this; }
     Ent diag() { cat = "diagnostic"; return this; }
     Ent thr(double v) { thr = v; return this; }
     Ent relThr(double pct) { thr = pct; rel = true; return this; }
@@ -116,6 +117,9 @@ final class Ent {
         add(new Ent("laser_shutdown_margin","Laser margin to shutdown","health",7).unit("°C").meas().diag());
         add(new Ent("laser_max","Hottest laser","health",7).unit("°C").dc("temperature").meas().diag());
         add(new Ent("aperture_f","Reported aperture","health",7).diag());
+        add(new Ent("iris_moves_today","Iris movements today","health",7).sum().diag().icon("mdi:camera-iris"));
+        add(new Ent("iris_moves","Iris movements","health",7).sum().diag().icon("mdi:camera-iris"));
+        add(new Ent("iris_steps","Iris motor steps","health",7).sum().diag().icon("mdi:camera-iris"));
         add(new Ent("mcu_lsr_version","Iris / LSR MCU version","health",7).diag());
         add(new Ent("mcu_motor_version","Motor MCU version","health",7).diag());
         add(new Ent("mcu_lsr_status","Iris / LSR MCU","health",7).diag());

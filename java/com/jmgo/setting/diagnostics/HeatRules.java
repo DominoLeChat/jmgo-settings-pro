@@ -7,8 +7,8 @@ final class HeatRules {
     /** Three readings, about 30 s apart. The driver can miss a measurement. */
     static final int STALLED=3;
     private static final long READ_GAP=90000;
-    /** The firmware leaves its quiet fan range about 3 °C before it reduces brightness. */
-    static final double EARLY=3;
+    /** The firmware dims at 58 °C and the second alert comes at 56.5 °C. This one comes at 55.5 °C. */
+    static final double EARLY=2.5;
 
     private final int[] zeros=new int[2];
     private long lastRead=-1;

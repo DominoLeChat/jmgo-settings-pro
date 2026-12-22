@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3884').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.1.9'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3885').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.2.0'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.1.9,',names,'resource sets')
+print('JMGO Setting Pro 1.2.0,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -393,3 +393,140 @@ store.write_text(store.read_text()+'''
     return-void
 .end method
 ''')
+# Count iris movements from the position that the service stores.
+once(base/'App.smali',start,start+
+     '\n\n    invoke-static {p0}, Lcom/jmgo/setting/diagnostics/IrisWear;->start(Landroid/content/Context;)V')
+# Use the temperatures that the service sends. Ask for them only when no recent message arrived.
+feed='Lcom/jmgo/setting/diagnostics/TempFeed;->'
+once(monitor,'''    const/16 v6, 0x105
+
+    invoke-direct {v1, v6}, Lio/github/jmgotemp/Monitor;->getString(I)Ljava/lang/String;''',
+     '    invoke-direct {v1}, Lio/github/jmgotemp/Monitor;->temperatures()Ljava/lang/String;')
+once(monitor,'''    const-string v6, "age"
+
+    const/4 v9, 0x0
+
+    invoke-virtual {v7, v6, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;''',
+     '''    const-string v6, "age"
+
+    invoke-static {}, '''+feed+'''age()I
+
+    move-result v9
+
+    invoke-virtual {v7, v6, v9}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
+
+    const/4 v9, 0x0''')
+monitor.write_text(monitor.read_text()+'''
+.method private temperatures()Ljava/lang/String;
+    .locals 1
+    .annotation system Ldalvik/annotation/Throws;
+        value = {
+            Ljava/lang/Exception;
+        }
+    .end annotation
+    invoke-direct {p0}, Lio/github/jmgotemp/Monitor;->dlp()Landroid/os/IBinder;
+    move-result-object v0
+    invoke-static {v0}, '''+feed+'''latest(Landroid/os/IBinder;)Ljava/lang/String;
+    move-result-object v0
+    if-nez v0, :clean
+    const/16 v0, 0x105
+    invoke-direct {p0, v0}, Lio/github/jmgotemp/Monitor;->getString(I)Ljava/lang/String;
+    move-result-object v0
+    :clean
+    invoke-static {v0}, '''+feed+'''clean(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+''')
+
+# Measured VRR rate: caption in the JMGO gaming bar, and a switch for JMGO's own overlay under the VRR row.
+a11y=base/'recovery/SettingsButtonAccessibilityService.smali'
+observe='    invoke-static {p0, p1}, Lcom/jmgo/setting/recovery/RecentAppHistory;->observe(Landroid/content/Context;Landroid/view/accessibility/AccessibilityEvent;)V'
+once(a11y,observe,observe+'\n\n    invoke-static {p0, p1}, '+mqtt+'VrrRate;->event(Landroid/accessibilityservice/AccessibilityService;Landroid/view/accessibility/AccessibilityEvent;)V')
+vrr='''    check-cast v1, Landroid/widget/LinearLayout;
+
+    invoke-static {v1, v2}, Lcom/jmgo/setting/utils/ViewExtKt;->addConfigItem(Landroid/widget/LinearLayout;Lcom/jmgo/setting/widget/ConfigItem;)V
+
+    :cond_2a
+'''
+once(video/'VideoPage.smali',vrr,vrr.replace('    :cond_2a','    invoke-static {v1}, '+mqtt+'VrrRate;->row(Landroid/widget/LinearLayout;)V\n\n    :cond_2a'))
+
+# Settings+ screens drawn in their own colours follow the JMGO theme. Look maps each old colour to its role.
+# The heat alert banner stays red on purpose.
+look='Lcom/jmgo/setting/mqtt/Look;->'
+glass=recovery/'GlassDashboardTheme.smali'
+def result(path,method,call):
+    s=path.read_text()
+    a=s.index(method); b=s.index('.end method',a)
+    path.write_text(s[:a]+method+'\n    .locals 1\n'+call+'\n    move-result-object v0\n    return-object v0\n'+s[b:])
+result(glass,'.method public static overlayPanel(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;',
+       '    invoke-static {p0}, '+look+'page(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;')
+result(glass,'.method public static panel(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;',
+       '    invoke-static {p0}, '+look+'dash(Landroid/content/Context;)Landroid/graphics/drawable/Drawable;')
+G='Landroid/graphics/drawable/GradientDrawable;'
+D='Landroid/graphics/drawable/Drawable;'
+T='Landroid/content/res/ColorStateList;'
+swaps=[(re.compile(r'invoke-virtual(/range)? (\{[^}]*\}), '+a),r'invoke-static\1 \2, '+look.replace('\\','')+b) for a,b in [
+    (re.escape(G)+r'->setColor\(I\)V','fill('+G+'I)V'),
+    (re.escape(G)+r'->setStroke\(II\)V','stroke('+G+'II)V'),
+    (re.escape(G)+r'->setCornerRadius\(F\)V','corner('+G+'F)V'),
+    (r'Landroid/widget/(?:TextView|Button|EditText);->setTextColor\(I\)V','text(Landroid/widget/TextView;I)V'),
+    (r'Landroid/widget/EditText;->setHintTextColor\(I\)V','hint(Landroid/widget/TextView;I)V'),
+    (r'Landroid/widget/ImageView;->setColorFilter\(I\)V','icon(Landroid/widget/ImageView;I)V'),
+    (r'Landroid/graphics/Paint;->setColor\(I\)V','paint(Landroid/graphics/Paint;I)V'),
+    (r'L[\w/$]+;->setBackground\('+re.escape(D)+r'\)V','background(Landroid/view/View;'+D+')V'),
+]]
+swaps.append((re.compile(r'invoke-static (\{[^}]*\}), '+re.escape(T)+r'->valueOf\(I\)'+re.escape(T)),r'invoke-static \1, '+look+'tint(I)'+T))
+count=0
+for name in ['DashboardCustomizer','DashboardTelemetry','DashboardUnifiedController','GlassDashboardTheme','JmgoTempChartView',
+             'JmgoTempDiagnostics','LaserIdleController','RecentAppsOverlay','WeatherCityKeyboard','OutdoorWeather','PhoneTransferBridge',
+             'FirstRunNativeOverlay','QuickFeedback','QuickCenterFeedback','RemoteCompactPicker','SoundSettingsBridge','SoundEqVerticalBand',
+             'FineVolumeOverlay','SmartBrightnessOverlay3796','VideoDimmerBridge','WeatherGlyph']:
+    files=[recovery/(name+'.smali'),*recovery.glob(name+'$*.smali')]
+    for path in files:
+        s=path.read_text()
+        for pattern,new in swaps:
+            s,n=pattern.subn(new,s)
+            count+=n
+        path.write_text(s)
+if count<150: sys.exit('Settings+ colour calls changed: '+str(count))
+s=glass.read_text()
+s,n=re.subn(r'invoke-virtual \{(\w+), (\w+), \w+\}, Landroid/widget/ImageView;->setColorFilter\(ILandroid/graphics/PorterDuff\$Mode;\)V',
+            r'invoke-static {\1, \2}, '+look+'icon(Landroid/widget/ImageView;I)V',s)
+assert n==2
+s,n=re.subn(r'invoke-virtual \{(\w+), (\w+), \w+\}, Landroid/graphics/drawable/Drawable;->setColorFilter\(ILandroid/graphics/PorterDuff\$Mode;\)V',
+            r'invoke-static {\1, \2}, '+look+'glyph(Landroid/graphics/drawable/Drawable;I)V',s)
+assert n==1
+glass.write_text(s)
+for name,wanted in [('OEMExpandedBridge',1),('RemoteInputDiagnostics',1),('ScreensaverDialogs',2)]:
+    path=next(src.glob('smali*/com/jmgo/setting/recovery/'+name+'.smali'))
+    s=path.read_text()
+    s,n=re.subn(r'invoke-virtual (\{\w+\}), Landroid/app/(?:Alert)?Dialog;->show\(\)V',r'invoke-static \1, '+look+'show(Landroid/app/AlertDialog;)V',s)
+    assert n==wanted,(name,n)
+    path.write_text(s)
+s=(recovery/'DashboardUnifiedController.smali').read_text()
+a=s.index('.method private showMenu(I)V'); b=s.index('.end method',a)
+body,n=re.subn(r'invoke-virtual \{(\w+), \w+\}, Landroid/widget/TextView;->setFocusable\(Z\)V',r'invoke-static {\1}, '+look+'heading(Landroid/widget/TextView;)V',s[a:b])
+assert n==1
+(recovery/'DashboardUnifiedController.smali').write_text(s[:a]+body+s[b:])
+picker=recovery/'RemoteCompactPicker.smali'
+s,n=re.subn(r'invoke-virtual (\{\w+, \w+\}), Landroid/graphics/drawable/Drawable;->setTint\(I\)V',
+            r'invoke-static \1, '+look+'glyph(Landroid/graphics/drawable/Drawable;I)V',picker.read_text())
+assert n==2
+picker.write_text(s)
+# One line, so that it fits under the event list.
+for path in [recovery/'SettingsPlusLocaleText.smali',src/'smali_classes4/com/jmgo/setting/plus/Tr.smali']:
+    s=path.read_text()
+    assert 'Log: up to 100 events, stored locally' in s
+    path.write_text(re.sub(r'Log: up to 100 events, stored locally[^"]*','Up to 100 events, stored locally',s))
+scoped(glass,'.method public static overlayTab(Landroid/content/Context;ZZ)Landroid/graphics/drawable/Drawable;',
+       'Lcom/jmgo/setting/recovery/GlassDashboardTheme;->headerAction(',look+'chosen(')
+track=recovery/'SoundEqVerticalBand$Track.smali'
+s=track.read_text()
+assert s.count(look+'paint(')==4
+track.write_text(s.replace(look+'paint(',look+'scale('))
+scoped(track,'.method protected onDraw(Landroid/graphics/Canvas;)V','    .locals 21\n',
+       '    .locals 21\n\n    invoke-static/range {p0 .. p0}, '+look+'drawing(Landroid/view/View;)V\n')
+# Room for the whole explanation under a sound title.
+scoped(recovery/'SoundSettingsBridge.smali','.method private static root(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Landroid/widget/LinearLayout;',
+       '    const/4 p2, 0x2\n','    const/4 p2, 0x4\n')

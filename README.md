@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.1.8 | Install 1.1.9 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.1.9 | Install 1.2.0 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.1.9.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.2.0.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.1.9.apk
-adb install -r JMGO-Setting-Pro-1.1.9.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.2.0.apk
+adb install -r JMGO-Setting-Pro-1.2.0.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,11 +65,24 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.1.9 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.2.0 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
+
+## 1.2.0 · Fresher temperatures and iris wear
+
+Nothing in this version has been tested on a projector yet.
+
+- **Temperatures** come from the messages that the JMGO service sends after each of its own checks, about every 10 seconds. The app asks for them only when no message arrived for 20 seconds. The sample age is now the real age of the measurement. The DMD values 10 and 11 °C, which the service uses when it could not read the sensor, count as missing.
+- **Home Assistant and Web control** get the monitor's current temperatures at each publish interval. They used to reuse one sample for 15 minutes. This adds no hardware reading. Controller versions are still read every 15 minutes.
+- **Iris wear:** Projector health, Web control and Home Assistant show the iris movements of the day, their total and the motor steps, automatic and manual. Counting starts with this version, while the app runs. Very quick movements can be counted once and resets are not measured, so the figures are a minimum. The app only reads the position that the service stores and never moves the motor.
+- **First laser alert** at 55.5 °C instead of 55 °C.
+- **VRR rate in the gaming bar.** While JMGO's gaming bar is open, the measured rate appears under its VRR tile, for example **118 Hz**, and refreshes four times a second. Nothing appears when VRR is inactive. This needs the Setting Pro accessibility service, already used for the remote buttons.
+- **Picture → Show VRR rate** turns on an overlay that JMGO built into the firmware and left off. It shows **FPS 118** at the top left of HDMI sources for as long as VRR is active. It is off by default. The projector remembers it, so turn it off before removing the app if you no longer want it.
+- **JMGO style everywhere:** the dashboard and its editor, sound details, temperature pages, laser idle, weather keyboard, recent apps, phone transfer, volume and brightness overlays and the remaining Android dialogs follow the JMGO theme (white, dark, gray or blue). The focused item is light with dark text, as in the JMGO menus.
+- The **heat warning** stays red. The **calibration guide** stays neutral gray in every theme, so that it does not influence the eye.
 
 ## 1.1.9 · AI DBL state on the switch
 
@@ -108,11 +121,11 @@ Open **System → Management** for projector health, MQTT, HCFR and DLP diagnost
 
 ### Management and calibration
 
-- **Projector health** is a native page in Management that updates while it is open. It reads the existing monitor and the published MCU version and LSR flag attributes. Samples from the MCU are reused for 15 minutes across web, MQTT and Management. Commands can trigger targeted state checks. A missing reply, an invalid reply and a working reply have separate labels. A working reply does not verify physical movement. Margins use the limits reported by the firmware. Stale readings do not generate margins.
+- **Projector health** is a native page in Management that updates while it is open. It reads the existing monitor and the published MCU version and LSR flag attributes. Controller replies are reused for 15 minutes across web, MQTT and Management, temperatures for 25 seconds. Commands can trigger targeted state checks. A missing reply, an invalid reply and a working reply have separate labels. A working reply does not verify physical movement. Margins use the limits reported by the firmware. Stale readings do not generate margins.
 - **Home Assistant** keeps the existing device and gaming topic. Health entities include the MCU status and firmware versions, an invalid reply indicator, thermal freshness, DMD shutdown margin, laser dimming and shutdown margins, hottest laser, aperture and the reported LSR flag. Health messages expire after twice the configured interval plus 15 seconds. The Advanced page has a separate opt-in for sharpness, saturation, Kelvin and DUV commands. Choose manual colour first. The DUV range is ±0.032 in increments of 0.002.
 - **System → Web control** starts off. Enable it and open the displayed HTTP address on port 8787. Pair with the six-digit code within five minutes. Read only starts on. Switching it off enables controls including the iris and file writes if File manager is on. Access is remembered for 30 days per mode. Select **New pairing code** for another client. **Forget paired devices** revokes all modes. Web control stops on detected sleep and attempts to resume on wake while enabled. Turn it off to stop listening. The web page includes a home screen icon and a manifest. Shortcut behaviour depends on the browser and its HTTP policy.
 - **Only use an isolated trusted LAN.** HTTP exposes the pairing code, device tokens and controls to interception and tampering. Never forward the port or use shared Wi-Fi. Browser storage must be enabled for automatic reconnection. Credentials for MQTT stay on the projector.
-- Gaming is pinned. Switches act immediately. Sliders write on release. Undo restores the previous confirmed value in the same picture context. System groups temperatures, shutdown limits, fan speeds, processor, MCU replies and MQTT. Charts accumulate in the open page. Refresh reuses the health sample. Monitor-based signal fields can lag by 15 minutes. Reopen or refresh the page after external changes. The menu follows the eight native sections. **Menu** opens a native section when possible. **All settings** shows visible menu entries and sends navigation keys to the active Setting Pro dialog. If Android blocks opening the menu in the background, open All Settings locally. When a menu is already open, navigate from there. Use Refresh after a page transition. Sensitive controls, pairing, motor confirmations and Android dialogs can require the physical remote. The browser has 20 direct controls. It does not mirror the projector screen.
+- Gaming is pinned. Switches act immediately. Sliders write on release. Undo restores the previous confirmed value in the same picture context. System groups temperatures, shutdown limits, fan speeds, processor, MCU replies and MQTT. Charts accumulate in the open page. Monitor-based fields can lag by about 30 seconds. Reopen or refresh the page after external changes. The menu follows the eight native sections. **Menu** opens a native section when possible. **All settings** shows visible menu entries and sends navigation keys to the active Setting Pro dialog. If Android blocks opening the menu in the background, open All Settings locally. When a menu is already open, navigate from there. Use Refresh after a page transition. Sensitive controls, pairing, motor confirmations and Android dialogs can require the physical remote. The browser has 20 direct controls. It does not mirror the projector screen.
 
 ### HCFR generator (experimental SDR)
 
@@ -153,7 +166,7 @@ The two LSR identifiers come from JMGO's bundled JmGOOSConfig. An unsupported ge
 
 The temperature monitor now starts with the app and runs while the screen is on. It no longer waits for the quick panel. This has not been tested on a projector.
 
-- **Lasers:** a first alert appears 3 °C before the firmware reduces brightness (55 °C on most KD11CN units), then a second one at 1.5 °C. An alert that is already due at the first reading is no longer ignored.
+- **Lasers:** a first alert appears 2.5 °C before the firmware reduces brightness (55.5 °C on most KD11CN units), then a second one at 1.5 °C. An alert that is already due at the first reading is no longer ignored.
 - **Fans:** an alert appears when a fan that should be turning reads zero three times in a row, which takes about a minute. The firmware itself only reports a stopped fan above 30 % duty.
 - **Banner:** laser, DMD and fan banners are on by default. Your earlier choice is kept, and the existing banner switch still turns them all off. Processor banners only appear if you turned the banner on yourself.
 - **Fan speed:** the driver reports microseconds per turn, which earlier versions showed as RPM. Speeds are now converted with the firmware's own formula, and the stored seven-day history is converted once. Home Assistant keeps the old values it already recorded.
