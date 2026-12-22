@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.2.0 | Install 1.2.1 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.2.1 | Install 1.3.0 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.2.1.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.0.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.2.1.apk
-adb install -r JMGO-Setting-Pro-1.2.1.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.0.apk
+adb install -r JMGO-Setting-Pro-1.3.0.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,11 +65,22 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.2.1 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.3.0 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
+
+## 1.3.0 · Laser hours, dust detection and a new phone page
+
+Nothing in this version has been tested on a projector yet.
+
+- **Laser hours:** the total and the time at each power level, counted from this version on. See [Laser hours and dust detection](#laser-hours-and-dust-detection).
+- **Dust detection:** the app compares the cooling over several weeks and tells you when the projector has to work clearly harder. It learns during the first ten measured evenings.
+- **Phone page:** five tabs, larger controls, light or dark, plain words instead of raw values. It refreshes by itself without additional sensor readings.
+- **DLP diagnostics** opens on a verdict and six cards. The technical values are below, the other pages under **Tools**.
+- **Remote buttons:** Freeze picture, Black screen and Shutdown timer can be assigned. Existing assignments do not change.
+- **Privacy:** Tencent's crash reporter and the old Settings+ report upload are removed from the app. See [Privacy](#-privacy).
 
 ## 1.2.1 · Fan speed fix and iris / DBL recording
 
@@ -134,7 +145,7 @@ Open **System → Management** for projector health, MQTT, HCFR and DLP diagnost
   - **Home:** source and signal, Gaming mode, volume, picture mode and the two temperatures that matter, with the distance to shutdown.
   - **Picture:** levels, black level and light, colour, HDR, motion and refresh rate. A control that cannot change now says why.
   - **Remote:** arrows, OK, Open and Back for the Setting Pro menus, the lines currently on screen, and a search in the list of settings. It only acts on an open Setting Pro window. If Android blocks opening the menu in the background, open All Settings on the projector. Pairing, motor confirmations, resets and Android dialogs need the projector remote.
-  - **Health:** temperatures, fans, iris wear, controllers and processor. The notch on each scale is the temperature where the projector shows its alert. Charts cover the time the page has been open.
+  - **Health:** temperatures, fans, dust, laser hours, iris wear, controllers and processor. The notch on each scale is the temperature where the projector shows its alert. Charts cover the time the page has been open.
   - **More:** projector files, export, forget this phone, connection and versions.
 - Switches and choices act immediately. Sliders write on release, and several taps on − or + are sent as one change. Undo restores the previous confirmed value in the same picture context. The page refreshes every 26 seconds while it is visible, takes the last sample of the existing monitor and adds no hardware reading. It reconnects by itself after a lost connection. In read only mode, values stay visible and controls and the remote are hidden. It does not mirror the projector screen.
 
@@ -214,7 +225,7 @@ To verify on the projector, close the editor, switch DBL, then reopen it and che
 
 ### Laser hours and dust detection
 
-**Projector health** and Home Assistant show how long the lasers have been on: the total and the time at each power level (75–100 %, 50–75 %, 25–50 % and below 25 % of full driver level). Counting starts with the version that adds it, because the firmware has a place for a lifetime counter but nothing in it ever fills it. Time asleep, or with the screen turned off, is not counted. Counting needs the temperature monitor, so it stops in Stock layout.
+**Projector health** and Home Assistant show how long the lasers have been on: the total and the time at each power level (75–100 %, 50–75 %, 25–50 % and below 25 % of full driver level). Counting starts with 1.3.0, because the firmware has a place for a lifetime counter but nothing in it ever fills it. Time asleep, or with the screen turned off, is not counted. Counting needs the temperature monitor, so it stops in Stock layout.
 
 **Cooling check** looks for dust. Once per evening it measures how much the lasers heat up for their power and fan speed:
 
