@@ -202,6 +202,21 @@ Allow about two seconds after switching before adjusting the values. Gaming sele
 
 To verify on the projector, close the editor, switch DBL, then reopen it and check both numbers. Switch back and repeat after restarting the app. Hardware validation is pending.
 
+### Laser hours and dust detection
+
+**Projector health** and Home Assistant show how long the lasers have been on: the total and the time at each power level (75–100 %, 50–75 %, 25–50 % and below 25 % of full driver level). Counting starts with the version that adds it, because the firmware has a place for a lifetime counter but nothing in it ever fills it. Time asleep, or with the screen turned off, is not counted. Counting needs the temperature monitor, so it stops in Stock layout.
+
+**Cooling check** looks for dust. Once per evening it measures how much the lasers heat up for their power and fan speed:
+
+- It needs a start after at least three hours off. The coolest lens or laser sensor then gives an estimate of the room temperature.
+- After 30 minutes it waits for ten minutes in which laser power, temperature and fan speed are stable. An evening without such a period gives no measurement.
+- The first ten measurements in each brightness mode are the reference (**Learning 3 of 10**). Later ones are compared only with reference evenings that had a similar room temperature and laser power, and the remaining difference is deducted.
+- **Dust suspected** turns on when the last five comparable measurements, on at least three days, show a rise of about 20 %. A message then appears one minute after a start, at most once a week, never in the middle of a film.
+
+**Extra cooling effort** is the rise in percent. It also rises when the projector moves to a tighter place or an air vent is covered. The reference is the state of the projector when the app starts to learn, so dust that is already there is not detected. After cleaning or moving the projector, choose **Reset cooling reference** at the bottom of Projector health. Laser hours are kept.
+
+Both use the samples that the monitor already takes. They read nothing more from the projector and never change the fans or the lasers. The method was checked with simulated seasons, not yet on a projector.
+
 ### Iris and AI DBL recording
 
 **DLP diagnostics → Iris / DBL** shows the positions that the JMGO service stored for both iris motors, the dynamic iris setting, the laser groups and the firmware's own dark or bright scene flag. **Record 60s** then reads the driver's RGB levels and the lens iris position four times a second for one minute, after a delay of five seconds to close the menu. A message announces the end.

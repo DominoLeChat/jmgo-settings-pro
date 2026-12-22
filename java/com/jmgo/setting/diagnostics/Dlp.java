@@ -105,6 +105,7 @@ public final class Dlp {
         try{warn(data);}catch(RuntimeException ignored){}
         try { latest = data==null ? null : new Sample(data); }
         catch (RuntimeException ignored) { latest=null; }
+        LaserWear.sample(data,rawRgb.get());
     }
 
     /** Use our own viewport. The OEM alert theme can clip messages after two lines. */

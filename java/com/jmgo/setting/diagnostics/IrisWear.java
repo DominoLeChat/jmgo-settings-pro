@@ -58,7 +58,7 @@ public final class IrisWear {
             .putLong("day",count.day).putInt("today",count.today).apply();
     }
 
-    private static long day() {
+    static long day() {
         long now=System.currentTimeMillis();
         return Math.floorDiv(now+TimeZone.getDefault().getOffset(now),86400000L);
     }

@@ -396,6 +396,9 @@ store.write_text(store.read_text()+'''
 # Count iris movements from the position that the service stores.
 once(base/'App.smali',start,start+
      '\n\n    invoke-static {p0}, Lcom/jmgo/setting/diagnostics/IrisWear;->start(Landroid/content/Context;)V')
+# Laser hours and dust detection, from the samples that the monitor already takes.
+once(base/'App.smali',start,start+
+     '\n\n    invoke-static {p0}, Lcom/jmgo/setting/diagnostics/LaserWear;->start(Landroid/content/Context;)V')
 # Use the temperatures that the service sends. Ask for them only when no recent message arrived.
 feed='Lcom/jmgo/setting/diagnostics/TempFeed;->'
 once(monitor,'''    const/16 v6, 0x105

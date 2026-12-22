@@ -655,6 +655,9 @@ public final class MqttUi {
             },"JMGO-Health").start();
         };
         button("Refresh",()->"",read);
+        button("Reset cooling reference",()->"",()->AppActions.confirm(group,"Reset cooling reference",
+            "Do this after cleaning or moving the projector. The app learns again over ten evenings. Laser hours are kept.",
+            ()->{com.jmgo.setting.diagnostics.LaserWear.resetCooling();nextHealth=0;read.run();}));
         read.run();
     }
     private void web(View root)throws Exception{
