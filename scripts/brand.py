@@ -438,3 +438,15 @@ monitor.write_text(monitor.read_text()+'''
     return-object v0
 .end method
 ''')
+
+# Measured VRR rate: caption in the JMGO gaming bar, and a switch for JMGO's own overlay under the VRR row.
+a11y=base/'recovery/SettingsButtonAccessibilityService.smali'
+observe='    invoke-static {p0, p1}, Lcom/jmgo/setting/recovery/RecentAppHistory;->observe(Landroid/content/Context;Landroid/view/accessibility/AccessibilityEvent;)V'
+once(a11y,observe,observe+'\n\n    invoke-static {p0, p1}, '+mqtt+'VrrRate;->event(Landroid/accessibilityservice/AccessibilityService;Landroid/view/accessibility/AccessibilityEvent;)V')
+vrr='''    check-cast v1, Landroid/widget/LinearLayout;
+
+    invoke-static {v1, v2}, Lcom/jmgo/setting/utils/ViewExtKt;->addConfigItem(Landroid/widget/LinearLayout;Lcom/jmgo/setting/widget/ConfigItem;)V
+
+    :cond_2a
+'''
+once(video/'VideoPage.smali',vrr,vrr.replace('    :cond_2a','    invoke-static {v1}, '+mqtt+'VrrRate;->row(Landroid/widget/LinearLayout;)V\n\n    :cond_2a'))

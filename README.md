@@ -79,6 +79,8 @@ Nothing in this version has been tested on a projector yet.
 - **Home Assistant and Web control** get the monitor's current temperatures at each publish interval. They used to reuse one sample for 15 minutes. This adds no hardware reading. Controller versions are still read every 15 minutes.
 - **Iris wear:** Projector health, Web control and Home Assistant show the iris movements of the day, their total and the motor steps, automatic and manual. Counting starts with this version, while the app runs. Very quick movements can be counted once and resets are not measured, so the figures are a minimum. The app only reads the position that the service stores and never moves the motor.
 - **First laser alert** at 55.5 °C instead of 55 °C.
+- **VRR rate in the gaming bar.** While JMGO's gaming bar is open, the measured rate appears under its VRR tile, for example **118 Hz**, and refreshes four times a second. Nothing appears when VRR is inactive. This needs the Setting Pro accessibility service, already used for the remote buttons.
+- **Picture → Show VRR rate** turns on an overlay that JMGO built into the firmware and left off. It shows **FPS 118** at the top left of HDMI sources for as long as VRR is active. It is off by default. The projector remembers it, so turn it off before removing the app if you no longer want it.
 
 ## 1.1.9 · AI DBL state on the switch
 
