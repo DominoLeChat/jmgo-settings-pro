@@ -43,7 +43,7 @@ public final class MqttUi {
 
     private interface Valuer { String get(); }
     private interface Act { void run(); }
-    private interface Act2 { void run(boolean b); }
+    interface Act2 { void run(boolean b); }
     private interface ActI { void run(Object item); }
 
     /** Entry point called from the smali page (MqttCfg.onViewCreated): the essential settings. */
@@ -419,7 +419,7 @@ public final class MqttUi {
         });
     }
 
-    private static Object fn2(final Act2 a) throws Exception {
+    static Object fn2(final Act2 a) throws Exception {
         Class<?> f = Class.forName("kotlin.jvm.functions.Function2");
         return Proxy.newProxyInstance(f.getClassLoader(), new Class<?>[]{f}, new InvocationHandler() {
             public Object invoke(Object p, Method m, Object[] args) throws Throwable {
