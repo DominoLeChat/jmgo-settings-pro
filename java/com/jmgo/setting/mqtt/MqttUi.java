@@ -637,6 +637,8 @@ public final class MqttUi {
             list.add(e);readings.add(reading);
             info(e.name,()->reading.text);
         }
+        // Why the app or the projector stopped last time, kept across a power cut.
+        String[] kept={"…","…","…","…"};
         Act read=()->{
             long now=android.os.SystemClock.elapsedRealtime();
             if(now<nextHealth){android.widget.Toast.makeText(ctx,"Read again in "+((nextHealth-now+999)/1000)+" s",0).show();return;}
@@ -651,9 +653,14 @@ public final class MqttUi {
                     try{value=source.read(e);}catch(Exception ignored){}
                     readings.get(i).text=value==null?"—":value.equals("ON")?"Yes":value.equals("OFF")?"No":e.unit==null?value:value+" "+e.unit;
                 }
+                String[] fresh={com.jmgo.setting.diagnostics.Stability.appMemory(),com.jmgo.setting.diagnostics.Stability.freeMemory(),
+                    com.jmgo.setting.diagnostics.Stability.restart(),com.jmgo.setting.diagnostics.Stability.stop()};
+                for(int i=0;i<4;i++)kept[i]=fresh[i]==null?"—":fresh[i];
                 main.post(this::refresh);
             },"JMGO-Health").start();
         };
+        String[] names={"App memory","Free memory","Last sudden restart","Last app stop"};
+        for(int i=0;i<4;i++){int n=i;info(names[i],()->kept[n],()->android.widget.Toast.makeText(ctx,kept[n],1).show());}
         button("Refresh",()->"",read);
         button("Reset cooling reference",()->"",()->AppActions.confirm(group,"Reset cooling reference",
             "Do this after cleaning or moving the projector. The app learns again over ten evenings. Laser hours are kept.",

@@ -71,6 +71,14 @@ To check immediately, go to **System → Check for app updates**, at the top of 
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
+## Next version · Lighter background work and a stability log
+
+Not published and not tested on a projector yet.
+
+- **Lighter in the background.** The settings button service looked for the stock menu 20 times a second, all day. It now does so only for seven seconds after a remote key or while a menu is being replaced, and once a second otherwise. The temperature history is written once a minute instead of every five seconds, so a power cut can lose its last minute.
+- **Memory leak fixed.** The stock Hotspot page stayed in memory each time it was opened.
+- **Stability log.** **Projector health** shows the memory used by the app, the free memory, the last sudden restart and the last abnormal stop of the app. The figures are saved once a minute and survive a power cut. They stay on the projector. A power cut with the picture on also counts as a sudden restart.
+
 ## 1.3.0 · Laser hours, dust detection and a new phone page
 
 Nothing in this version has been tested on a projector yet.
