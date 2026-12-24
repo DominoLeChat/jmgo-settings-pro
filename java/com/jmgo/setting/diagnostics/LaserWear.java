@@ -150,7 +150,7 @@ public final class LaserWear {
         return v==null ? null : Long.toString(Math.round(v));
     }
 
-    private static String property(String key) {
+    static String property(String key) {
         try { return (String)Class.forName("android.os.SystemProperties").getMethod("get",String.class).invoke(null,key); }
         catch (Exception | LinkageError e) { return ""; }
     }

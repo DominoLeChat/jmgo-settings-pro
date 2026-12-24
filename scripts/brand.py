@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3887').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.3.0'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3888').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.3.1'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.3.0,',names,'resource sets')
+print('JMGO Setting Pro 1.3.1,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -679,3 +679,37 @@ once(a11y,keys,keys+'\n\n    invoke-static {p0, p1}, '+remote+'''key(Landroid/co
     return v0
 
     :remote_visible''')
+
+# Lighter background work, and a trace of what happened before a freeze.
+diagnostics='Lcom/jmgo/setting/diagnostics/'
+once(base/'App.smali',start,start+
+     '\n\n    invoke-static {p0}, '+diagnostics+'Stability;->start(Landroid/content/Context;)V')
+service='Lcom/jmgo/setting/recovery/SettingsButtonAccessibilityService;->'
+gate='    invoke-static {p1}, Lcom/jmgo/setting/recovery/StockSettingsInterceptionGate;->observe(Landroid/view/KeyEvent;)V'
+once(a11y,gate,gate+'''
+
+    iget-object v0, p0, '''+service+'''pollHandler:Landroid/os/Handler;
+
+    iget-object v1, p0, '''+service+'''poller:Ljava/lang/Runnable;
+
+    invoke-static {p1, v0, v1}, '''+diagnostics+'StockPoll;->key(Landroid/view/KeyEvent;Landroid/os/Handler;Ljava/lang/Runnable;)V')
+scoped(a11y,'.method public final pollStockSettingsWindow()V','    const-wide/16 v2, 0x32\n','''    sget-boolean v2, '''+service+'''stockBypassLatched:Z
+
+    sget-boolean v3, '''+service+'''stockWindowLatched:Z
+
+    sget-wide v4, '''+service+'''stockFirstSeenAt:J
+
+    invoke-static {v2, v3, v4, v5}, '''+diagnostics+'''StockPoll;->delay(ZZJ)J
+
+    move-result-wide v2
+''')
+batch=diagnostics+'HistoryBatch;->'
+scoped(store,'.method synthetic lambda$record$1$com-jmgo-setting-recovery-JmgoTempHistoryStore(Landroid/content/ContentValues;)V',
+       '    invoke-virtual {v0, v1, v2, p1, v3}, Landroid/database/sqlite/SQLiteDatabase;->insertWithOnConflict(Ljava/lang/String;Ljava/lang/String;Landroid/content/ContentValues;I)J',
+       '    invoke-static {v0, p1}, '+batch+'add(Landroid/database/sqlite/SQLiteDatabase;Landroid/content/ContentValues;)V')
+prune='    invoke-direct {v4, v0, v2, v3}, Lcom/jmgo/setting/recovery/JmgoTempHistoryStore;->prune(Landroid/database/sqlite/SQLiteDatabase;J)V'
+scoped(store,'.method synthetic lambda$readRecent$3$com-jmgo-setting-recovery-JmgoTempHistoryStore(JLcom/jmgo/setting/recovery/JmgoTempHistoryStore$HistoryCallback;)V',
+       prune,'    invoke-static {v0}, '+batch+'flush(Landroid/database/sqlite/SQLiteDatabase;)V\n\n'+prune)
+once(base/'module/net/hotspot/HotspotCfg.smali',
+     '    invoke-virtual {v0, v1, p1}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;',
+     '    invoke-static {v0, v1, p1}, '+diagnostics+'HotspotWatch;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)V')
