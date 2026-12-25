@@ -14,12 +14,18 @@ final class FocusRules {
     static final double START_STEPS=16, RUN_STEPS=32;
     static final long SETTLE=45000, EVERY=300000, AWAY=600000;
 
+    /** JMGO's own margin at a start: a distance within 10 % of the last one is the same wall. */
+    static final double SAME_WALL=0.1;
+    /** Clear samples in a row before the lens may move, about 30 s apart: people walk past. */
+    static final int CLEAR=2;
+
     enum Act { NONE, REMEMBER, FOCUS }
 
     private double reference;
     private int manual;
     private long awake=-1, last=-1, focused=-1;
-    private boolean starting;
+    private boolean starting, atStart, asked;
+    private int clear;
 
     /** @param reference lens temperature at the last known focus, NaN if none. @param manual manual steps seen then. */
     FocusRules(double reference,int manual) { this.reference=reference; this.manual=manual; }
@@ -53,6 +59,10 @@ final class FocusRules {
         else if (first) awake=now-SETTLE;
         last=now;
         if (!valid(lens)) return Act.NONE;
+        if (asked) {
+            if (steps==0 || steps==manual) return Act.FOCUS;
+            asked=false; // focused by hand in the meantime
+        }
         if (!valid(reference)) {
             reference=lens;
             manual=steps;
@@ -72,17 +82,32 @@ final class FocusRules {
         double drift=Math.abs(steps(lens)-steps(reference))*factor(ratio);
         if (starting) {
             starting=false;
-            return drift>START_STEPS ? Act.FOCUS : Act.NONE;
+            atStart=drift>START_STEPS;
+            return atStart ? Act.FOCUS : Act.NONE;
         }
         if (manual!=0 || drift<=RUN_STEPS || focused>=0 && now-focused<EVERY) return Act.NONE;
         return Act.FOCUS;
     }
 
     /** The refocus was sent. Autofocus clears the manual steps. */
-    void done(long now,double lens) { focused=now; reference=lens; manual=0; }
+    void done(long now,double lens) { focused=now; reference=lens; manual=0; asked=atStart=false; clear=0; }
+
+    /** Someone may be in front of the screen: ask again at the next sample, with the same threshold. */
+    void blocked() { if (atStart) starting=true; atStart=false; }
+
+    /** Refocus as soon as the way is clear, whatever the temperature. */
+    void ask(int steps) { asked=true; manual=steps; }
+
+    /** Is the wall where it was at the last focus, with nobody seen by the camera? */
+    static boolean sameWall(int measured,int wall,boolean person) {
+        return !person && wall>0 && measured>0 && Math.abs(measured-wall)<=wall*SAME_WALL;
+    }
+
+    /** @return true once enough samples in a row were clear. */
+    boolean clear(boolean now) { clear=now ? clear+1 : 0; return clear>=CLEAR; }
 
     /** The refocus could not be sent. Try again after the usual delay. */
-    void failed(long now) { focused=now; }
+    void failed(long now) { focused=now; asked=atStart=false; clear=0; }
 
     double reference() { return reference; }
     int manual() { return manual; }

@@ -18,6 +18,8 @@ import org.json.JSONObject;
 public final class FocusDrift {
     private static final String TAG="JMGO_FOCUS", CLIENT="com.jmgo.setting.recovery.OemDlpBinderClient";
     private static final int AUTOFOCUS=0x9c, SENSOR=0x116, LENS=0x138, RATIO=317;
+    /** Distance measured now, and 1 while JMGO's eye protection dims the picture because its camera sees someone. */
+    private static final int DISTANCE=0x133, PERSON=0x123;
     private static final long CLOCK_OK=1767225600000L, BOOT=600000;
 
     private static SharedPreferences store;
@@ -51,8 +53,31 @@ public final class FocusDrift {
             FocusRules.Act act=rules.sample(now,lens,ratio(),manual(),start);
             if (clock>=CLOCK_OK && clock-seen>60000) store.edit().putLong("seen",seen=clock).apply();
             if (act==FocusRules.Act.REMEMBER) save();
-            if (act==FocusRules.Act.FOCUS) refocus(c,now,lens);
+            if (act==FocusRules.Act.FOCUS) {
+                if (rules.clear(clear())) refocus(c,now,lens);
+                else rules.blocked();
+            } else {
+                rules.clear(false);
+                if (!store.getString("wait","").isEmpty()) store.edit().remove("wait").apply();
+            }
         } catch (Exception | LinkageError e) { Log.w(TAG,"Sample skipped",e); }
+    }
+
+    /** Nobody between the projector and the wall, as far as the distance sensor and JMGO's camera can tell. */
+    private static boolean clear() {
+        int wall=distance(), measured=0;
+        if (wall<=0) return true; // nothing to compare with, refocus() reports it
+        boolean person=false;
+        try { person=get(PERSON)==1; } catch (Exception | LinkageError ignored) { }
+        try { measured=get(DISTANCE); } catch (Exception | LinkageError ignored) { }
+        if (FocusRules.sameWall(measured,wall,person)) return true;
+        String why=person ? "someone in front of the screen" : measured<=0 || measured>5000 ? "distance not readable"
+            : String.format(Locale.ENGLISH,"%.1f m measured, %.1f m at the last focus",measured/1000.0,wall/1000.0);
+        if (store.getString("wait","").isEmpty()) {
+            store.edit().putString("wait",why).apply();
+            Log.i(TAG,"Waiting: "+why);
+        }
+        return false;
     }
 
     private static boolean refocus(Context c,long now,double lens) throws Exception {
@@ -63,7 +88,7 @@ public final class FocusDrift {
             return false;
         }
         before=get(SENSOR);
-        // The distance of the last autofocus, not a new measure: someone may be standing in front of the projector.
+        // The distance of the last autofocus, not a new measure: nobody walking past can change the focus.
         c.sendBroadcast(new Intent("com.jmgo.tof.autofocus").setPackage("com.jmgo.tofautofocus")
             .putExtra("opt",false).putExtra("type",1).putExtra("pattern",0)
             .putExtra("distance",distance).putExtra("private",true));
@@ -88,7 +113,7 @@ public final class FocusDrift {
     }
     private static void note(String text) {
         String line=new SimpleDateFormat("d MMM HH:mm",Locale.ENGLISH).format(new Date())+" · "+text;
-        store.edit().putString("last",line).apply();
+        store.edit().putString("last",line).remove("wait").apply();
         Log.i(TAG,line);
     }
 
@@ -118,6 +143,8 @@ public final class FocusDrift {
         if (on) new Thread(() -> first(app),"JMGO-Focus").start();
     }
     public static String last(Context c) { return prefs(c).getString("last",""); }
+    /** Why a correction is waiting, empty if none is. */
+    public static String waiting(Context c) { return prefs(c).getString("wait",""); }
 
     /** Refocus once when the switch is turned on, so that the lens position and its temperature are known. */
     private static synchronized void first(Context c) {
@@ -127,6 +154,10 @@ public final class FocusDrift {
             double lens=number(LENS);
             if (get(AUTOFOCUS)!=1) problem="Turn on Autofocus first";
             else if (!FocusRules.valid(lens)) problem="Lens temperature unavailable";
+            else if (distance()>0 && !clear()) {
+                rules.ask(manual());
+                problem="Something is in front of the screen. The focus will wait until it is clear";
+            }
             else if (!refocus(c,SystemClock.elapsedRealtime(),lens)) problem="Run Autofocus once first";
         } catch (Exception | LinkageError e) { Log.w(TAG,"First refocus skipped",e); problem="Focus unavailable"; }
         String text=problem;

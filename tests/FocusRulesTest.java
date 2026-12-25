@@ -57,6 +57,32 @@ public class FocusRulesTest {
         check(r.sample(5330000,-999,TELE,0,false)==Act.NONE && r.sample(5360000,Double.NaN,TELE,0,false)==Act.NONE,"no reading");
         r=new FocusRules(Double.NaN,0);
         check(r.sample(5000000,33,TELE,0,true)==Act.REMEMBER && r.reference()==33,"first use");
+
+        // Someone in front of the screen: nothing moves, and the correction is kept for later.
+        check(FocusRules.sameWall(2900,3000,false) && FocusRules.sameWall(3300,3000,false),"the wall");
+        check(!FocusRules.sameWall(1500,3000,false) && !FocusRules.sameWall(65534,3000,false) && !FocusRules.sameWall(0,3000,false),"not the wall");
+        check(!FocusRules.sameWall(3000,3000,true),"seen by the camera");
+        r=new FocusRules(30,48); // a manual focus on the evening before
+        r.sample(20000,20,TELE,48,true);
+        for (long t=80000;t<800000;t+=30000) {
+            check(r.sample(t,20,TELE,48,true)==Act.FOCUS && !r.clear(false),"still asked while someone stands there");
+            r.blocked();
+        }
+        check(r.sample(800000,20,TELE,48,true)==Act.FOCUS && !r.clear(true),"one clear sample is not enough");
+        r.blocked();
+        check(r.sample(830000,20,TELE,48,true)==Act.FOCUS && !r.clear(false),"someone walks past again");
+        r.blocked();
+        check(!r.clear(true) && r.sample(890000,20,TELE,48,true)==Act.FOCUS && r.clear(true),"clear twice in a row");
+        r.done(890000,20);
+        check(r.sample(920000,20,TELE,0,true)==Act.NONE,"done once");
+        // Switched on while someone stands there.
+        r=new FocusRules(Double.NaN,0);
+        r.ask(0);
+        check(r.sample(5000000,30,TELE,0,false)==Act.FOCUS && r.sample(5030000,30,TELE,0,false)==Act.FOCUS,"asked");
+        r.done(5030000,30);
+        check(r.sample(5060000,30,TELE,0,false)==Act.NONE,"answered");
+        r.ask(0);
+        check(r.sample(5090000,30,TELE,48,false)==Act.REMEMBER && r.sample(5120000,30,TELE,48,false)==Act.NONE,"focused by hand instead");
         System.out.println("FocusRules OK");
     }
 }

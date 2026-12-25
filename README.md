@@ -76,7 +76,8 @@ The check contacts GitHub without a GitHub account or token. It only updates thi
 Not tested on a projector yet.
 
 - **Follow lens temperature**, off by default, at the end of **Projection → Focus**. The focus point of this resin lens moves as it warms up. JMGO's autofocus takes the lens temperature into account, but firmware 1.1.52.6 rarely starts it for that reason: its check compares two readings only 20 seconds apart, so it misses a slow warm-up, and a start does not refocus unless the distance to the wall changed by more than 10 %. With the switch on, the app asks JMGO's autofocus for a new position after a start and then, at most every five minutes, when the lens temperature has changed enough. The lens moves for a moment. There is no test pattern and no keystone change.
-- It needs **Autofocus** on. A manual focus is kept until the next start. Move to the switch to see the last correction.
+- **It waits while someone is in front of the screen.** The lens moves only after two checks in a row, about 30 seconds apart, find the wall within 10 % of the distance of the last focus, and JMGO's eye protection is not dimming the picture for someone. The correction itself reuses that last distance instead of measuring again. Someone standing against the wall or at the edge of the picture may not be noticed. This covers the corrections of this switch only, not JMGO's own autofocus.
+- It needs **Autofocus** on. A manual focus is kept until the next start. Move to the switch to see the last correction, or why one is waiting. If it keeps waiting with nobody there, run **Autofocus** once.
 
 ## 1.3.1 · Lighter background work and a stability log
 
