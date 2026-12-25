@@ -47,11 +47,11 @@ public final class Management {
             android.net.ConnectivityManager cm=(android.net.ConnectivityManager)c.getSystemService(Context.CONNECTIVITY_SERVICE);
             android.net.NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
             if(caps!=null&&caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN))return;
-            if(prefs.getBoolean("asked_3888",false)&&android.net.VpnService.prepare(c)!=null)return;
+            if(prefs.getBoolean("asked_3889",false)&&android.net.VpnService.prepare(c)!=null)return;
             considered=true;
             c.startActivity(new android.content.Intent().setClassName(c,"com.jmgo.setting.recovery.RegionGuardConsentActivity")
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-            prefs.edit().putBoolean("asked_3888",true).apply();
+            prefs.edit().putBoolean("asked_3889",true).apply();
         }catch(RuntimeException ignored){}
     }
 }
