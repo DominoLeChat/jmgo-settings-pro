@@ -57,7 +57,7 @@ canvas{display:block;width:100%;height:72px;margin-top:8px}.trend{flex-basis:100
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto 16px}.pad button{min-height:72px;font-size:19px;background:var(--row)}
 .pad svg{display:block;margin:auto}.pad .ok{background:var(--chosen);color:var(--on-chosen);font-weight:650}
 .list button{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:14px 0;min-height:52px}.list button+button{border-top:1px solid var(--line)}
-.list button.here{font-weight:650}.list button.found{color:var(--link);font-weight:650}.list small{margin-top:1px}
+.list button.here{font-weight:650;background:var(--chosen);color:var(--on-chosen);margin:0 -10px;padding-inline:10px;width:calc(100% + 20px);border-radius:10px}.list button.found{color:var(--link);font-weight:650}.list small{margin-top:1px}
 .sections{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}.sections button{background:var(--row)}
 .file{display:flex;align-items:center;gap:12px;padding:10px 0}.file+.file{border-top:1px solid var(--line)}.file .name{flex:1;min-width:0;overflow-wrap:anywhere}.file button{flex:none;padding:8px 14px}
 #upload{position:absolute;opacity:0;width:1px;height:1px}.pick{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--row);font-weight:650;margin-top:12px;cursor:pointer}#upload:focus-visible+.pick{outline:3px solid var(--link)}#upload:disabled+.pick{opacity:.45}
@@ -129,7 +129,7 @@ const reasons={busy:'The projector is busy. Try again in a moment.',denied:'The 
  'leave Gaming first':'Turn off Gaming mode first.','unavailable in this mode':'Not available with the current signal or latency setting.','manual colour required':'Set the colour temperature to manual on the projector first.',
  unconfirmed:'Sent, but the projector did not confirm the new value.','rate limited':'Wait five seconds between iris changes.','iris MCU unavailable':'The iris controller is not responding.','blocked: Contrast Auto is on':'Turn off Auto contrast first.',
  'blocked: dynamic iris is on':'Turn off Dynamic iris first.','blocked: office overlap picture mode':'Not available in the Office overlap picture mode.','refused by firmware':'The projector refused this change.',refused:'The projector refused this change.','unsupported or busy':'The projector is busy, or does not support this.',
- 'Open All Settings or close any Android dialog':'No settings menu is on screen. Press Open first.','Refresh the menu':'The screen changed. Try again.','Confirm locally for this setting':'Use the projector remote for this setting.','Use Back to leave pairing settings':'Pairing settings stay on the projector. Press Back to leave them.'};
+ 'Open All Settings or close any Android dialog':'No settings menu is on screen. Press Open first.','Finish on the projector':'Another window covers the menu. Finish there with the projector remote.','Refresh the menu':'The screen changed. Try again.','Confirm locally for this setting':'Use the projector remote for this setting.','Use Back to leave pairing settings':'Pairing settings stay on the projector. Press Back to leave them.'};
 const explain=r=>reasons[r]||String(r);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const by=k=>data.items.find(e=>e.key===k),val=k=>by(k)?.value??null,on=k=>val(k)==='ON';
@@ -151,7 +151,7 @@ function show(k,v){
 function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>q('#notice').hidden=true,4500)}
 function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
- token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;
+ token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;for(const t of taps.splice(0))t.done();
  q('#pair').hidden=false;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=q('#offline').hidden=true;
  for(const id of ['#home','#picture','#health','#facts','#inbox','#nativeRows','#found'])q(id).replaceChildren();
  q('#find').value='';q('#status').textContent='JMGO Setting Pro';q('#code').value='';q('#hint').textContent=''
@@ -386,29 +386,43 @@ const catalog={
  general:'Applications, Outdoor weather, Time zone, Remote buttons, Remote settings, UI theme, Shortcuts, Energy saving, Lab features, Eye protection, Power boot, Voice assistant, Infrared, Ambient light, Indicator, One-click acceleration, Fan, Gestures, Gesture guide, JMGO Player, Shutdown timer, HiLink, Power off, Standby time, Standby space, Focus restriction',
  system:'Check for app updates, Web control, Management, Device name, System update, Reset, User agreement, Privacy policy'};
 const local=/web control|reset|update|power off/i;
-let menuBusy=false;
-async function navigate(action,quiet=false,target=''){
- if(!data?.controls||menuBusy)return;
- menuBusy=true;const msg=q('#nativeMsg'),list=q('#nativeRows'),seq=epoch;
+const taps=[];let tapping=false;
+// Quick taps wait their turn. Each answer carries the page that follows the key.
+function navigate(action,quiet=false,target=''){
+ if(!data?.controls||taps.length>=8)return Promise.resolve();
+ return new Promise(done=>{taps.push({action,quiet,target,done});if(!tapping)play()})
+}
+async function play(){
+ tapping=true;
+ for(let t;t=taps.shift();t.done())await tap(t.action,t.quiet,t.target);
+ tapping=false
+}
+async function tap(action,quiet,target){
+ if(!data?.controls)return;
+ const msg=q('#nativeMsg'),list=q('#nativeRows'),seq=epoch;
+ if(action.startsWith('open'))msg.textContent='Opening on the projector…';
  try{
-  let res=await api('command','menu='+action);
-  if(res.result!=='ok')throw Error(explain(res.result));
-  if(action!=='view'){
-   await new Promise(done=>setTimeout(done,action.startsWith('open')?650:260));
-   if(seq!==epoch)return;
-   res=await api('command','menu=view');if(res.result!=='ok')throw Error(action==='back'?'The settings menu is closed.':explain(res.result))
+  const res=await api('command','menu='+action);if(seq!==epoch)return;
+  if(res.result!=='ok'){
+   const closed=res.result==='Open All Settings or close any Android dialog';
+   if(action==='back'&&closed)throw Error('The settings menu is closed.');
+   if(action.startsWith('open')&&closed)throw Error('The projector did not open the menu. Open All Settings with the projector remote, then press Reload.');
+   if(res.result==='Refresh the menu'||res.result==='Confirm locally for this setting'||res.result==='busy'){toast(explain(res.result));return}
+   throw Error(explain(res.result))
   }
-  if(seq!==epoch)return;
-  list.replaceChildren();let hit=false;const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+  let hit=false;const plain=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),next=[],old=[...list.children];
   for(const entry of res.rows||[]){
    const found=!!target&&plain(entry.name)===plain(target);hit||=found;
-   const b=create('button',entry.name,found?'found':entry.focus?'here':'');b.type='button';if(entry.focus)b.setAttribute('aria-current','true');
-   b.onclick=()=>navigate(entry.id);list.append(b)
+   // Keep the same button for the same line: replacing it under a finger loses the tap.
+   const kept=old.findIndex(x=>x.textContent===entry.name),b=kept<0?create('button',entry.name):old.splice(kept,1)[0];
+   b.type='button';b.className=found?'found':entry.focus?'here':'';
+   if(entry.focus)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+   b.onclick=()=>navigate(entry.id);next.push(b)
   }
-  msg.textContent=target?(hit?target+' is highlighted above. Tap it to open it.':target+' is not on this page. Look through the list above, or scroll with the arrows.')
-   :list.children.length?'Tap a line to open it. Some settings can only be confirmed with the projector remote.':'Nothing to tap here. Use the arrows and OK.'
- }catch(e){if(seq===epoch){list.replaceChildren();msg.textContent=quiet?'Press Open to show the settings menu on the projector.':e.message}}
- finally{menuBusy=false}
+  if(next.length!==list.children.length||next.some((b,i)=>b!==list.children[i]))list.replaceChildren(...next);
+  msg.textContent=target?(hit?target+' is highlighted above. Tap it to open it.':target+' is not on this page. Look through the list above, or go through the menu with the arrows.')
+   :next.length?'Tap a line to open it. Some settings can only be confirmed with the projector remote.':'Nothing to tap here. Use the arrows and OK.'
+ }catch(e){if(seq===epoch){list.replaceChildren();msg.textContent=quiet?'Press Open to show the settings menu on the projector.':e instanceof TypeError||e.name==='AbortError'?'The projector does not answer.':e.message}}
 }
 const arrow={up:'M6 15l6-6 6 6',left:'M15 6l-6 6 6 6',right:'M9 6l6 6-6 6',down:'M6 9l6 6 6-6'};
 for(const [key,label] of [['open','Open'],['up','Up'],['back','Back'],['left','Left'],['ok','OK'],['right','Right'],['',''],['down','Down'],['view','Reload']]){
