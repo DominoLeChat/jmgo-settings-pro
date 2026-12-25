@@ -158,7 +158,7 @@ jobs:
           tag=v1.3.2
           title="JMGO Setting Pro 1.3.2"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3889. Optional refocus after a start and while the lens warms up, on the Focus page. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3889. Optional refocus on the Focus page, about a minute after a start and while the lens warms up, only when nobody is detected in front of the screen. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0

@@ -3,7 +3,9 @@ package com.jmgo.setting.diagnostics;
 /**
  * When to refocus because the lens warmed up or cooled down. JMGO's autofocus app already aims at a position that
  * depends on the lens temperature, but its own check compares two readings 20 s apart, so it misses slow changes, and
- * nothing refocuses at a start unless the distance to the wall changed by more than 10 %.
+ * nothing refocuses at a start unless the distance to the wall changed by more than 10 %. That distance is a single
+ * measure, so someone standing in front at that moment gets the focus. Here the lens moves only after a series of
+ * measures that agree, and never for something closer than the wall.
  */
 final class FocusRules {
     /** Lens temperature, motor steps: TEMP_OFFSET of KD11CN in firmware 1.1.52.6. */
@@ -16,16 +18,19 @@ final class FocusRules {
 
     /** JMGO's own margin at a start: a distance within 10 % of the last one is the same wall. */
     static final double SAME_WALL=0.1;
-    /** Clear samples in a row before the lens may move, about 30 s apart: people walk past. */
-    static final int CLEAR=2;
+    /** One series: measures a second apart, how many may be wrong, and how close to the median the others must be. */
+    static final int READINGS=15, WRONG=2;
+    static final double AGREE=0.03;
+    /** JMGO's keystone also stores a distance around a start, without focusing: do not take it for a focus. */
+    private static final long KEYSTONE=120000;
 
-    enum Act { NONE, REMEMBER, FOCUS }
+    enum Act { NONE, REMEMBER, CHECK }
+    enum Wall { SAME, FARTHER, CLOSER, UNSURE }
 
     private double reference;
     private int manual;
     private long awake=-1, last=-1, focused=-1;
-    private boolean starting, atStart, asked;
-    private int clear;
+    private boolean started, starting, atStart, asked, drifted;
 
     /** @param reference lens temperature at the last known focus, NaN if none. @param manual manual steps seen then. */
     FocusRules(double reference,int manual) { this.reference=reference; this.manual=manual; }
@@ -48,19 +53,45 @@ final class FocusRules {
         return 1+(WIDE_FACTOR-1)*Math.min(1,Math.abs(ratio-TELE)/(TELE-WIDE));
     }
 
+    static boolean readable(int distance) { return distance>150 && distance<=5000; }
+
+    /** Median of a series, 0 unless nearly all measures are readable and agree with it. */
+    static int median(int[] series) {
+        int[] ok=new int[series.length];
+        int n=0;
+        for (int d:series) if (readable(d)) ok[n++]=d;
+        if (series.length<READINGS || n<series.length-WRONG) return 0;
+        ok=java.util.Arrays.copyOf(ok,n);
+        java.util.Arrays.sort(ok);
+        int median=ok[n/2], agree=0;
+        for (int d:ok) if (Math.abs(d-median)<=median*AGREE) agree++;
+        return agree>=series.length-WRONG ? median : 0;
+    }
+
+    /**
+     * A person can only shorten the distance. So farther than the last focus means that the projector moved, or that
+     * the last focus was made on someone. Closer can be a person sitting still: never focus on that.
+     */
+    static Wall wall(int distance,int wall) {
+        if (!readable(distance) || wall<=0) return Wall.UNSURE;
+        if (distance<wall*(1-SAME_WALL)) return Wall.CLOSER;
+        return distance>wall*(1+SAME_WALL) ? Wall.FARTHER : Wall.SAME;
+    }
+
     /**
      * @param start the projector was off or asleep before the first sample of this process
      * @param steps manual focus steps since the last autofocus, 0 right after an autofocus
-     * REMEMBER asks to store reference() and manual(). FOCUS asks to refocus, then to call done().
+     * @param seen one measure against the distance of the last focus
+     * REMEMBER asks to store reference() and manual(). CHECK asks for a series of measures, then needed().
      */
-    Act sample(long now,double lens,double ratio,int steps,boolean start) {
+    Act sample(long now,double lens,double ratio,int steps,boolean start,Wall seen) {
         boolean first=last<0;
-        if (first ? start : now-last>AWAY) { starting=true; awake=now; }
+        if (first ? start : now-last>AWAY) { started=starting=true; atStart=false; awake=now; }
         else if (first) awake=now-SETTLE;
         last=now;
         if (!valid(lens)) return Act.NONE;
         if (asked) {
-            if (steps==0 || steps==manual) return Act.FOCUS;
+            if (steps==0 || steps==manual) return Act.CHECK;
             asked=false; // focused by hand in the meantime
         }
         if (!valid(reference)) {
@@ -82,32 +113,32 @@ final class FocusRules {
         double drift=Math.abs(steps(lens)-steps(reference))*factor(ratio);
         if (starting) {
             starting=false;
-            atStart=drift>START_STEPS;
-            return atStart ? Act.FOCUS : Act.NONE;
+            drifted=drift>START_STEPS;
+            atStart=drifted || seen!=Wall.SAME;
+            return atStart ? Act.CHECK : Act.NONE;
         }
-        if (manual!=0 || drift<=RUN_STEPS || focused>=0 && now-focused<EVERY) return Act.NONE;
-        return Act.FOCUS;
+        drifted=drift>RUN_STEPS;
+        if (manual!=0 || !drifted && seen!=Wall.FARTHER || focused>=0 && now-focused<EVERY) return Act.NONE;
+        return Act.CHECK;
     }
 
-    /** The refocus was sent. Autofocus clears the manual steps. */
-    void done(long now,double lens) { focused=now; reference=lens; manual=0; asked=atStart=false; clear=0; }
+    /** After a series with this result: move the lens? If not, blocked() or clear() follows. */
+    boolean needed(Wall series) { return series==Wall.FARTHER || series==Wall.SAME && (asked || drifted); }
 
-    /** Someone may be in front of the screen: ask again at the next sample, with the same threshold. */
+    /** The refocus was sent, or JMGO's autofocus ran. Autofocus clears the manual steps. */
+    void done(long now,double lens) { focused=now; reference=lens; manual=0; asked=atStart=starting=drifted=false; }
+
+    /** Not sure that nobody is there: check again at the next sample, with the same threshold. */
     void blocked() { if (atStart) starting=true; atStart=false; }
 
-    /** Refocus as soon as the way is clear, whatever the temperature. */
+    /** Nobody there and nothing to correct. */
+    void clear() { asked=atStart=false; }
+
+    /** Refocus as soon as nobody is there, whatever the temperature. */
     void ask(int steps) { asked=true; manual=steps; }
 
-    /** Is the wall where it was at the last focus, with nobody seen by the camera? */
-    static boolean sameWall(int measured,int wall,boolean person) {
-        return !person && wall>0 && measured>0 && Math.abs(measured-wall)<=wall*SAME_WALL;
-    }
-
-    /** @return true once enough samples in a row were clear. */
-    boolean clear(boolean now) { clear=now ? clear+1 : 0; return clear>=CLEAR; }
-
-    /** The refocus could not be sent. Try again after the usual delay. */
-    void failed(long now) { focused=now; asked=atStart=false; clear=0; }
+    /** JMGO's stored distance may come from its keystone. */
+    boolean keystone(long now) { return started && now-awake<KEYSTONE; }
 
     double reference() { return reference; }
     int manual() { return manual; }
