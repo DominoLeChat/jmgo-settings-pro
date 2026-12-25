@@ -4,8 +4,9 @@ package com.jmgo.setting.diagnostics;
  * When to refocus because the lens warmed up or cooled down. JMGO's autofocus app already aims at a position that
  * depends on the lens temperature, but its own check compares two readings 20 s apart, so it misses slow changes, and
  * nothing refocuses at a start unless the distance to the wall changed by more than 10 %. That distance is a single
- * measure, so someone standing in front at that moment gets the focus. Here the lens moves only after a series of
- * measures that agree, and never for something closer than the wall.
+ * measure, so someone standing in front at that moment gets the focus. Here the lens moves only after a few
+ * measures, half a minute apart, that agree, and never for something closer than the wall. Nothing is measured the
+ * rest of the time.
  */
 final class FocusRules {
     /** Lens temperature, motor steps: TEMP_OFFSET of KD11CN in firmware 1.1.52.6. */
@@ -18,19 +19,22 @@ final class FocusRules {
 
     /** JMGO's own margin at a start: a distance within 10 % of the last one is the same wall. */
     static final double SAME_WALL=0.1;
-    /** One series: measures a second apart, how many may be wrong, and how close to the median the others must be. */
-    static final int READINGS=15, WRONG=2;
+    /** Few and spaced measures, to spare the sensor and the controllers behind it. */
+    static final int MEASURES=3;
     static final double AGREE=0.03;
+    static final long APART=30000, RETRY=120000;
     /** JMGO's keystone also stores a distance around a start, without focusing: do not take it for a focus. */
     private static final long KEYSTONE=120000;
 
-    enum Act { NONE, REMEMBER, CHECK }
+    enum Act { NONE, REMEMBER, MEASURE }
     enum Wall { SAME, FARTHER, CLOSER, UNSURE }
 
     private double reference;
     private int manual;
-    private long awake=-1, last=-1, focused=-1;
-    private boolean started, starting, atStart, asked, drifted;
+    private long awake=-1, last=-1, focused=-1, next;
+    private boolean started, starting, atStart, pending, asked, drifted;
+    private final int[] series=new int[MEASURES];
+    private int count;
 
     /** @param reference lens temperature at the last known focus, NaN if none. @param manual manual steps seen then. */
     FocusRules(double reference,int manual) { this.reference=reference; this.manual=manual; }
@@ -55,19 +59,6 @@ final class FocusRules {
 
     static boolean readable(int distance) { return distance>150 && distance<=5000; }
 
-    /** Median of a series, 0 unless nearly all measures are readable and agree with it. */
-    static int median(int[] series) {
-        int[] ok=new int[series.length];
-        int n=0;
-        for (int d:series) if (readable(d)) ok[n++]=d;
-        if (series.length<READINGS || n<series.length-WRONG) return 0;
-        ok=java.util.Arrays.copyOf(ok,n);
-        java.util.Arrays.sort(ok);
-        int median=ok[n/2], agree=0;
-        for (int d:ok) if (Math.abs(d-median)<=median*AGREE) agree++;
-        return agree>=series.length-WRONG ? median : 0;
-    }
-
     /**
      * A person can only shorten the distance. So farther than the last focus means that the projector moved, or that
      * the last focus was made on someone. Closer can be a person sitting still: never focus on that.
@@ -81,61 +72,75 @@ final class FocusRules {
     /**
      * @param start the projector was off or asleep before the first sample of this process
      * @param steps manual focus steps since the last autofocus, 0 right after an autofocus
-     * @param seen one measure against the distance of the last focus
-     * REMEMBER asks to store reference() and manual(). CHECK asks for a series of measures, then needed().
+     * REMEMBER asks to store reference() and manual(). MEASURE asks for one distance, then measured().
      */
-    Act sample(long now,double lens,double ratio,int steps,boolean start,Wall seen) {
+    Act sample(long now,double lens,double ratio,int steps,boolean start) {
         boolean first=last<0;
-        if (first ? start : now-last>AWAY) { started=starting=true; atStart=false; awake=now; }
+        if (first ? start : now-last>AWAY) { started=starting=true; awake=now; }
         else if (first) awake=now-SETTLE;
         last=now;
         if (!valid(lens)) return Act.NONE;
-        if (asked) {
-            if (steps==0 || steps==manual) return Act.CHECK;
-            asked=false; // focused by hand in the meantime
-        }
-        if (!valid(reference)) {
-            reference=lens;
-            manual=steps;
-            starting=false;
-            return Act.REMEMBER;
-        }
         // A new manual setting is right for the present temperature. Keep it until the next start.
-        if (steps!=manual) {
-            manual=steps;
-            if (steps!=0) {
-                reference=lens;
-                starting=false;
-                return Act.REMEMBER;
-            }
+        boolean byHand=steps!=manual && steps!=0;
+        manual=steps;
+        if (byHand || !valid(reference) && !asked) {
+            reference=lens;
+            starting=false;
+            clear();
+            return Act.REMEMBER;
         }
         if (now-awake<SETTLE) return Act.NONE;
         double drift=Math.abs(steps(lens)-steps(reference))*factor(ratio);
         if (starting) {
             starting=false;
-            drifted=drift>START_STEPS;
-            atStart=drifted || seen!=Wall.SAME;
-            return atStart ? Act.CHECK : Act.NONE;
+            atStart=pending=true;
+            count=0;
+            next=now;
+        } else if (!pending) {
+            if (manual!=0 || drift<=RUN_STEPS || focused>=0 && now-focused<EVERY) return Act.NONE;
+            pending=true;
+            count=0;
+            next=now;
         }
-        drifted=drift>RUN_STEPS;
-        if (manual!=0 || !drifted && seen!=Wall.FARTHER || focused>=0 && now-focused<EVERY) return Act.NONE;
-        return Act.CHECK;
+        drifted=asked || drift>(atStart ? START_STEPS : RUN_STEPS);
+        return now<next ? Act.NONE : Act.MEASURE;
     }
 
-    /** After a series with this result: move the lens? If not, blocked() or clear() follows. */
-    boolean needed(Wall series) { return series==Wall.FARTHER || series==Wall.SAME && (asked || drifted); }
+    /**
+     * @param person JMGO's camera sees someone
+     * @param wall distance of the last focus
+     * @return the distance to focus at, 0 if there is nothing to do for now, -1 if someone may be there: try later
+     */
+    int measured(long now,int distance,boolean person,int wall) {
+        Wall seen=wall(distance,wall);
+        if (person || seen==Wall.CLOSER || seen==Wall.UNSURE) return later(now);
+        series[count++]=distance;
+        next=now+APART;
+        if (count<MEASURES) return 0;
+        int[] sorted=series.clone();
+        java.util.Arrays.sort(sorted);
+        int median=sorted[MEASURES/2];
+        if (sorted[MEASURES-1]-sorted[0]>median*AGREE) return later(now);
+        if (wall(median,wall)==Wall.FARTHER) return median;
+        if (drifted) return wall;
+        clear();
+        return 0;
+    }
+    private int later(long now) { count=0; next=now+RETRY; return -1; }
 
     /** The refocus was sent, or JMGO's autofocus ran. Autofocus clears the manual steps. */
-    void done(long now,double lens) { focused=now; reference=lens; manual=0; asked=atStart=starting=drifted=false; }
+    void done(long now,double lens) { focused=now; reference=lens; manual=0; starting=false; clear(); }
 
-    /** Not sure that nobody is there: check again at the next sample, with the same threshold. */
-    void blocked() { if (atStart) starting=true; atStart=false; }
-
-    /** Nobody there and nothing to correct. */
-    void clear() { asked=atStart=false; }
+    private void clear() { pending=atStart=asked=false; count=0; }
 
     /** Refocus as soon as nobody is there, whatever the temperature. */
-    void ask(int steps) { asked=true; manual=steps; }
+    void ask(long now,int steps) { asked=pending=true; manual=steps; count=0; next=now; }
+
+    /** A correction is due and waits for its measures. */
+    boolean pending() { return pending; }
+
+    /** The zoom only matters once the temperature has changed. */
+    boolean zoomMatters(double lens) { return valid(reference) && Math.abs(steps(lens)-steps(reference))*WIDE_FACTOR>START_STEPS; }
 
     /** JMGO's stored distance may come from its keystone. */
     boolean keystone(long now) { return started && now-awake<KEYSTONE; }
