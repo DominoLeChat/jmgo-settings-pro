@@ -68,6 +68,9 @@ public final class LaserWear {
         } catch (RuntimeException e) { Log.w(TAG,"Sample skipped",e); }
     }
 
+    /** The app, or null in the processes that do not count. */
+    static synchronized Context context() { return app; }
+
     /** The projector goes to sleep. */
     static synchronized void sleep() {
         if (store!=null && lastSample>=0) save(SystemClock.elapsedRealtime());

@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.3.0 | Install 1.3.1 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.3.1 | Install 1.3.2 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.1.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.2.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.1.apk
-adb install -r JMGO-Setting-Pro-1.3.1.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.2.apk
+adb install -r JMGO-Setting-Pro-1.3.2.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,11 +65,21 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.3.1 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.3.2 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
+
+## 1.3.2 · Focus that follows the lens temperature
+
+Not tested on a projector yet.
+
+- **Follow lens temperature**, off by default, at the end of **Projection → Focus**. The focus point of this resin lens moves as it warms up. JMGO's autofocus takes the lens temperature into account, but firmware 1.1.52.6 rarely starts it for that reason: its check compares two readings only 20 seconds apart, so it misses a slow warm-up. With the switch on, the app asks JMGO's autofocus for a new position after a start and then, at most every five minutes, when the lens temperature has changed enough. The lens moves for a moment. There is no test pattern and no keystone change.
+- **It replaces JMGO's autofocus at a start.** JMGO takes a single distance measure as soon as the projector starts, so it can focus on someone standing in front. The switch turns JMGO's **Autofocus** off and does the job about two minutes later. Turning the switch off puts **Autofocus** back as it was. If you turn **Autofocus** back on yourself, both can act.
+- **It moves the lens only when nobody is detected in front of the screen.** It takes three distance measures, half a minute apart, which must agree within 3 %, and JMGO's eye protection must not be dimming the picture for someone. A distance shorter than at the last focus is never used, because it can be a person sitting still. If in doubt, the lens stays where it is and the app tries again two minutes later. Once the correction is done, it does not measure the distance again until the next one. Someone right against the wall or at the edge of the picture may not be noticed.
+- **After moving the projector, run Autofocus once** with nobody in front: JMGO's refocus on movement is part of the automatic autofocus that the switch turns off.
+- A manual focus is kept until the next start. Move to the switch to see the last correction, or why one is waiting.
 
 ## 1.3.1 · Lighter background work and a stability log
 

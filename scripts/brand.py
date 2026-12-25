@@ -7,7 +7,7 @@ if src.resolve() != (Path(__file__).resolve().parents[1]/'work/build/src').resol
 p=src/'apktool.yml'
 s=p.read_text()
 assert 'versionCode: 3864' in s and 'versionName: JMGO Settings+ L13' in s
-p.write_text(s.replace('versionCode: 3864','versionCode: 3888').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.3.1'))
+p.write_text(s.replace('versionCode: 3864','versionCode: 3889').replace('versionName: JMGO Settings+ L13','versionName: JMGO Setting Pro 1.3.2'))
 names=0
 for f in (src/'res').glob('values*/strings.xml'):
     s=f.read_text()
@@ -26,7 +26,7 @@ for folder in src.glob('smali*/com/jmgo'):
             if line.lstrip().startswith('const-string'):
                 lines[i]=line.replace('JMGO Settings+', 'JMGO Setting Pro').replace('Settings+', 'JMGO Setting Pro')
         path.write_text(''.join(lines))
-print('JMGO Setting Pro 1.3.1,',names,'resource sets')
+print('JMGO Setting Pro 1.3.2,',names,'resource sets')
 
 # Add the update entry using the firmware's remote-friendly System row.
 base=src/'smali/com/jmgo/setting'
@@ -207,6 +207,11 @@ scoped(manual.with_name('ManFocusCfg$onViewCreated$1.smali'),'.method public fin
     :focus_stock
     .line 2
 ''')
+
+# Refocus when the lens temperature changes: switch at the end of the Focus page.
+check='    invoke-static {p1, v0}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V'
+scoped(base/'module/projection24/focus/FocusSettings.smali','.method public onViewCreated(Landroid/view/View;)V',check,
+       check+'\n\n    invoke-static {p1}, '+mqtt+'FocusPage;->row(Landroid/view/View;)V')
 
 # Use the English dictionary independently of the bundled bilingual keyboard.
 labels={}
