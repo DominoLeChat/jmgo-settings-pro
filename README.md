@@ -71,16 +71,18 @@ To check immediately, go to **System → Check for app updates**, at the top of 
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.3.3 · Focus follows the lens temperature by default
+## 1.3.3 · Focus by default, phone remote and iris
 
-Not tested on a projector yet.
+The focus correction itself is unchanged from 1.3.2, where it kept the picture sharp during a session of an hour and a half on a projector. The other changes below have not been tried on a projector yet.
 
 - **Follow lens temperature** in **Projection → Focus** is now on by default. If you turned it on or off yourself, your choice stays. A focus made by hand is kept until the next start.
 - When it comes on by default, JMGO's **Autofocus** switch is left as it is. If yours is on, JMGO can still refocus at a start on someone standing in front. Turn that switch off, or turn **Follow lens temperature** off and on again, to let the app do it alone.
+- **Phone page, Remote:** the arrows now move through every menu page, including short ones. Quick taps are no longer lost, the left column of the main menu is listed and the selected line is highlighted.
+- **Phone page, Picture → Iris:** choose Dynamic or a fixed position from F/2 to F/7.
 
 ## 1.3.2 · Focus that follows the lens temperature
 
-Not tested on a projector yet.
+Used for an hour and a half on a projector on 2026-12-26: the picture stayed sharp.
 
 - **Follow lens temperature**, off by default, at the end of **Projection → Focus**. The focus point of this resin lens moves as it warms up. JMGO's autofocus takes the lens temperature into account, but firmware 1.1.52.6 rarely starts it for that reason: its check compares two readings only 20 seconds apart, so it misses a slow warm-up. With the switch on, the app asks JMGO's autofocus for a new position after a start and then, at most every five minutes, when the lens temperature has changed enough. The lens moves for a moment. There is no test pattern and no keystone change.
 - **It replaces JMGO's autofocus at a start.** JMGO takes a single distance measure as soon as the projector starts, so it can focus on someone standing in front. The switch turns JMGO's **Autofocus** off and does the job about two minutes later. Turning the switch off puts **Autofocus** back as it was. If you turn **Autofocus** back on yourself, both can act.
