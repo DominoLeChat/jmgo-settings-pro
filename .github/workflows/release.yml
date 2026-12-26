@@ -52,7 +52,7 @@ jobs:
           java -cp work/tests com.jmgo.setting.mqtt.PGeneratorTest
           pwsh -NoProfile -Command '[void][scriptblock]::Create((Get-Content -Raw scripts/hcfr-relay.ps1))'
           cp scripts/hcfr.py scripts/hcfr-relay.ps1 work/
-          python3 scripts/release-notes.py 1.3.5 3892 > work/release-notes.md
+          python3 scripts/release-notes.py 1.3.6 3893 > work/release-notes.md
           java -cp work/tests com.jmgo.setting.mqtt.WhitePointTest
           java -cp work/tests com.jmgo.setting.update.ReleaseTest
           java -cp work/tests com.jmgo.setting.diagnostics.DblCycleTest
@@ -73,7 +73,7 @@ jobs:
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3892' versionName='JMGO Setting Pro 1.3.5'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3893' versionName='JMGO Setting Pro 1.3.6'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -110,7 +110,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.3.5-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.3.6-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -147,7 +147,7 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.3.5.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.3.6.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
           cp staging/JMGO-Focus-UHD.png staging/hcfr.py staging/hcfr-relay.ps1 dist/
@@ -157,8 +157,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.3.5
-          title="JMGO Setting Pro 1.3.5"
+          tag=v1.3.6
+          title="JMGO Setting Pro 1.3.6"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
