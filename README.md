@@ -7,25 +7,50 @@
 </p>
 <p align="center">
   <strong><a href="https://github.com/DominoLeChat/jmgo-settings-pro/releases/latest">Download the latest APK</a></strong> ·
-  <a href="#installation">Installation</a> · <a href="#updates">Updates</a> ·
+  <a href="#installation">Installation</a> · <a href="CHANGELOG.md">Changelog</a> ·
   <a href="#home-assistant">Home Assistant</a> · <a href="#building">Build from source</a>
 </p>
 
-**JMGO Setting Pro** brings English settings to the Chinese **JMGO N5S Ultra Max**. Adjust the dynamic iris while watching a film, switch to low latency for a game or see the projector’s temperature in Home Assistant. The app runs alongside JMGO’s original Settings app.
+**JMGO Setting Pro** is an upgraded, fully English version of the settings app of the Chinese **JMGO N5S Ultra Max**. It keeps your focus sharp as the lens warms up, watches the health of the projector, and lets you control it from your phone or Home Assistant. It installs next to JMGO's original Settings app, which stays in place.
 
-Built for **KD11CN running firmware 1.1.52.6**. Versions 1.0.0 and 1.0.1 were tested on this combination. Version 1.0.2 could clip the diagnostic text on the projector. The scrollable DLP panel was tested on 1.0.3. The 1.0.9 LSR checks and optional trial still need on-device testing. Other models, international editions and firmware versions are unverified.
+Built for **KD11CN running firmware 1.1.52.6**. Other models, international editions and firmware versions are unverified. Not every feature has been tried on a projector yet: the [changelog](CHANGELOG.md) says what was tested in each version.
 
-## ✨ Features
+## ✨ What it adds
 
-- 🎬 **Picture controls** for SDR, HDR and Dolby Vision, including colour temperature, tint, gamma, screen size and gain where supported.
-- 🌗 **Dynamic iris** in the English picture menu. This experimental firmware feature adjusts the optical aperture. AI Dynamic Black Level and automatic contrast are separate controls.
-- 🎮 **Gaming mode** coordinates VRR, ALLM, high frame rate and low latency. It retries AI Dynamic Black Level when the active picture mode allows it.
-- 🕶️ **3D playback** with side-by-side, top-and-bottom and Blu-ray Frame Packing options, plus left/right eye reversal.
-- 🌡️ **Projector monitoring** for CPU, DMD and laser temperatures, fan activity and other diagnostics exposed by the firmware.
-- 🏠 **Home Assistant discovery** over MQTT, with optional controls and live status.
-- 🔄 **App updates** from GitHub Releases, directly from the projector with your remote.
+Only what JMGO's own settings app does not offer is listed here.
 
-Menu availability depends on the input signal, picture mode and firmware. Switching between HDR, 3D and gaming can change which controls are available.
+**Picture and focus**
+
+- 🎯 **Focus that follows the lens temperature.** The focus is corrected after a start and while the lens warms up. [How it works](#focus-tracking)
+- 🌗 **Dynamic iris unlocked.** JMGO built it but hides it on this model. Experimental.
+- 🎞️ **Blu-ray 3D (Frame Packing)** always selectable, even when the firmware hides it.
+- ⚫ **AI DBL that stays on.** The app restores AI Dynamic Black Level after VRR or low latency turned it off, and shows the state reported by the DLP chip.
+- 🎨 **White point for each AI DBL state**, remembered in each picture mode.
+- 📐 **Guided SDR calibration**, focus charts and an experimental [HCFR](#hcfr-generator-experimental-sdr) pattern generator.
+
+**Gaming**
+
+- 🎮 **Gaming mode in one press:** VRR, ALLM, high frame rate and low latency together, then AI DBL again when the picture settings allow it.
+- 📈 **Measured VRR rate** in JMGO's gaming bar, and JMGO's hidden FPS overlay.
+
+**Projector health**
+
+- 🌡️ **Temperatures and fan speeds**, with alerts before the firmware dims the picture or shuts down.
+- 🧹 **Dust detection, laser hours and iris wear.** [Details](#laser-hours-and-dust-detection)
+- 🔍 **DLP diagnostics** with a plain verdict, a stability log and recording tools.
+
+**Control**
+
+- 📱 **Phone page** for picture, focus, iris, health, files and a menu remote. No app to install.
+- 🏠 **[Home Assistant](#home-assistant)** discovery over MQTT, with live status and optional controls.
+- 🎛️ **Remote buttons** can open apps or run actions such as Gaming mode, [freeze, black screen or a shutdown timer](#remote-shortcuts).
+
+**System**
+
+- 🔤 **Full English translation**, including the pages added by the app.
+- 🗂️ **App management:** open, uninstall or clear the data of installed apps.
+- 🔒 **Less tracking:** the crash reporter and the request that sent the serial number are removed. [Privacy](#privacy)
+- 🔄 **App updates** from GitHub, directly on the projector.
 
 <a id="installation"></a>
 ## ⬇️ Installation
@@ -71,92 +96,33 @@ To check immediately, go to **System → Check for app updates**, at the top of 
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.3.4 · Focus that follows the lens more closely
+## 📝 What's new
 
-Not tested on a projector yet.
+- **1.3.4** follows the lens temperature more closely, and adds focus controls to the phone page.
+- **1.3.3** turns focus tracking on by default, repairs the phone remote and adds the iris to the phone page.
+- **1.3.2** introduces focus that follows the lens temperature.
 
-- **Follow lens temperature** now follows the lens about every two degrees instead of three to five. Corrections are at least two minutes apart. This is a balance: JMGO's autofocus could follow each degree, but the lens motor would move twice as often.
-- **Following the temperature no longer measures the distance.** It uses the distance of the last autofocus, so someone in front of the screen cannot change it, and the first correction comes about a minute after a start. The distance is only measured after a start, usually once, to notice that the wall is farther than at the last focus.
-- **The motor finds its zero at a start, not during a film.** JMGO positions the lens by counting motor steps. After 80 autofocuses it sends the lens to its end stop to start counting again, which should blur the picture for a moment. The app does this at a start once 60 are reached, and stops correcting before 80.
-- **Phone page:** focus − and +, and an **Autofocus** button. After a step by hand, the temperature is followed again from the next autofocus or start. The iris choices take two lines instead of three.
+Read the [full changelog](CHANGELOG.md) for every version.
 
-## 1.3.3 · Focus by default, phone remote and iris
+## 📖 Guides
 
-The focus correction itself is unchanged from 1.3.2, where it kept the picture sharp during a session of an hour and a half on a projector. The other changes below have not been tried on a projector yet.
+<a id="focus-tracking"></a>
+### Focus that follows the lens temperature
 
-- **Follow lens temperature** in **Projection → Focus** is now on by default. If you turned it on or off yourself, your choice stays. A focus made by hand is kept until the next start.
-- When it comes on by default, JMGO's **Autofocus** switch is left as it is. If yours is on, JMGO can still refocus at a start on someone standing in front. Turn that switch off, or turn **Follow lens temperature** off and on again, to let the app do it alone.
-- **Phone page, Remote:** the arrows now move through every menu page, including short ones. Quick taps are no longer lost, the left column of the main menu is listed and the selected line is highlighted.
-- **Phone page, Picture → Iris:** choose Dynamic or a fixed position from F/2 to F/7.
+**Projection → Focus → Follow lens temperature**, on by default. The lens is made of resin and its focus point moves as it warms up. JMGO's autofocus knows this, but firmware 1.1.52.6 rarely starts it for that reason: its check compares two readings only 20 seconds apart, so it misses a slow warm-up.
 
-## 1.3.2 · Focus that follows the lens temperature
+- **When it acts.** About a minute after a start, then about every two degrees of the lens, with at least two minutes between corrections. The lens moves for a moment. There is no test pattern and no keystone change.
+- **People in front of the screen.** Corrections reuse the distance of your last autofocus, so someone in front cannot change it. The distance is measured after a start, usually once. A shorter distance is never used, and nothing moves while JMGO's eye protection dims the picture for someone.
+- **JMGO's Autofocus switch.** Turning the option on yourself turns that switch off, and turning the option off puts it back. When the option is on by default, the switch is left alone. If yours is on, JMGO can still refocus at a start on someone standing in front.
+- **Focus by hand** is kept until the next autofocus or start.
+- **Motor zero.** JMGO positions the lens by counting motor steps, and sends it to its end stop every 80 autofocuses to start counting again. The app does this at a start from 60, so that it does not happen during a film. The picture should blur for a moment.
+- **After moving the projector**, run Autofocus once with nobody in front.
 
-Used for an hour and a half on a projector on 2026-12-26: the picture stayed sharp.
+Move to the option to see the last correction, or why one is waiting. The first version of this correction kept the picture sharp for an hour and a half on a projector. The finer steps of 1.3.4 have not been tested yet.
 
-- **Follow lens temperature**, off by default, at the end of **Projection → Focus**. The focus point of this resin lens moves as it warms up. JMGO's autofocus takes the lens temperature into account, but firmware 1.1.52.6 rarely starts it for that reason: its check compares two readings only 20 seconds apart, so it misses a slow warm-up. With the switch on, the app asks JMGO's autofocus for a new position after a start and then, at most every five minutes, when the lens temperature has changed enough. The lens moves for a moment. There is no test pattern and no keystone change.
-- **It replaces JMGO's autofocus at a start.** JMGO takes a single distance measure as soon as the projector starts, so it can focus on someone standing in front. The switch turns JMGO's **Autofocus** off and does the job about two minutes later. Turning the switch off puts **Autofocus** back as it was. If you turn **Autofocus** back on yourself, both can act.
-- **It moves the lens only when nobody is detected in front of the screen.** It takes three distance measures, half a minute apart, which must agree within 3 %, and JMGO's eye protection must not be dimming the picture for someone. A distance shorter than at the last focus is never used, because it can be a person sitting still. If in doubt, the lens stays where it is and the app tries again two minutes later. Once the correction is done, it does not measure the distance again until the next one. Someone right against the wall or at the edge of the picture may not be noticed.
-- **After moving the projector, run Autofocus once** with nobody in front: JMGO's refocus on movement is part of the automatic autofocus that the switch turns off.
-- A manual focus is kept until the next start. Move to the switch to see the last correction, or why one is waiting.
+### Everyday use
 
-## 1.3.1 · Lighter background work and a stability log
-
-Nothing in this version has been tested on a projector yet.
-
-- **Lighter in the background.** The settings button service looked for the stock menu 20 times a second, all day. It now does so only for seven seconds after a remote key or while a menu is being replaced, and once a second otherwise. The temperature history is written once a minute instead of every five seconds, so a power cut can lose its last minute.
-- **Memory leak fixed.** The stock Hotspot page stayed in memory each time it was opened.
-- **Stability log.** **Projector health** shows the memory used by the app, the free memory, the last sudden restart and the last abnormal stop of the app. The figures are saved once a minute and survive a power cut. They stay on the projector. A power cut with the picture on also counts as a sudden restart.
-
-## 1.3.0 · Laser hours, dust detection and a new phone page
-
-Nothing in this version has been tested on a projector yet.
-
-- **Laser hours:** the total and the time at each power level, counted from this version on. See [Laser hours and dust detection](#laser-hours-and-dust-detection).
-- **Dust detection:** the app compares the cooling over several weeks and tells you when the projector has to work clearly harder. It learns during the first ten measured evenings.
-- **Phone page:** five tabs, larger controls, light or dark, plain words instead of raw values. It refreshes by itself without additional sensor readings.
-- **DLP diagnostics** opens on a verdict and six cards. The technical values are below, the other pages under **Tools**.
-- **Remote buttons:** Freeze picture, Black screen and Shutdown timer can be assigned. Existing assignments do not change.
-- **Privacy:** Tencent's crash reporter, the old Settings+ report upload and JMGO's name request, which sent the serial number and MAC addresses, are removed from the app. See [Privacy](#-privacy).
-
-## 1.2.1 · Fan speed fix and iris / DBL recording
-
-- **Fan speed is correct again.** Versions 1.1.8 to 1.2.0 showed five-digit values: they converted a number that the driver already reports in RPM. The stored seven-day history is restored. Home Assistant keeps the wrong values that it recorded with those versions. The stopped-fan alert was not affected, because a stopped fan reads zero either way.
-- **Iris and AI DBL recording.** **DLP diagnostics → Tools → Iris / DBL** records the laser levels and the iris position for one minute and shows the lowest level reached, how smooth the changes are and how the colours drift. It only reads. See [Iris and AI DBL recording](#iris-and-ai-dbl-recording).
-
-## 1.2.0 · Fresher temperatures and iris wear
-
-Nothing in this version has been tested on a projector yet.
-
-- **Temperatures** come from the messages that the JMGO service sends after each of its own checks, about every 10 seconds. The app asks for them only when no message arrived for 20 seconds. The sample age is now the real age of the measurement. The DMD values 10 and 11 °C, which the service uses when it could not read the sensor, count as missing.
-- **Home Assistant and Web control** get the monitor's current temperatures at each publish interval. They used to reuse one sample for 15 minutes. This adds no hardware reading. Controller versions are still read every 15 minutes.
-- **Iris wear:** Projector health, Web control and Home Assistant show the iris movements of the day, their total and the motor steps, automatic and manual. Counting starts with this version, while the app runs. Very quick movements can be counted once and resets are not measured, so the figures are a minimum. The app only reads the position that the service stores and never moves the motor.
-- **First laser alert** at 55.5 °C instead of 55 °C.
-- **VRR rate in the gaming bar.** While JMGO's gaming bar is open, the measured rate appears under its VRR tile, for example **118 Hz**, and refreshes four times a second. Nothing appears when VRR is inactive. This needs the Setting Pro accessibility service, already used for the remote buttons.
-- **Picture → Show VRR rate** turns on an overlay that JMGO built into the firmware and left off. It shows **FPS 118** at the top left of HDMI sources for as long as VRR is active. It is off by default. The projector remembers it, so turn it off before removing the app if you no longer want it.
-- **JMGO style everywhere:** the dashboard and its editor, sound details, temperature pages, laser idle, weather keyboard, recent apps, phone transfer, volume and brightness overlays and the remaining Android dialogs follow the JMGO theme (white, dark, gray or blue). The focused item is light with dark text, as in the JMGO menus.
-- The **heat warning** stays red. The **calibration guide** stays neutral gray in every theme, so that it does not influence the eye.
-
-## 1.1.9 · AI DBL state on the switch
-
-The **AI dynamic black 2.0** switch now carries a badge with the last state read from the DLP chip.
-
-- **Active** means the chip confirms that AI DBL is on.
-- **Not active** or **Still active** means the chip reports the opposite of the switch. **DLP diagnostics** gives the reason.
-- No badge means that it is off as requested, or that no recent reading is available.
-
-The app checks about 1.5 seconds after every change, whether it comes from the menu, the phone, MQTT, Gaming mode or the firmware. A confirmed change needs no extra selection on the driver. MQTT also publishes `ai_dbl_chip` as ON, OFF or unknown. This display has not been tested on a projector.
-
-## 1.1.8 · AI DBL hardware state
-
-Open **System → Management → DLP diagnostics** and press **Read DLP**. After about seven seconds, the **AI DBL · hardware state** block shows **match** or **DIFFERENT**. **Unreadable** means the projector refused access; the **Access** line gives the reason. See [AI DBL chip check](#ai-dbl-chip-check). The OFF reading was confirmed on a projector on 1.1.52.6.
-
-## 1.1.7 · Management and calibration
-
-This release targets KD11CN on 1.1.52.6 and has not been tested on hardware.
-
-Open **System → Management** for projector health, MQTT, HCFR and DLP diagnostics. Check for app updates is at the top of System. Stock layout is the last switch in System. Applications is the first entry in General.
-
-### 1.1.7 · First run and changes
+**System → Management** holds projector health, MQTT, HCFR and DLP diagnostics. **Check for app updates** is at the top of System, **Stock layout** at the end, and **Applications** is the first entry in General.
 
 - **Connecting a phone** — On the projector, open **System → Web control → On**. Wait for the URL shown on the **Address** row and enter it exactly, including `http://` and `:8787`. The app looks for a private Wi-Fi or Ethernet address even with a VPN active. A local connection check only verifies reachability from the projector. If the panel still says “Waiting for browser”, check LAN access on the phone, client isolation, address and routing. A changed IP requires a new session.
 - **File transfer** — File manager defaults on inside Web control. Read only allows browsing and downloads. Turn it off to upload or delete. Go to **More → Projector files** on the page. Upload, download and delete operate on Setting Pro’s private transfer directory. Files remain between sessions until deleted or app data is cleared. Each name needs a letter or digit first, up to 70 letters, digits, underscores or hyphens before a single extension. JPG, JPEG, PNG, WebP, PDF, TXT, MP3 and MP4 are allowed. No overwrite. Limits are 12 MiB each, 64 MiB total and 64 items. Only transfer trusted files. Files are sent in clear text.
@@ -251,7 +217,7 @@ For a comparison, play the same moving SDR sequence twice at identical brightnes
 
 Press **Mark** after reading to keep a fresh monitor sample and any service report up to 30 seconds old. Every value that changes afterwards shows the marked one in parentheses. For the service values, press **Read DLP** again after the cooldown. **Clear mark** removes the mark. Samples live only in process memory.
 
-### Automatic white point profiles in 1.1.0
+### White point for each AI DBL state
 
 On KD11CN firmware 1.1.52.6, use the same manual colour temperature and DUV controls as before. Set the white point once with AI DBL on, then once with it off. A new profile starts with the current firmware values. The app remembers both values together for each DBL state within each picture mode. Reset or undo in the editor updates the active pair.
 
@@ -309,9 +275,10 @@ Open **DLP diagnostics → Tools → Wake log** once after installing. Confirm A
 - **Checks** lists values in read order. Light is brightness, iris is aperture × 100, AC is auto contrast and ? indicates a missing reading or acknowledgement. Checks stop at the first blocker. **Sent** describes the request. **Chip** is the state reported by the DLP chip, when it could be read.
 - A later Android screen-on can recover from a missed screen-off after 60 seconds. A repeated STR ON without an intervening OFF also requires evidence of deep sleep. The one-minute cooldown still applies.
 
+<a id="remote-shortcuts"></a>
 ## 🎛️ Remote shortcuts: freeze, black screen, shutdown timer
 
-From 1.3.0, three more actions can be assigned to the remote buttons, next to the existing ones. Nothing changes until you assign one. **None of them has been tried on a projector yet.**
+Three actions can be assigned to the remote buttons, next to Gaming mode, apps and the others. Nothing changes until you assign one. **None of them has been tried on a projector yet.**
 
 - **Freeze picture** holds the current image. The firmware refuses it in 3D.
 - **Black screen** blacks out the picture while the sound continues. The laser stays on, so this is not a way to save power.
@@ -341,9 +308,10 @@ MQTT starts disabled. General commands default to enabled when you turn on the s
 
 See the [entity definitions](java/com/jmgo/setting/mqtt/Ent.java) and [MQTT implementation notes](docs/reports/REPORT_L5.fr.md).
 
+<a id="privacy"></a>
 ## 🔒 Privacy
 
-From 1.3.0, three inherited transmissions are gone from the app. **Tencent Bugly**, JMGO's crash reporter, started at every launch. The **Settings+ diagnostic report** could be sent to a private server from a row that this app already hid. The Settings+ event log and its crash entries stay in the app's private storage, limited to two files of about 192 KB. **JMGO's name request** sent the serial number, MAC addresses, model and system version to `content.holatek.cn` until a name was received or chosen. The projector keeps its current name, and you can still rename it in the menu.
+Three inherited transmissions are gone from the app. **Tencent Bugly**, JMGO's crash reporter, started at every launch. The **Settings+ diagnostic report** could be sent to a private server from a row that this app already hid. The Settings+ event log and its crash entries stay in the app's private storage, limited to two files of about 192 KB. **JMGO's name request** sent the serial number, MAC addresses, model and system version to `content.holatek.cn` until a name was received or chosen. The projector keeps its current name, and you can still rename it in the menu.
 
 The app still contacts these services for its own functions:
 
@@ -382,7 +350,7 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
 - The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. The build allows the seven original differences and one additional HTML asset. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
-- The release workflow publishes signed APKs only on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code and a matching stable tag, version name and APK filename.
+- The release workflow publishes signed APKs only on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code, a matching stable tag, version name and APK filename, and a section in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 
 The original research is mostly in French. Start with the [firmware research index](docs/REPRISE.md), [HDR and iris study](docs/analysis/HDR_GAMING_IRIS_STUDY.fr.md), [firmware migration notes](docs/analysis/I1_NOTES.md), [L13 report](docs/reports/REPORT_L13.fr.md) and [backup checklist](docs/FIRMWARE.md).
