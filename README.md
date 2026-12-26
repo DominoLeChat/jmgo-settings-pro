@@ -37,19 +37,19 @@ Menu availability depends on the input signal, picture mode and firmware. Switch
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.3.1 | Install 1.3.2 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.3.2 | Install 1.3.3 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.2.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.3.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.2.apk
-adb install -r JMGO-Setting-Pro-1.3.2.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.3.apk
+adb install -r JMGO-Setting-Pro-1.3.3.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -65,15 +65,24 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.3.2 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.3.3 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
+## 1.3.3 · Focus by default, phone remote and iris
+
+The focus correction itself is unchanged from 1.3.2, where it kept the picture sharp during a session of an hour and a half on a projector. The other changes below have not been tried on a projector yet.
+
+- **Follow lens temperature** in **Projection → Focus** is now on by default. If you turned it on or off yourself, your choice stays. A focus made by hand is kept until the next start.
+- When it comes on by default, JMGO's **Autofocus** switch is left as it is. If yours is on, JMGO can still refocus at a start on someone standing in front. Turn that switch off, or turn **Follow lens temperature** off and on again, to let the app do it alone.
+- **Phone page, Remote:** the arrows now move through every menu page, including short ones. Quick taps are no longer lost, the left column of the main menu is listed and the selected line is highlighted.
+- **Phone page, Picture → Iris:** choose Dynamic or a fixed position from F/2 to F/7.
+
 ## 1.3.2 · Focus that follows the lens temperature
 
-Not tested on a projector yet.
+Used for an hour and a half on a projector on 2026-12-26: the picture stayed sharp.
 
 - **Follow lens temperature**, off by default, at the end of **Projection → Focus**. The focus point of this resin lens moves as it warms up. JMGO's autofocus takes the lens temperature into account, but firmware 1.1.52.6 rarely starts it for that reason: its check compares two readings only 20 seconds apart, so it misses a slow warm-up. With the switch on, the app asks JMGO's autofocus for a new position after a start and then, at most every five minutes, when the lens temperature has changed enough. The lens moves for a moment. There is no test pattern and no keystone change.
 - **It replaces JMGO's autofocus at a start.** JMGO takes a single distance measure as soon as the projector starts, so it can focus on someone standing in front. The switch turns JMGO's **Autofocus** off and does the job about two minutes later. Turning the switch off puts **Autofocus** back as it was. If you turn **Autofocus** back on yourself, both can act.
@@ -161,8 +170,8 @@ Open **System → Management** for projector health, MQTT, HCFR and DLP diagnost
 - **Only use an isolated trusted LAN.** HTTP exposes the pairing code, device tokens and controls to interception and tampering. Never forward the port or use shared Wi-Fi. Browser storage must be enabled for automatic reconnection. Credentials for MQTT stay on the projector.
 - **The phone page has five tabs at the bottom.** It follows the light or dark setting of the phone and uses the JMGO colours.
   - **Home:** source and signal, Gaming mode, volume, picture mode and the two temperatures that matter, with the distance to shutdown.
-  - **Picture:** levels, black level and light, colour, HDR, motion and refresh rate. A control that cannot change now says why.
-  - **Remote:** arrows, OK, Open and Back for the Setting Pro menus, the lines currently on screen, and a search in the list of settings. It only acts on an open Setting Pro window. If Android blocks opening the menu in the background, open All Settings on the projector. Pairing, motor confirmations, resets and Android dialogs need the projector remote.
+  - **Picture:** levels, iris, black level and light, colour, HDR, motion and refresh rate. The iris is set to Dynamic or to a fixed position from F/2 to F/7, as in the projector menu, with at least five seconds between two changes. A control that cannot change now says why.
+  - **Remote:** arrows, OK, Open and Back for the Setting Pro menus, the lines of the current page with the selected one highlighted, and a search in the list of settings. Open shows the main menu. Quick taps are sent one after the other. It only acts on an open Setting Pro window, not on the home screen or other apps. If Android blocks opening the menu in the background, open All Settings on the projector. Pairing, motor confirmations, resets and Android dialogs need the projector remote.
   - **Health:** temperatures, fans, dust, laser hours, iris wear, controllers and processor. The notch on each scale is the temperature where the projector shows its alert. Charts cover the time the page has been open.
   - **More:** projector files, export, forget this phone, connection and versions.
 - Switches and choices act immediately. Sliders write on release, and several taps on − or + are sent as one change. Undo restores the previous confirmed value in the same picture context. The page refreshes every 26 seconds while it is visible, takes the last sample of the existing monitor and adds no hardware reading. It reconnects by itself after a lost connection. In read only mode, values stay visible and controls and the remote are hidden. It does not mirror the projector screen.

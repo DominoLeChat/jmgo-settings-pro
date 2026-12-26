@@ -71,6 +71,8 @@ public class LocalTest {
         check("-1.0".equals(Health.margin(true,75,76)));
         check(Health.margin(false,75,62)==null && Health.margin(true,0,45)==null);
         check(Controls.normalize(Ent.find("iris"),"toggle")==null);
+        check("4".equals(Controls.normalize(Ent.find("iris_position"),"4")) && Ent.find("iris_position").level==3);
+        for (String v:new String[]{"0","1","8","3.5","400","auto"}) check(Controls.normalize(Ent.find("iris_position"),v)==null);
         check(Controls.normalize(Ent.find("white_duv"),"-0.2")==null);
         check("-0.006".equals(Controls.normalize(Ent.find("white_duv"),"-0.006")));
         check(Controls.normalize(Ent.find("white_kelvin"),"6050")==null);

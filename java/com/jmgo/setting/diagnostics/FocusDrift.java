@@ -12,10 +12,10 @@ import java.util.Locale;
 import org.json.JSONObject;
 
 /**
- * Keeps the picture sharp at a start and while the lens warms up, see FocusRules. Off until the user turns it on. It
- * takes over from JMGO's automatic autofocus, which refocuses at a start on whatever is in front, and turns it off. It
- * sends the message that JMGO's autofocus app sends to itself for a temperature change: the lens moves, no test pattern
- * and no keystone.
+ * Keeps the picture sharp at a start and while the lens warms up, see FocusRules. On by default. When the user turns it
+ * on, it takes over from JMGO's automatic autofocus, which refocuses at a start on whatever is in front, and turns it
+ * off. When on by default, it leaves that switch alone. It sends the message that JMGO's autofocus app sends to itself
+ * for a temperature change: the lens moves, no test pattern and no keystone.
  */
 public final class FocusDrift {
     private static final String TAG="JMGO_FOCUS", CLIENT="com.jmgo.setting.recovery.OemDlpBinderClient";
@@ -41,6 +41,8 @@ public final class FocusDrift {
         wall=store.getInt("wall",0);
         stored=store.getInt("stored",0);
         rules=new FocusRules(store.getFloat("lens",Float.NaN),store.getInt("manual",0));
+        // First use: the temperature of the last focus is unknown. Refocus once, unless the focus was set by hand.
+        if (!store.contains("lens") && manual()==0) rules.ask(SystemClock.elapsedRealtime(),0);
         return true;
     }
 
@@ -147,7 +149,7 @@ public final class FocusDrift {
     }
 
     // ---------------- switch on JMGO's Focus page, see FocusPage ----------------
-    public static boolean on(Context c) { return prefs(c).getBoolean("on",false); }
+    public static boolean on(Context c) { return prefs(c).getBoolean("on",true); }
     public static void set(Context c,boolean on) {
         Context app=c.getApplicationContext();
         prefs(app).edit().putBoolean("on",on).apply();
