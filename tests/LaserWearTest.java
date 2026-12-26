@@ -111,8 +111,23 @@ public final class LaserWearTest {
         eq(t.status(),"Conditions too different"); eq(t.extra(),null);
     }
 
+    private static void screen() {
+        eq(ScreenTime.parse("  totalScreenOnTime=+41d3h12m5s70ms"),41*86400000L+3*3600000L+12*60000L+5070);
+        eq(ScreenTime.parse("totalScreenOnTime=+3h0m0s5ms"),10800005L);
+        eq(ScreenTime.parse("totalScreenOnTime=+70ms"),70L);
+        eq(ScreenTime.parse("totalScreenOnTime=+1m2s3ms"),62003L);
+        eq(ScreenTime.parse("totalScreenOnTime=0"),0L);
+        for (String bad:new String[]{null,"","totalElapsedTime=+4d1h","totalScreenOnTime=","totalScreenOnTime=-3h1m","totalScreenOnTime=+","totalScreenOnTime=<unknown>","totalScreenOnTime=+99999999999999999999d"})
+            eq(ScreenTime.parse(bad),-1L);
+        eq(ScreenTime.earlier(-1,500,120),380L);
+        eq(ScreenTime.earlier(-1,-1,120),-1L);   // Not readable: stays unknown.
+        eq(ScreenTime.earlier(-1,50,120),0L);
+        eq(ScreenTime.earlier(300,500,120),380L); // The complete source corrects the yearly one.
+        eq(ScreenTime.earlier(380,480,120),380L);
+    }
+
     public static void main(String[] args) {
-        hours(); session(); trend();
+        hours(); screen(); session(); trend();
         System.out.println("Laser hours and cooling tests passed");
     }
 }

@@ -13,11 +13,12 @@ import org.json.JSONObject;
 
 /**
  * Laser hours and dust detection. Uses only the samples that the temperature monitor already takes, so it reads nothing
- * more from the projector. Counting stops while the monitor is off, for example in Stock layout.
+ * more from the projector. Counting stops while the monitor is off, for example in Stock layout. The hours from before the
+ * first count come from Android's own screen-on time, read once.
  */
 public final class LaserWear {
     private static final String TAG="JMGO_LASER_WEAR";
-    private static final long SAVE_EVERY=300000, REMIND=7, REMIND_AFTER=60000, BOOT=600000;
+    private static final long SAVE_EVERY=300000, REMIND=7, REMIND_AFTER=60000, BOOT=600000, READ_AFTER=90000;
     /** 2026-01-01. The clock can be wrong until the network is up. */
     private static final long CLOCK_OK=1767225600000L;
 
@@ -26,6 +27,8 @@ public final class LaserWear {
     private static LaserHours hours;
     private static CoolingTrend trend;
     private static final CoolingSession session=new CoolingSession();
+    /** Screen-on time before our first count, -1 while unknown. */
+    private static long earlier=-1;
     private static long lastSample=-1, lastSave, awakeSince, wall;
     private LaserWear() {}
 
@@ -42,7 +45,11 @@ public final class LaserWear {
             hours=new LaserHours(ms);
             trend=CoolingTrend.parse(p.getString("cooling",""),p.getBoolean("dusty",false));
             wall=p.getLong("seen",0);
+            earlier=p.getLong("earlier",-1);
             store=p;
+            // Away from the start of the app, which is busy enough.
+            if (!p.getBoolean("earlier_final",false)) new Handler(Looper.getMainLooper()).postDelayed(
+                () -> new Thread(() -> ScreenTimeReader.run(app),"JMGO-ScreenTime").start(),READ_AFTER);
         } catch (RuntimeException e) { Log.w(TAG,"Laser hours not counted",e); }
     }
 
@@ -70,6 +77,20 @@ public final class LaserWear {
 
     /** The app, or null in the processes that do not count. */
     static synchronized Context context() { return app; }
+
+    /** @param complete false for a source that is known to miss some time: read again at the next start. */
+    static synchronized void screenTime(long screen,boolean complete) {
+        if (store==null) return;
+        earlier=ScreenTime.earlier(earlier,screen,counted());
+        store.edit().putLong("earlier",earlier).putBoolean("earlier_final",complete).apply();
+        save(SystemClock.elapsedRealtime());
+    }
+
+    private static long counted() {
+        long total=0;
+        for (long ms:hours.times()) total+=ms;
+        return total;
+    }
 
     /** The projector goes to sleep. */
     static synchronized void sleep() {
@@ -138,12 +159,16 @@ public final class LaserWear {
 
     private static String format(long ms) { return String.format(Locale.US,"%.1f",ms/3600000.0); }
 
-    /** @param band lower limit in percent, or -1 for the total. Null when nothing is counted. */
+    /** Everything: the screen-on time before our count, then the measured laser time. */
+    public static synchronized String total() { return store==null ? null : format(Math.max(0,earlier)+counted()); }
+    /** Null until Android's screen-on time has been read. */
+    public static synchronized String earlier() { return store==null || earlier<0 ? null : format(earlier); }
+    /** @param band lower limit in percent. Null when nothing is counted. */
     public static synchronized String hours(int band) {
         if (store==null) return null;
         long[] ms=hours.times();
         long total=0;
-        for (int i=0;i<ms.length;i++) if (band<0 || LaserHours.BANDS[i]==band) total+=ms[i];
+        for (int i=0;i<ms.length;i++) if (LaserHours.BANDS[i]==band) total+=ms[i];
         return format(total);
     }
     public static synchronized String cooling() { return store==null ? null : trend.status(); }
