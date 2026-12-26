@@ -41,6 +41,7 @@ input:not([type=range]):not([type=file]){border:1px solid var(--dim);border-radi
 .switch:after{content:'';display:block;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform .15s}
 .switch[aria-checked=true]{background:var(--blue);box-shadow:none}.switch[aria-checked=true]:after{transform:translateX(24px)}
 .choices{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-top:6px}
+.lens{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 0}.lens button{min-height:56px;font-size:22px;padding:8px 4px}.lens .auto{grid-column:1/-1;font-size:17px;min-height:50px}
 .choices.four{grid-template-columns:repeat(4,1fr)}.choices button{padding:8px 4px;font-size:16px;min-height:46px}.choices [aria-checked=true]{background:var(--chosen);color:var(--on-chosen);font-weight:650;opacity:1}
 .slide{flex-basis:100%;display:flex;align-items:center;gap:12px}.slide button{flex:none;width:48px;padding:0;font-size:24px;line-height:1}
 .slide input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--blue);touch-action:pan-y;cursor:pointer}
@@ -125,7 +126,7 @@ const names={gaming_mode:'Gaming mode',input:'Current input',source:'Source',pic
  mqtt_publishes:'Messages sent',mqtt_reconnects:'Reconnections',mqtt_bytes:'Data sent',mqtt_cpu_ms:'Processor time used',power:'Display',firmware:'Firmware',dlp_version:'DLP version',dlp_model:'DLP model',apk_version:'App'};
 const words={dynamic:'Dynamic',ON:'On',OFF:'Off',on:'On',off:'Off',HDMI:'HDMI 1',HDMI2:'HDMI 2',STORAGE:'Storage'};
 const motion=['Off','Low','Middle','High'];
-const reasons={busy:'The projector is busy. Try again in a moment.',denied:'The projector did not accept this change. Check that Read only is off.',expired:'The session closed. Refresh the page.',invalid:'This value is not accepted.',
+const reasons={focusing:'Autofocus is running. Wait a few seconds.',busy:'The projector is busy. Try again in a moment.',denied:'The projector did not accept this change. Check that Read only is off.',expired:'The session closed. Refresh the page.',invalid:'This value is not accepted.',
  'leave Gaming first':'Turn off Gaming mode first.','unavailable in this mode':'Not available with the current signal or latency setting.','manual colour required':'Set the colour temperature to manual on the projector first.',
  unconfirmed:'Sent, but the projector did not confirm the new value.','rate limited':'Wait five seconds between iris changes.','iris MCU unavailable':'The iris controller is not responding.','blocked: Contrast Auto is on':'Turn off Auto contrast first.',
  'blocked: Dolby global dimming is on':'Not available while Dolby global dimming is on.','blocked: dynamic iris is on':'Turn off Dynamic iris first.','blocked: office overlap picture mode':'Not available in the Office overlap picture mode.','refused by firmware':'The projector refused this change.',refused:'The projector refused this change.','unsupported or busy':'The projector is busy, or does not support this.',
@@ -151,7 +152,7 @@ function show(k,v){
 function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>q('#notice').hidden=true,4500)}
 function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
- token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;for(const t of taps.splice(0))t.done();
+ token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;for(const t of taps.splice(0))t.done();steps.length=0;autoUntil=0;
  q('#pair').hidden=false;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=q('#offline').hidden=true;
  for(const id of ['#home','#picture','#health','#facts','#inbox','#nativeRows','#found'])q(id).replaceChildren();
  q('#find').value='';q('#status').textContent='JMGO Setting Pro';q('#code').value='';q('#hint').textContent=''
@@ -244,7 +245,7 @@ function row(k,root,note){
   b.disabled=!!why;b.onclick=()=>command(k,yes?'OFF':'ON');r.append(b)
  }else if(e.type==='number')slider(k,e,v,r);
  else{
-  const g=create('div',null,'choices');g.setAttribute('role','radiogroup');if(e.options.length===4)g.classList.add('four');g.setAttribute('aria-label',nameOf(k));
+  const g=create('div',null,'choices');g.setAttribute('role','radiogroup');if(e.options.length===4||e.options.length===7)g.classList.add('four');g.setAttribute('aria-label',nameOf(k));
   for(const o of e.options){
    const b=create('button',show(k,o)),yes=o===v;b.type='button';b.id='c-'+k+'-'+o;b.setAttribute('role','radio');b.setAttribute('aria-checked',String(yes));
    b.disabled=!!why||k==='iris_position'&&o==='dynamic'&&!yes&&on('contrast_auto');b.onclick=()=>{if(!yes)command(k,o)};g.append(b)
@@ -327,7 +328,34 @@ function home(root){
  g.append(create('h2',text,level),b);gauge('dmd_temp',b);gauge('laser_max',b);root.append(g);
  group(root,null,'source')
 }
+/* Focus. Taps are sent one by one, in order: each one is a movement of the lens. */
+const steps=[];let stepping=false,autoUntil=0;
+async function focus(op){
+ if(!data||steps.length>=8||Date.now()<autoUntil)return;
+ steps.push(op);if(stepping)return;
+ stepping=true;const seq=epoch;
+ try{
+  for(let s;seq===epoch&&(s=steps.shift());){
+   const r=await api('command','focus='+s);if(seq!==epoch)return;
+   if(r.result!=='ok'){steps.length=0;toast(explain(r.result));break}
+   if(s==='auto'){steps.length=0;autoUntil=Date.now()+10000;render();setTimeout(()=>{if(seq===epoch)render()},10100)}
+  }
+ }catch(e){if(seq===epoch){steps.length=0;toast(e.name==='AbortError'||e instanceof TypeError?'The projector does not answer. The lens may not have moved.':e.message)}}
+ finally{stepping=false}
+}
+function lens(root){
+ if(!data.controls)return;
+ const busy=Date.now()<autoUntil;
+ group(root,'Focus','','After a step by hand, temperature tracking waits for the next autofocus or start.',rows=>{
+  const g=create('div',null,'lens');
+  for(const [op,label,name] of [['-3','− −','Large step back'],['-1','−','Small step back'],['+1','+','Small step forward'],['+3','+ +','Large step forward']]){
+   const b=create('button',label);b.type='button';b.id='c-focus'+op;b.setAttribute('aria-label','Focus: '+name.toLowerCase());b.disabled=busy;b.onclick=()=>focus(op);g.append(b)
+  }
+  const a=create('button',busy?'Autofocus is running…':'Autofocus','auto');a.type='button';a.id='c-focus-auto';a.disabled=busy;a.onclick=()=>focus('auto');g.append(a);rows.append(g)
+ })
+}
 function picture(root){
+ lens(root);
  group(root,'Levels','brightness contrast saturation sharpness');
  group(root,'Iris','iris_position aperture_f',!data.controls?'':on('contrast_auto')?'Turn off Auto contrast to use Dynamic.':val('iris_position')==='dynamic'?'A fixed position also turns AI dynamic black 2.0 off. You can turn it on again up to F/5.':'F/6 and F/7 lower the brightness and turn AI dynamic black 2.0 off.');
  group(root,'Black level and light','ai_dbl ai_dbl_chip contrast_auto laser_current');

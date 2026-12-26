@@ -23,7 +23,7 @@ assert(known.length>60);
 const values={dmd_temp:'62',laser_max:'50',thermal_fresh:'ON',dmd_margin:'13',laser_margin:'8',laser_shutdown_margin:'8.5',mcu_fault:'OFF',white_duv:'-0.006',white_kelvin:'6500',volume:'12',gaming_mode:'OFF',memc:'1',hdr_mode:'auto',hdr_detected:'ON',low_latency_active:'OFF',iris:'OFF',iris_position:'dynamic',contrast_auto:'OFF',source:'HDMI',input:'HDMI',picture_mode:'cinema',fan1_rpm:'764',fan2_rpm:'930',boot_time:'2026-01-01T00:00:00+00:00'};
 const types={gaming_mode:{type:'switch'},iris:{type:'switch'},contrast_auto:{type:'switch'},volume:{type:'number',min:0,max:100,step:1},white_duv:{type:'number',min:-.032,max:.032,step:.002},
  iris_position:{type:'select',options:['dynamic','2','3','4','5','6','7']},picture_mode:{type:'select',options:['standard','cinema']},memc:{type:'select',options:['0','1','2','3']}};
-let keys=[],keyRunning=false,line=0,menu='ok';
+let moves=[],keys=[],keyRunning=false,line=0,menu='ok';
 let commands=[],controls=true,reply='ok',down=false,sample=1000000,timers=[];
 const items=()=>known.map(key=>({key,name:key,unit:'',value:values[key]??'1',...(controls?types[key]:{})}));
 const context=vm.createContext({
@@ -40,6 +40,7 @@ const context=vm.createContext({
    if(op==='down')line++;if(op==='up')line--;
    return {ok:true,json:async()=>menu==='ok'?{result:'ok',rows:['Picture mode','Brightness','Contrast'].map((name,i)=>({name,id:'row_'+(i+2),focus:i===line}))}:{result:menu}}
   }
+  if(path==='/command'&&opts.body.startsWith('focus=')){moves.push(opts.body.slice(6));return {ok:true,json:async()=>({result:reply})}}
   if(path==='/command'){commands.push(opts.body);const [k,v]=opts.body.split('=');if(reply==='ok')values[k]=v;return {ok:true,json:async()=>({result:reply})}}
   return {ok:true,json:async()=>({controls,files:true,items:items(),mqtt:'connected',sample:sample+=26000,age:0})};
  }
@@ -88,6 +89,13 @@ async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();
  assert.match(q('#notice').textContent,/colour temperature to manual/);assert.equal(Number(field('#picture',name).value),0);reply='ok';commands=[];
  values.contrast_auto='ON';await q('#refresh').onclick();assert(!field('#picture','Auto contrast').disabled);
 
+ // Focus: every tap is one movement, in order. Autofocus holds the steps back while it runs.
+ const lens=n=>field('#picture','Focus: '+n);
+ for(const n of ['small step forward','small step forward','large step back'])lens(n).onclick();await idle();assert.deepEqual(moves,['+1','+1','-3']);moves=[];
+ reply='focusing';lens('small step back').onclick();lens('small step back').onclick();await idle();assert.deepEqual(moves,['-1']);assert.match(q('#notice').textContent,/Autofocus is running/);reply='ok';moves=[];
+ const auto=()=>flatten(q('#picture')).find(x=>x.id==='c-focus-auto');auto().onclick();await idle();assert.deepEqual(moves,['auto']);assert(auto().disabled&&lens('small step back').disabled);
+ assert.deepEqual(commands,[]);
+
  // The iris: Dynamic or one fixed position, as in the projector menu.
  const iris=()=>field('#picture','Iris position').children,stop=n=>iris().find(b=>b.textContent===n);
  assert.deepEqual(iris().map(b=>b.textContent),['Dynamic','F/2','F/3','F/4','F/5','F/6','F/7']);assert.equal(stop('Dynamic')['aria-checked'],'true');
@@ -118,7 +126,7 @@ async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();
  down=false;await q('#refresh').onclick();assert(q('#offline').hidden);
 
  await q('#lock').onclick();assert(!q('#pair').hidden&&q('nav').hidden);
- controls=false;await pair('123456');await tab('picture');assert(!field('#picture',name));
+ controls=false;await pair('123456');await tab('picture');assert(!field('#picture',name)&&!field('#picture','Focus: small step back'));
  await tab('remote');assert(q('#remoteOn').hidden&&!q('#remoteLocked').hidden);
  await tab('more');assert(q('#sending').hidden);await tab('home');assert(!field('#home','Gaming mode'));assert.deepEqual(commands,[]);
  console.log('Pairing, tabs, all readings, heat, switches, sliders, undo, refusals, remote, reconnection and read-only passed');
