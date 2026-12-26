@@ -9,7 +9,7 @@ import com.jmgo.setting.diagnostics.FocusDrift;
 
 /** Adds the switch of FocusDrift at the end of JMGO's Focus page. */
 public final class FocusPage {
-    private static final String HELP = "Follows each degree of the lens, from about a minute after a start, at the distance "
+    private static final String HELP = "Refocuses every two degrees or so of the lens, from about a minute after a start, at the distance "
             + "of the last Autofocus. Someone in front does not change it. A manual focus is kept until the next start.";
     private FocusPage() { }
 

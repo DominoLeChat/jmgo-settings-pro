@@ -71,13 +71,13 @@ To check immediately, go to **System → Check for app updates**, at the top of 
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
 
-## 1.3.4 · Focus that follows each degree
+## 1.3.4 · Focus that follows the lens more closely
 
 Not tested on a projector yet.
 
-- **Follow lens temperature** now follows each degree of the lens instead of about three to five. JMGO's autofocus works in whole degrees, so this is the finest step it can use. Corrections are at least one minute apart. When the lens cools, the app waits for a little more than a degree, because the motor then has to step back and return.
+- **Follow lens temperature** now follows the lens about every two degrees instead of three to five. Corrections are at least two minutes apart. This is a balance: JMGO's autofocus could follow each degree, but the lens motor would move twice as often.
 - **Following the temperature no longer measures the distance.** It uses the distance of the last autofocus, so someone in front of the screen cannot change it, and the first correction comes about a minute after a start. The distance is only measured after a start, usually once, to notice that the wall is farther than at the last focus.
-- **The motor finds its zero at a start, not during a film.** After 80 autofocuses JMGO sends the lens to its end stop, which blurs the picture for a few seconds. The app does this at a start once 40 are reached, and stops correcting before 80.
+- **The motor finds its zero at a start, not during a film.** JMGO positions the lens by counting motor steps. After 80 autofocuses it sends the lens to its end stop to start counting again, which should blur the picture for a moment. The app does this at a start once 60 are reached, and stops correcting before 80.
 - **Phone page:** focus − and +, and an **Autofocus** button. After a step by hand, the temperature is followed again from the next autofocus or start. The iris choices take two lines instead of three.
 
 ## 1.3.3 · Focus by default, phone remote and iris

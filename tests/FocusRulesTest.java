@@ -28,9 +28,9 @@ public class FocusRulesTest {
         check(FocusRules.wall(65534,WALL)==Wall.UNSURE && FocusRules.wall(0,WALL)==Wall.UNSURE && FocusRules.wall(WALL,0)==Wall.UNSURE,"unknown");
 
         // Whole degrees, as JMGO's app sees them.
-        check(!FocusRules.moved(31.9,32.2) && FocusRules.moved(31.9,32.3) && FocusRules.moved(31.0,32.3),"warmer");
-        check(!FocusRules.moved(31.9,30.1) && FocusRules.moved(31.9,29.9),"cooler");
-        check(!FocusRules.moved(12,20.9) && FocusRules.moved(12,21.3) && !FocusRules.moved(61,75) && FocusRules.moved(59.5,60) && FocusRules.moved(20.9+0.5,19),"ends of the table");
+        check(!FocusRules.moved(31.9,33.2) && FocusRules.moved(31.9,33.3) && FocusRules.moved(31.0,33.3),"warmer");
+        check(!FocusRules.moved(31.9,29.1) && FocusRules.moved(31.9,28.9),"cooler");
+        check(!FocusRules.moved(12,22.2) && FocusRules.moved(12,22.3) && !FocusRules.moved(61,75) && !FocusRules.moved(15,5),"ends of the table");
 
         // Cold start after a warm evening: one refocus about a minute later, one measure.
         reset();
@@ -40,7 +40,7 @@ public class FocusRulesTest {
         run(r,65000,600000,21,0,true,WALL);
         check(moves==1 && measures==1,"cold start "+moves+", measures "+measures);
 
-        // Warm-up over three hours, with noise: each degree once, no other measure, and always close.
+        // Warm-up over three hours, with noise: every second degree, no other measure, and always close.
         reset();
         java.util.Random noise=new java.util.Random(1);
         long lastMove=0; double worst=0;
@@ -51,8 +51,9 @@ public class FocusRulesTest {
             if (moves>before) { check(t-lastMove>=FocusRules.EVERY,"spacing"); lastMove=t; }
             worst=Math.max(worst,Math.abs(real-r.reference()));
         }
-        check(moves>=18 && moves<=24 && measures==0,"warm-up: "+moves+" movements, "+measures+" measures");
-        check(worst<2,"never far: "+worst);
+        check(moves>=9 && moves<=12 && measures==0,"warm-up: "+moves+" movements, "+measures+" measures");
+        check(worst<2.8,"never far: "+worst);
+        System.out.println("Warm-up: "+moves+" movements");
         // Then a steady temperature right on a degree: the lens rests.
         reset();
         for (long t=20000000;t<30000000;t+=5000) step(r,t,45+noise.nextGaussian()*0.15,0,false,WALL,false);
@@ -99,11 +100,11 @@ public class FocusRulesTest {
         check(moves==1,"resumed by an autofocus");
 
         // Zero of the motor: at a start, never during a film.
-        reset(); uses=39;
+        reset(); uses=59;
         r=new FocusRules(30,0);
         run(r,20000,600000,30,0,true,WALL);
         check(moves==0,"not yet");
-        uses=40;
+        uses=60;
         r=new FocusRules(30,0);
         run(r,20000,600000,30,0,true,WALL);
         check(moves==1 && zeros==1 && uses==0,"zero at a start");

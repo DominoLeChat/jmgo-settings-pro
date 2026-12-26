@@ -9,17 +9,20 @@ package com.jmgo.setting.diagnostics;
 final class FocusRules {
     /** JMGO's app cuts the temperature to whole degrees, and its table is flat outside this range. */
     private static final double COLD=20, HOT=60;
-    /** How far past a whole degree before following it. Cooling makes the motor step back and return: follow less. */
-    static final double WARMER=0.3, COOLER=1;
+    /**
+     * Follow every second degree: JMGO only counts the steps of the motor, so spare it some movements. The margin is for
+     * noise. Cooling makes the motor step back and return, so it gets a little more.
+     */
+    static final double WARMER=2.3, COOLER=2;
     /** Samples in a row that must agree, about 5 s apart. */
     static final int STEADY=3;
-    static final long SETTLE=45000, EVERY=60000, AWAY=600000;
+    static final long SETTLE=45000, EVERY=120000, AWAY=600000;
 
     /**
      * After 80 autofocuses JMGO sends the lens to its end stop to find its zero again. The picture is blurred for a few
      * seconds, so do it at a start and never during a film.
      */
-    static final int ZERO_AT_START=40, ZERO_FORCED=79;
+    static final int ZERO_AT_START=60, ZERO_FORCED=79;
 
     /** JMGO's own margin at a start: a distance within 10 % of the last one is the same wall. */
     static final double SAME_WALL=0.1;
@@ -51,7 +54,7 @@ final class FocusRules {
     static boolean moved(double reference,double lens) {
         double now=Math.max(COLD,Math.min(HOT,lens));
         int then=(int)Math.max(COLD,Math.min(HOT,reference));
-        return now>=then+1+WARMER || now>=HOT && then<HOT || now<then-COOLER || now<=COLD && then>COLD;
+        return now>=then+WARMER || now<then-COOLER;
     }
 
     /**
