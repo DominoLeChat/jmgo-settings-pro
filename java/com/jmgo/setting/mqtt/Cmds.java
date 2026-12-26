@@ -58,6 +58,26 @@ final class Cmds {
             return "ok";
         }
     }
+    private static final int POWER_OFF=0x7a, REBOOT=0x9b;
+    private static final long POWER_MS=10000;
+    private static final Object POWER=new Object();
+    private static long powered=-POWER_MS;
+    /**
+     * JMGO's own power calls, so that its service parks the hardware and installs a waiting update as usual. Off 1 is the
+     * remote's power button, off 2 the full shutdown of its timer. "ok" means accepted: the service acts a moment later.
+     */
+    static String power(String op) {
+        int id=op.equals("restart")?REBOOT:POWER_OFF, value=op.equals("shutdown")?2:1;
+        if (!op.matches("standby|restart|shutdown")) return "invalid";
+        if (!com.jmgo.setting.diagnostics.DblWake.supported()) return "unsupported or busy";
+        synchronized (POWER) {
+            long now=android.os.SystemClock.elapsedRealtime();
+            if (now-powered<POWER_MS) return "busy";
+            if (RemoteActions.set(id,value)!=1) return "refused by firmware";
+            powered=now;
+            return "ok";
+        }
+    }
     static synchronized String exec(Context c, Ent e, String v) throws Exception {
         v=Controls.normalize(e,v);
         if (v==null) return "invalid";
