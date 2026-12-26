@@ -16,6 +16,8 @@ final class Cmds {
     private static final String DLP = "com.jmgo.systemlibrary.projector.ApiDlpManager";
     private static final String GM = "com.jmgo.setting.recovery.GamingMode";
 
+    private static final long AUTOFOCUS_MS=10000, STEP_MS=120;
+
     static boolean gamingBusy() {
         try { return Boolean.TRUE.equals(Rf.scall(GM, "isBusy")); } catch (Throwable t) { return false; }
     }
@@ -34,6 +36,27 @@ final class Cmds {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(edit);
         try { return edit.get(2,java.util.concurrent.TimeUnit.SECONDS); }
         finally { edit.cancel(false); }
+    }
+    private static final Object LENS=new Object();
+    private static long autofocus=-AUTOFOCUS_MS, step=-STEP_MS;
+    /** Same calls as the stock Focus page. One step stops by itself, 3 is the size it uses while a key is held. */
+    static String focus(Context c,String op) throws Exception {
+        if (!op.matches("auto|[+-][13]")) return "invalid";
+        if (!com.jmgo.setting.diagnostics.DblWake.supported()) return "unsupported or busy";
+        synchronized (LENS) {
+            long now=android.os.SystemClock.elapsedRealtime();
+            // A step during an autofocus would be measured from a moving lens.
+            if (now-autofocus<AUTOFOCUS_MS) return "focusing";
+            if (now-step<STEP_MS) Thread.sleep(STEP_MS-(now-step));
+            if (op.equals("auto")) {
+                Rf.call(Rf.kt("com.jmgo.setting.data.projection.FocusData",c),"startAutoFocus");
+                autofocus=android.os.SystemClock.elapsedRealtime();
+            } else {
+                Rf.call(Rf.single(DLP,c),"set",op.charAt(0)=='+'?0x82:0x83,op.charAt(1)-'0');
+                step=android.os.SystemClock.elapsedRealtime();
+            }
+            return "ok";
+        }
     }
     static synchronized String exec(Context c, Ent e, String v) throws Exception {
         v=Controls.normalize(e,v);
