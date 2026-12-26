@@ -5,103 +5,126 @@ import com.jmgo.setting.diagnostics.FocusRules.Wall;
 
 public class FocusRulesTest {
     private static void check(boolean ok,String what) { if (!ok) throw new AssertionError(what); }
-    private static final double TELE=1.7;
     private static final int WALL=3000;
-    private static int measures;
+    private static int measures, moves, zeros, uses, farther;
 
-    /** One sample as FocusDrift does it: the distance to focus at, 0 or -1. */
-    private static int step(FocusRules r,long t,double lens,int steps,boolean start,int distance,boolean person) {
-        if (r.sample(t,lens,TELE,steps,start)!=Act.MEASURE) return 0;
-        measures++;
-        int d=r.measured(t,distance,person,WALL);
-        if (d>0) r.done(t,lens);
-        return d;
+    /** One sample as FocusDrift does it. */
+    private static void step(FocusRules r,long t,double lens,int steps,boolean start,int distance,boolean person) {
+        Act act=r.sample(t,lens,steps,uses,start);
+        if (act==Act.MEASURE) { measures++; farther=r.measured(t,distance,person,WALL); if (farther==0) return; }
+        else if (act!=Act.FOCUS && act!=Act.ZERO) return;
+        moves++;
+        if (act==Act.ZERO) { zeros++; uses=0; } else uses++;
+        r.done(t,lens);
     }
-    /** Samples every 30 s up to the first refocus: its time, or -1. */
-    private static long until(FocusRules r,long from,long to,double lens,int steps,boolean start,int distance) {
-        for (long t=from;t<to;t+=30000) if (step(r,t,lens,steps,start,distance,false)>0) return t;
-        return -1;
+    private static void run(FocusRules r,long from,long to,double lens,int steps,boolean start,int distance) {
+        for (long t=from;t<to;t+=5000) step(r,t,lens,steps,start,distance,false);
     }
+    private static void reset() { measures=moves=zeros=uses=farther=0; }
 
     public static void main(String[] args) {
-        check(FocusRules.steps(10)==0 && FocusRules.steps(27.5)==45 && FocusRules.steps(60)==210 && FocusRules.steps(75)==210,"JMGO table");
-        check(FocusRules.factor(1.7)==1 && Math.abs(FocusRules.factor(0.88)-2.5)<1e-9 && FocusRules.factor(Double.NaN)==1,"zoom");
         check(FocusRules.wall(2900,WALL)==Wall.SAME && FocusRules.wall(3300,WALL)==Wall.SAME,"the wall");
         check(FocusRules.wall(1500,WALL)==Wall.CLOSER && FocusRules.wall(WALL,1500)==Wall.FARTHER,"person, or last focus on a person");
         check(FocusRules.wall(65534,WALL)==Wall.UNSURE && FocusRules.wall(0,WALL)==Wall.UNSURE && FocusRules.wall(WALL,0)==Wall.UNSURE,"unknown");
 
-        // Cold start after a warm evening: one refocus about two minutes later, after three measures.
+        // Whole degrees, as JMGO's app sees them.
+        check(!FocusRules.moved(31.9,32.2) && FocusRules.moved(31.9,32.3) && FocusRules.moved(31.0,32.3),"warmer");
+        check(!FocusRules.moved(31.9,30.1) && FocusRules.moved(31.9,29.9),"cooler");
+        check(!FocusRules.moved(12,20.9) && FocusRules.moved(12,21.3) && !FocusRules.moved(61,75) && FocusRules.moved(59.5,60) && FocusRules.moved(20.9+0.5,19),"ends of the table");
+
+        // Cold start after a warm evening: one refocus about a minute later, one measure.
+        reset();
         FocusRules r=new FocusRules(42,0);
-        long at=until(r,20000,600000,21,0,true,WALL);
-        check(at==140000 && measures==3,"cold start at "+at+", measures "+measures);
+        run(r,20000,65000,21,0,true,WALL);
+        check(moves==0,"too early");
+        run(r,65000,600000,21,0,true,WALL);
+        check(moves==1 && measures==1,"cold start "+moves+", measures "+measures);
 
-        // The monitor samples every 5 s: still three measures, half a minute apart.
-        FocusRules fast=new FocusRules(42,0); measures=0; long done=-1;
-        for (long t=20000;t<600000 && done<0;t+=5000) if (step(fast,t,21,0,true,WALL,false)>0) done=t;
-        check(done==125000 && measures==3,"5 s samples: "+done+", measures "+measures);
-
-        // Slow warm-up over two hours: few movements, few measures.
-        int moves=0; long lastMove=at; measures=0;
-        for (long t=at+30000;t<2*3600000;t+=30000) {
-            double lens=21+24*(1-Math.exp(-(t-80000)/1500000.0));
-            if (step(r,t,lens,0,true,WALL,false)<=0) continue;
-            check(t-lastMove>=FocusRules.EVERY,"spacing");
-            lastMove=t; moves++;
+        // Warm-up over three hours, with noise: each degree once, no other measure, and always close.
+        reset();
+        java.util.Random noise=new java.util.Random(1);
+        long lastMove=0; double worst=0;
+        for (long t=600000;t<600000+3*3600000L;t+=5000) {
+            double real=21+24*(1-Math.exp(-(t-600000)/1500000.0));
+            int before=moves;
+            step(r,t,real+noise.nextGaussian()*0.1,0,true,WALL,false);
+            if (moves>before) { check(t-lastMove>=FocusRules.EVERY,"spacing"); lastMove=t; }
+            worst=Math.max(worst,Math.abs(real-r.reference()));
         }
-        check(moves>=3 && moves<=5 && measures==3*moves,"movements "+moves+", measures "+measures);
+        check(moves>=18 && moves<=24 && measures==0,"warm-up: "+moves+" movements, "+measures+" measures");
+        check(worst<2,"never far: "+worst);
+        // Then a steady temperature right on a degree: the lens rests.
+        reset();
+        for (long t=20000000;t<30000000;t+=5000) step(r,t,45+noise.nextGaussian()*0.15,0,false,WALL,false);
+        check(moves<=2,"rests, "+moves);
 
-        // Same temperature and same wall: three measures, then none for the whole evening.
-        r=new FocusRules(30,0); measures=0;
-        check(until(r,20000,4*3600000,31,0,true,WALL)<0 && measures==3,"nothing to correct, measures "+measures);
-
-        // Someone sits in front for ten minutes: never on them, one measure every two minutes, corrected once they leave.
-        r=new FocusRules(42,0); measures=0;
-        check(until(r,20000,620000,21,0,true,1500)<0 && r.pending() && measures<=6,"waiting, measures "+measures);
-        at=until(r,620000,1200000,21,0,true,WALL);
-        check(at>0 && at<=620000+180000+30000,"they left");
-        // The camera sees someone, or people walk past between two measures.
+        // Someone sits in front during the start: the temperature is still followed, never their distance.
+        reset();
         r=new FocusRules(42,0);
-        r.sample(20000,21,TELE,0,true);
-        check(step(r,80000,21,0,true,WALL,true)==-1,"camera");
-        check(step(r,200000,21,0,true,WALL,false)==0 && step(r,230000,21,0,true,1200,false)==-1,"walked past");
-        check(step(r,260000,21,0,true,WALL,false)==0 && until(r,350000,800000,21,0,true,WALL)==410000,"three good measures again");
-        r=new FocusRules(42,0);
-        r.sample(20000,21,TELE,0,true);
-        step(r,80000,21,0,true,2800,false); step(r,110000,21,0,true,3000,false);
-        check(step(r,140000,21,0,true,3200,false)==-1,"measures disagree");
-
-        // The last focus was made on someone: the wall is farther at the next start.
+        run(r,20000,1200000,21,0,true,1500);
+        check(moves==1 && farther==0 && measures==1,"person, distance unused");
+        // The camera sees someone, or nothing can be read: few tries, then no more.
+        reset();
         r=new FocusRules(30,0);
-        r.sample(20000,30,TELE,0,true);
-        step(r,80000,30,0,true,4000,false); step(r,110000,30,0,true,4010,false);
-        check(step(r,140000,30,0,true,3990,false)==4000,"back to the wall, median");
+        run(r,20000,2*3600000,30,0,true,65534);
+        check(moves==0 && measures==FocusRules.TRIES,"unreadable "+measures);
+        r=new FocusRules(30,0);
+        r.sample(20000,30,0,0,true);
+        check(r.sample(80000,30,0,0,true)==Act.MEASURE && r.measured(80000,4000,true,WALL)==0,"camera");
+        check(r.sample(110000,30,0,0,true)==Act.NONE && r.sample(200000,30,0,0,true)==Act.MEASURE,"later");
 
-        // A manual focus is kept until the next start.
-        r=new FocusRules(30,0); measures=0;
-        r.sample(1000000,30,TELE,0,false);
-        check(r.sample(1030000,30,TELE,48,false)==Act.REMEMBER && r.manual()==48,"manual focus noticed");
-        check(until(r,1060000,4000000,45,48,false,WALL)<0 && measures==0,"manual focus kept");
-        check(until(r,20000000,20600000,20,48,false,WALL)==20120000,"next start");
-        // Autofocus by the user: the steps go back to 0 and the correction resumes.
+        // The last focus was made on someone: the wall is farther at the next start, three measures.
+        reset();
+        r=new FocusRules(30,0);
+        run(r,20000,600000,30,0,true,4000);
+        check(moves==1 && farther==4000 && measures==3,"back to the wall");
+        r=new FocusRules(30,0);
+        r.sample(20000,30,0,0,true); r.sample(80000,30,0,0,true);
+        check(r.measured(80000,4000,false,WALL)==0 && r.measured(110000,4300,false,WALL)==0 && r.measured(140000,4600,false,WALL)==0,"measures disagree");
+
+        // A manual focus is kept until the next start, or until an autofocus.
+        reset();
+        r=new FocusRules(30,0);
+        r.sample(1000000,30,0,0,false);
+        check(r.sample(1030000,30,48,0,false)==Act.REMEMBER && r.manual()==48,"manual focus noticed");
+        run(r,1060000,4000000,45,48,false,WALL);
+        check(moves==0,"manual focus kept");
+        run(r,20000000,20600000,20,48,false,WALL);
+        check(moves==1,"next start");
+        reset();
         r=new FocusRules(30,48);
-        r.sample(1000000,30,TELE,48,false);
-        check(r.sample(1030000,42,TELE,0,false)==Act.MEASURE,"resumed");
+        run(r,1000000,1100000,42,48,false,WALL);
+        check(moves==0,"kept when only the app restarts");
+        run(r,1100000,1200000,42,0,false,WALL);
+        check(moves==1,"resumed by an autofocus");
 
-        // Only the app restarted, in the middle of a film. Bad readings do nothing.
+        // Zero of the motor: at a start, never during a film.
+        reset(); uses=39;
+        r=new FocusRules(30,0);
+        run(r,20000,600000,30,0,true,WALL);
+        check(moves==0,"not yet");
+        uses=40;
+        r=new FocusRules(30,0);
+        run(r,20000,600000,30,0,true,WALL);
+        check(moves==1 && zeros==1 && uses==0,"zero at a start");
+        reset(); uses=79;
+        r=new FocusRules(30,0);
+        run(r,5000000,5600000,40,0,false,WALL);
+        check(moves==0 && r.worn(79) && !r.worn(10),"wait for the next start");
+
+        // Bad readings do nothing. First use only remembers, unless asked.
         r=new FocusRules(40,0);
-        check(r.sample(5000000,43,TELE,0,false)==Act.NONE,"not a start");
-        check(r.sample(5330000,-999,TELE,0,false)==Act.NONE && r.sample(5360000,Double.NaN,TELE,0,false)==Act.NONE,"no reading");
+        check(r.sample(5330000,-999,0,0,false)==Act.NONE && r.sample(5360000,Double.NaN,0,0,false)==Act.NONE,"no reading");
         r=new FocusRules(Double.NaN,0);
-        check(r.sample(5000000,33,TELE,0,true)==Act.REMEMBER && r.reference()==33,"first use");
-        check(!r.zoomMatters(33.5) && r.zoomMatters(36),"zoom read only when useful");
+        check(r.sample(5000000,33,0,0,true)==Act.REMEMBER && r.reference()==33,"first use");
         check(r.keystone(5100000) && !r.keystone(5300000),"JMGO's keystone at a start");
-
-        // Switched on: refocus once, unless the user focuses by hand first.
+        reset();
         r=new FocusRules(Double.NaN,0);
-        r.ask(5000000,0);
-        check(until(r,5000000,6000000,30,0,false,WALL)==5060000 && !r.pending(),"asked");
-        r.ask(5090000,0);
-        check(r.sample(5090000,30,TELE,48,false)==Act.REMEMBER && !r.pending(),"focused by hand instead");
+        r.ask(0);
+        run(r,5000000,5600000,30,0,false,WALL);
+        check(moves==1,"asked");
+        r.ask(0);
+        check(r.sample(5605000,30,48,0,false)==Act.REMEMBER && r.sample(5610000,30,48,0,false)==Act.NONE,"focused by hand instead");
         System.out.println("FocusRules OK");
     }
 }

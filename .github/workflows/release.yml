@@ -72,7 +72,7 @@ jobs:
           bash scripts/compare.sh
           bash scripts/ci-check.sh
           aapt2 dump badging work/JMGO-Setting-Pro.apk > work/badging.txt
-          grep -F "package: name='com.jmgo.setting.clone' versionCode='3890' versionName='JMGO Setting Pro 1.3.3'" work/badging.txt
+          grep -F "package: name='com.jmgo.setting.clone' versionCode='3891' versionName='JMGO Setting Pro 1.3.4'" work/badging.txt
           grep -Fx "application-label:'JMGO Setting Pro'" work/badging.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -108,7 +108,7 @@ jobs:
           mkdir dist
           apk=staging/JMGO-Setting-Pro.apk
           if [[ -z "$STORE" && -z "$KS_PASS" && -z "$KEY_PASS" ]]; then
-            cp "$apk" dist/JMGO-Setting-Pro-1.3.3-unsigned.apk
+            cp "$apk" dist/JMGO-Setting-Pro-1.3.4-unsigned.apk
             echo "FLAVOR=unsigned" >> "$GITHUB_ENV"
           else
             : "${STORE:?Missing JMGO_KEYSTORE_B64}" "${KS_PASS:?Missing JMGO_KS_PASS}"
@@ -145,7 +145,7 @@ jobs:
             java -cp "$(dirname "$signer")/lib/apksigner.jar" staging/CheckSigner.java staging/signed.apk "$pin"
             echo "CERT_SHA256=$pin" >> "$GITHUB_ENV"
 
-            cp staging/signed.apk dist/JMGO-Setting-Pro-1.3.3.apk
+            cp staging/signed.apk dist/JMGO-Setting-Pro-1.3.4.apk
             echo "FLAVOR=signed" >> "$GITHUB_ENV"
           fi
           cp staging/JMGO-Focus-UHD.png staging/hcfr.py staging/hcfr-relay.ps1 dist/
@@ -155,10 +155,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.3.3
-          title="JMGO Setting Pro 1.3.3"
+          tag=v1.3.4
+          title="JMGO Setting Pro 1.3.4"
           [[ "$FLAVOR" == signed ]] || { echo "Signing unavailable"; exit 1; }
-          notes="KD11CN · 1.1.52.6 · versionCode 3890. The focus follows the lens temperature by default: refocus about two minutes after a start and while the lens warms up, only when nobody is detected in front of the screen (correction tested on a projector). Phone page: working menu remote and iris position, hardware validation pending. Certificate SHA-256 $CERT_SHA256."
+          notes="KD11CN · 1.1.52.6 · versionCode 3891. Finer focus: it follows each degree of the lens without measuring the distance. Hardware validation pending. Certificate SHA-256 $CERT_SHA256."
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Existing release preserved. Bump version for a different build."
             exit 0
