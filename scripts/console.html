@@ -23,7 +23,11 @@ button:active{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:default
 .warn{color:var(--warn)}.bad{color:var(--bad)}
 header,main{max-width:640px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
-#refresh{width:48px;padding:0;display:grid;place-items:center;background:var(--row)}
+.tools{display:flex;gap:8px}.tools button{width:48px;padding:0;display:grid;place-items:center;background:var(--row)}
+#power{width:100%;max-width:640px;margin:auto auto 0;border:0;border-radius:20px 20px 0 0;background:var(--ground);color:var(--text);padding:20px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#power::backdrop,#sure::backdrop{background:#0009}#power .list button{min-height:64px}#power .primary{width:100%;margin-top:12px}
+#sure{width:calc(100% - 48px);max-width:360px;margin:auto;border:0;border-radius:20px;background:var(--ground);color:var(--text);padding:24px 20px 20px}#sure h2{font-size:20px;margin:0 0 8px}#sure p{font-size:17px}#sure div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+@media(min-width:700px){#power{max-width:440px;margin:auto;border-radius:20px;padding-bottom:16px}}
 #refresh[aria-busy=true] svg{animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
 main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 #pair{padding-top:8vh}#pair h2{font-size:24px;margin:0 0 12px}#pair ol{margin:0 0 24px;padding-left:22px}#pair li{margin:8px 0}
@@ -73,7 +77,8 @@ nav button[aria-current=page]{background:var(--chosen);color:var(--on-chosen);fo
 </style></head>
 <body>
 <header><div><h1>N5S Ultra Max</h1><small id="status">JMGO Setting Pro</small></div>
-<button id="refresh" aria-label="Refresh" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.500M20 4v4.500h-4.5"/></svg></button></header>
+<div class="tools"><button id="powerOpen" aria-label="Power" aria-haspopup="dialog" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9M7 6.300a8 8 0 1 0 10 0"/></svg></button>
+<button id="refresh" aria-label="Refresh" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8L20 8.500M20 4v4.500h-4.5"/></svg></button></div></header>
 <main>
 <form id="pair"><h2>Connect to the projector</h2>
 <ol><li>On the projector, open <b>System</b>, then <b>Web control</b>.</li><li>Choose <b>New pairing code</b> if the code is closed. A code lasts 5 minutes.</li><li>Enter the six digits here.</li></ol>
@@ -104,6 +109,8 @@ nav button[aria-current=page]{background:var(--chosen);color:var(--on-chosen);fo
 <button data-view="health"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.5 13.500V5.500a2.5 2.5 0 0 0-5 0v8a4.5 4.5 0 1 0 5 0zM12 9v8"/></svg>Health</button>
 <button data-view="more"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
 </div></nav>
+<dialog id="power" aria-labelledby="powerTitle"><h2 id="powerTitle">Power</h2><div class="rows list" id="powerRows"></div><button class="primary" id="powerCancel">Cancel</button></dialog>
+<dialog id="sure" aria-labelledby="sureTitle" aria-describedby="sureText"><h2 id="sureTitle"></h2><p id="sureText"></p><div><button id="sureNo" autofocus>Cancel</button><button class="primary" id="sureYes"></button></div></dialog>
 <div id="notice" role="status" hidden></div>
 <script>
 'use strict';
@@ -121,7 +128,7 @@ const names={gaming_mode:'Gaming mode',input:'Current input',source:'Source',pic
  laser1_temp:'Laser 1',laser2_temp:'Laser 2',laser3_temp:'Laser 3',laser4_temp:'Laser 4',lens_temp:'Lens',system_temp:'Processor',dmd_temp:'DMD chip',laser_max:'Hottest laser',
  throttled:'Processor slowed by heat',cpu_usage:'Processor load',cpu_freq_pct:'Processor clock',memory_available:'Free memory',memory_total:'Total memory',storage_free:'Free storage',boot_time:'Running for',
  iris_moves_today:'Movements today',iris_moves:'Movements in total',iris_steps:'Motor steps',mcu_lsr_status:'Iris controller',mcu_motor_status:'Motor controller',mcu_lsr_version:'Iris controller version',mcu_motor_version:'Motor controller version',
- laser_hours:'Total',laser_hours_before:'Screen on before counting',laser_hours_75:'At 75–100 % power',laser_hours_50:'At 50–75 % power',laser_hours_25:'At 25–50 % power',laser_hours_0:'Below 25 % power',cooling_check:'Cooling check',cooling_extra:'Extra cooling effort',cooling_dust:'Dust suspected',
+ laser_hours:'Total',laser_hours_75:'At 75–100 % power',laser_hours_50:'At 50–75 % power',laser_hours_25:'At 25–50 % power',laser_hours_0:'Below 25 % power',cooling_check:'Cooling check',cooling_extra:'Extra cooling effort',cooling_dust:'Dust suspected',
  mcu_fault:'Controller fault',lsr_reported:'Speckle reduction (LSR)',wifi_rssi:'Wi-Fi signal',region_guard:'Region Guard',autorestore_memory:'AI dynamic black to restore',autorestore_pending:'Restore on hold',
  mqtt_publishes:'Messages sent',mqtt_reconnects:'Reconnections',mqtt_bytes:'Data sent',mqtt_cpu_ms:'Processor time used',power:'Display',firmware:'Firmware',dlp_version:'DLP version',dlp_model:'DLP model',apk_version:'App'};
 const words={dynamic:'Dynamic',ON:'On',OFF:'Off',on:'On',off:'Off',HDMI:'HDMI 1',HDMI2:'HDMI 2',STORAGE:'Storage'};
@@ -153,6 +160,7 @@ function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTime
 function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
  token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;for(const t of taps.splice(0))t.done();steps.length=0;autoUntil=0;
+ powered=null;q('#power').close();q('#sure').close();q('#powerOpen').hidden=true;
  q('#pair').hidden=false;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=q('#offline').hidden=true;
  for(const id of ['#home','#picture','#health','#facts','#inbox','#nativeRows','#found'])q(id).replaceChildren();
  q('#find').value='';q('#status').textContent='JMGO Setting Pro';q('#code').value='';q('#hint').textContent=''
@@ -180,13 +188,15 @@ function load(){
  const job=(async()=>{
   try{
    const next=await api('state');if(seq!==epoch)return;
+   if(powered?.lost)powered=null;
    data=next;base=Date.now()-Number(data.age||0);
    q('#pair').hidden=true;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=false;q('#offline').hidden=true;
    record();render()
   }catch(e){
    if(seq!==epoch){q('#hint').textContent=e.message;return}
    if(!data){q('#hint').textContent='The projector does not answer. Check that it is on and that Web control is on.';return}
-   q('#offline').hidden=false;q('#offline').textContent='The projector does not answer. It may be asleep. These are the last readings, and the page keeps trying.'
+   if(powered)powered.lost=true;q('#power').close();q('#sure').close();q('#powerOpen').hidden=true;
+   q('#offline').hidden=false;q('#offline').textContent=powered?powered.text:'The projector does not answer. It may be asleep. These are the last readings, and the page keeps trying.'
   }finally{if(loading===job)loading=null;q('#refresh').setAttribute('aria-busy','false');status()}
  })();
  return loading=job
@@ -371,7 +381,7 @@ function health(root){
  group(root,'Fans','fan_duty fan_mode','',r=>{trend('fan1_rpm',r);trend('fan2_rpm',r)});
  if(historyRows.length>1)group(root,'Since you opened this page','','',r=>{trend('dmd_temp',r);trend('laser_max',r)});
  group(root,'Dust','cooling_check cooling_extra cooling_dust','Compares the cooling with the first ten evenings. After cleaning, choose Reset cooling reference in Projector health on the projector.');
- group(root,'Laser hours','laser_hours laser_hours_before laser_hours_75 laser_hours_50 laser_hours_25 laser_hours_0','The total starts with the screen-on time kept by Android. Power levels are counted by this app, from 1.3.0.');
+ group(root,'Laser hours','laser_hours laser_hours_75 laser_hours_50 laser_hours_25 laser_hours_0');
  group(root,'Iris wear','iris_moves_today iris_moves iris_steps','These counts are a minimum. Very quick movements can be counted once.');
  group(root,'Controllers','mcu_lsr_status mcu_motor_status mcu_fault mcu_lsr_version mcu_motor_version lsr_reported');
  group(root,'Processor and memory','system_temp throttled cpu_usage cpu_freq_pct memory_available memory_total storage_free boot_time')
@@ -395,6 +405,7 @@ function render(force=false){
  for(const b of q('#tabs').children)if(b.getAttribute('data-view')===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  q('#remoteOn').hidden=!data.controls;q('#remoteLocked').hidden=data.controls;
  q('#remoteLocked').textContent='The remote is off because this phone is connected in read only mode. On the projector, open System, then Web control, and turn off Read only. This phone will then ask for a new code.';
+ q('#powerOpen').hidden=!data.controls||!q('#offline').hidden;
  q('#transfer').hidden=!data.files;q('#sending').hidden=!data.controls;
  if(focus&&focus.startsWith('c-'))document.getElementById(focus)?.focus({preventScroll:true});
  status()
@@ -403,6 +414,42 @@ function go(v){view=v;render(true);window.scrollTo(0,0);if(v==='more'&&data.file
 for(const b of q('#tabs').children)b.onclick=()=>go(b.getAttribute('data-view'));
 document.addEventListener('pointerdown',()=>{held=true});
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{setTimeout(()=>{held=false;if(stale)render()},60)});
+
+/* Power. Nothing is sent before the answer to the confirmation. */
+let powered=null;
+for(const [op,label,note,ask,why,sent,lost] of [
+ ['standby','Standby','Same as the power button on the remote.','Put the projector in standby?','You will need the remote to turn it on again.','Going to standby…','The projector is in standby. Turn it on with its remote, and this page reconnects.'],
+ ['restart','Restart','This page reconnects when the projector is back.','Restart the projector?','The picture will be off until it has started again.','Restarting…','The projector is restarting. This page reconnects when it is back.'],
+ ['shutdown','Shut down','Turns everything off. The next start takes longer.','Shut down the projector?','You will need the remote to turn it on again, and the start will take longer.','Shutting down…','The projector is shut down. Turn it on with its remote, and this page reconnects.']]){
+ const b=create('button',label);b.type='button';b.append(create('small',note));q('#powerRows').append(b);
+ b.onclick=()=>{
+  q('#power').close();q('#sureTitle').textContent=ask;q('#sureText').textContent=why;q('#sureYes').textContent=label;
+  q('#sureYes').onclick=()=>power(op,sent,lost);q('#sure').showModal()
+ }
+}
+q('#powerOpen').onclick=()=>q('#power').showModal();
+q('#powerCancel').onclick=()=>q('#power').close();
+q('#sureNo').onclick=()=>q('#sure').close();
+q('#power').onclick=e=>{if(e.target===q('#power'))q('#power').close()};
+async function power(op,sent,text){
+ q('#sure').close();if(!data?.controls||powered)return;
+ const seq=epoch,mine=powered={text,lost:false};toast(sent);
+ try{
+  const r=await api('command','power='+op);if(seq!==epoch)return;
+  if(r.result!=='ok'){powered=null;toast(explain(r.result));return}
+ }catch(e){
+  if(seq!==epoch)return;
+  // The network can stop before the answer arrives. The checks below tell what happened.
+  if(!(e.name==='AbortError'||e instanceof TypeError)){powered=null;toast(e.message);return}
+ }
+ // The projector accepts first and acts a moment later, so only its silence proves that it worked.
+ setTimeout(()=>{if(powered===mine)load()},6000);
+ setTimeout(async()=>{
+  if(powered!==mine)return;
+  if(loading)await loading;if(powered===mine&&!mine.lost)await load();
+  if(powered===mine&&!mine.lost){powered=null;toast('The projector is still on. Try again, or use its remote.')}
+ },25000)
+}
 
 /* Remote. Keys go to an open Setting Pro window on the projector, never to other apps. */
 const catalog={

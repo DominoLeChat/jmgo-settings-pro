@@ -10,6 +10,8 @@ class Element {
  removeAttribute(k){delete this[k]}
  getContext(){return new Proxy({},{get:()=>()=>{},set:()=>true})}
  remove(){}
+ showModal(){this.open=true}
+ close(){this.open=false}
  focus(){}
 }
 const elements={},q=k=>elements[k]??=new Element(k);
@@ -24,6 +26,7 @@ const values={dmd_temp:'62',laser_max:'50',thermal_fresh:'ON',dmd_margin:'13',la
 const types={gaming_mode:{type:'switch'},iris:{type:'switch'},contrast_auto:{type:'switch'},volume:{type:'number',min:0,max:100,step:1},white_duv:{type:'number',min:-.032,max:.032,step:.002},
  iris_position:{type:'select',options:['dynamic','2','3','4','5','6','7']},picture_mode:{type:'select',options:['standard','cinema']},memc:{type:'select',options:['0','1','2','3']}};
 let moves=[],keys=[],keyRunning=false,line=0,menu='ok';
+let powers=[],powerDown=true;
 let commands=[],controls=true,reply='ok',down=false,sample=1000000,timers=[];
 const items=()=>known.map(key=>({key,name:key,unit:'',value:values[key]??'1',...(controls?types[key]:{})}));
 const context=vm.createContext({
@@ -40,6 +43,7 @@ const context=vm.createContext({
    if(op==='down')line++;if(op==='up')line--;
    return {ok:true,json:async()=>menu==='ok'?{result:'ok',rows:['Picture mode','Brightness','Contrast'].map((name,i)=>({name,id:'row_'+(i+2),focus:i===line}))}:{result:menu}}
   }
+  if(path==='/command'&&opts.body.startsWith('power=')){powers.push(opts.body.slice(6));if(reply==='ok'&&powerDown)down=true;return {ok:true,json:async()=>({result:reply})}}
   if(path==='/command'&&opts.body.startsWith('focus=')){moves.push(opts.body.slice(6));return {ok:true,json:async()=>({result:reply})}}
   if(path==='/command'){commands.push(opts.body);const [k,v]=opts.body.split('=');if(reply==='ok')values[k]=v;return {ok:true,json:async()=>({result:reply})}}
   return {ok:true,json:async()=>({controls,files:true,items:items(),mqtt:'connected',sample:sample+=26000,age:0})};
@@ -125,9 +129,24 @@ async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();
  down=true;await q('#refresh').onclick();assert(!q('#offline').hidden);assert.match(q('#status').textContent,/Not connected/);
  down=false;await q('#refresh').onclick();assert(q('#offline').hidden);
 
+ // Power: one command, the page says why the projector went silent, and notices when it stayed on.
+ const choose=async n=>{const before=powers.length;q('#powerOpen').onclick();assert(q('#power').open);q('#powerRows').children.find(b=>b.textContent===n).onclick();await idle();assert(!q('#power').open&&q('#sure').open);assert.equal(powers.length,before);assert.equal(q('#sureYes').textContent,n);q('#sureYes').onclick();await idle();assert(!q('#sure').open)};
+ assert.deepEqual(q('#powerRows').children.map(b=>b.textContent),['Standby','Restart','Shut down']);assert(!q('#powerOpen').hidden);
+ q('#powerOpen').onclick();q('#powerCancel').onclick();assert(!q('#power').open);
+ q('#powerOpen').onclick();q('#powerRows').children[2].onclick();q('#sureNo').onclick();await idle();assert(!q('#sure').open);assert.deepEqual(powers,[]);
+ for(const [n,op,said] of [['Standby','standby',/in standby/],['Restart','restart',/is restarting/],['Shut down','shutdown',/is shut down/]]){
+  await choose(n);assert.deepEqual(powers.splice(0),[op]);run(6000);await idle();
+  assert.match(q('#offline').textContent,said);assert(!q('#offline').hidden&&q('#powerOpen').hidden);run(25000);await idle();assert.match(q('#offline').textContent,said);
+  down=false;await q('#refresh').onclick();assert(q('#offline').hidden&&!q('#powerOpen').hidden);
+ }
+ down=true;await q('#refresh').onclick();assert.match(q('#offline').textContent,/may be asleep/);down=false;await q('#refresh').onclick();
+ powerDown=false;await choose('Standby');run(6000);await idle();run(25000);await idle();assert.match(q('#notice').textContent,/still on/);assert(q('#offline').hidden);
+ reply='refused by firmware';await choose('Restart');assert.match(q('#notice').textContent,/refused this change/);reply='ok';powerDown=true;powers=[];
+
  await q('#lock').onclick();assert(!q('#pair').hidden&&q('nav').hidden);
  controls=false;await pair('123456');await tab('picture');assert(!field('#picture',name)&&!field('#picture','Focus: small step back'));
+ assert(q('#powerOpen').hidden);
  await tab('remote');assert(q('#remoteOn').hidden&&!q('#remoteLocked').hidden);
  await tab('more');assert(q('#sending').hidden);await tab('home');assert(!field('#home','Gaming mode'));assert.deepEqual(commands,[]);
- console.log('Pairing, tabs, all readings, heat, switches, sliders, undo, refusals, remote, reconnection and read-only passed');
+ console.log('Pairing, tabs, all readings, heat, switches, sliders, undo, refusals, remote, power, reconnection and read-only passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

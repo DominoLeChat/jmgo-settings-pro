@@ -174,7 +174,7 @@ public final class RemoteActions {
     }
 
     /** Raw answer of the service. The app's own setter compares with a read, which the curtain and the timer do not allow. */
-    private static int set(int id, int value) {
+    static int set(int id, int value) {
         if (get(ID_SHUTDOWN) == FAILED) return FAILED;      // connects the client, with an id known to have a getter
         Parcel in = Parcel.obtain(), out = Parcel.obtain();
         try {

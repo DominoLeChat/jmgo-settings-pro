@@ -41,7 +41,7 @@ Only what JMGO's own settings app does not offer is listed here.
 
 **Control**
 
-- 📱 **Phone page** for picture, focus, iris, health, files and a menu remote. No app to install.
+- 📱 **Phone page** for picture, focus, iris, health, files, power and a menu remote. No app to install.
 - 🏠 **[Home Assistant](#home-assistant)** discovery over MQTT, with live status and optional controls.
 - 🎛️ **Remote buttons** can open apps or run actions such as Gaming mode, [freeze, black screen or a shutdown timer](#remote-shortcuts).
 
@@ -62,19 +62,19 @@ Only what JMGO's own settings app does not offer is listed here.
 
 | Currently installed | What to do |
 |---|---|
-| JMGO Setting Pro 1.0.0 through 1.3.4 | Install 1.3.5 directly over it. Your app data should stay in place. |
+| JMGO Setting Pro 1.0.0 through 1.3.5 | Install 1.3.6 directly over it. Your app data should stay in place. |
 | Settings+ L13 | Save your preferences and remove only the old clone, `com.jmgo.setting.clone`. It uses a different signing key. |
 | Another Settings+ build | Check its package and signing certificate first. Removing the clone clears its local data. |
 
 <details>
 <summary>Install with ADB or verify the APK on a computer</summary>
 
-Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.5.
+Download the APK and `SHA256SUMS` from the same release into an empty folder. With Android build tools installed and your projector already authorised, run the following for 1.3.6.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.5.apk
-adb install -r JMGO-Setting-Pro-1.3.5.apk
+apksigner verify --verbose --print-certs JMGO-Setting-Pro-1.3.6.apk
+adb install -r JMGO-Setting-Pro-1.3.6.apk
 ```
 
 The JMGO Setting Pro **signing certificate** has the following SHA-256 fingerprint. The APK checksum changes with each build.
@@ -90,7 +90,7 @@ Android can reject downgrades. Keep your previous APK and record settings before
 <a id="updates"></a>
 ## 🔄 App updates
 
-**If you use 1.0.0 or 1.0.1, install 1.3.5 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
+**If you use 1.0.0 or 1.0.1, install 1.3.6 manually.** The repository was renamed, so 1.0.1 may reject the new download URL. Opening the settings panel or dashboard checks GitHub for a newer stable release at most once a day after a successful check. If GitHub is unreachable, the app stays quiet and can retry on a later opening after an hour.
 
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
@@ -136,6 +136,7 @@ Move to the option to see the last correction, or why one is waiting. The first 
 - **System → Web control** starts off. Enable it and open the displayed HTTP address on port 8787. Pair with the six-digit code within five minutes. Read only starts on. Switching it off enables controls including the iris and file writes if File manager is on. Access is remembered for 30 days per mode. Select **New pairing code** for another client. **Forget paired devices** revokes all modes. Web control stops on detected sleep and attempts to resume on wake while enabled. Turn it off to stop listening. On iPhone, open the page in Safari and choose **Share → Add to Home Screen** for a full-screen app. The icon keeps its own access, so it asks for a pairing code once.
 - **Only use an isolated trusted LAN.** HTTP exposes the pairing code, device tokens and controls to interception and tampering. Never forward the port or use shared Wi-Fi. Browser storage must be enabled for automatic reconnection. Credentials for MQTT stay on the projector.
 - **The phone page has five tabs at the bottom.** It follows the light or dark setting of the phone and uses the JMGO colours.
+  - **Power button, at the top of every tab:** Standby, Restart and Shut down, with JMGO's own calls. Each one asks for a confirmation first. Standby is the same as the power button on the remote, so JMGO still turns it into a full shutdown once every 30 times. The page cannot turn the projector on, because Web control stops with it: use the remote, and the page reconnects. The button is hidden in read only mode.
   - **Home:** source and signal, Gaming mode, volume, picture mode and the two temperatures that matter, with the distance to shutdown.
   - **Picture:** focus, levels, iris, black level and light, colour, HDR, motion and refresh rate. The iris is set to Dynamic or to a fixed position from F/2 to F/7, as in the projector menu, with at least five seconds between two changes. Focus has small and large steps and Autofocus, with the same calls as the projector menu; after a step by hand, temperature tracking waits for the next autofocus or start. A control that cannot change now says why.
   - **Remote:** arrows, OK, Open and Back for the Setting Pro menus, the lines of the current page with the selected one highlighted, and a search in the list of settings. Open shows the main menu. Quick taps are sent one after the other. It only acts on an open Setting Pro window, not on the home screen or other apps. If Android blocks opening the menu in the background, open All Settings on the projector. Pairing, motor confirmations, resets and Android dialogs need the projector remote.
@@ -221,7 +222,7 @@ To verify on the projector, close the editor, switch DBL, then reopen it and che
 
 **Projector health** and Home Assistant show how long the lasers have been on: the total and the time at each power level (75–100 %, 50–75 %, 25–50 % and below 25 % of full driver level). Time asleep, or with the screen turned off, is not counted. Counting needs the temperature monitor, so it stops in Stock layout.
 
-The firmware has a place for a lifetime counter, but nothing in it ever fills it. For the time before this app began to count, the total therefore uses the **screen-on time that Android has kept since the first setup** or the last factory reset. The app reads it once, about 90 seconds after a start, and shows it as **Screen on before counting**. It is close to the laser time, with two differences: it includes time with the lasers off and sound on, and it misses the last session before a full shutdown. JMGO makes such a shutdown once every 30 times you turn the projector off. The power levels only cover the time counted by the app, from 1.3.0.
+The firmware has a place for a lifetime counter, but nothing in it ever fills it. For the time before this app began to count, the app therefore uses the **screen-on time that Android has kept since the first setup** or the last factory reset. The app reads it once, about 90 seconds after a start, and adds it to the total and to the 75–100 % level, because its real power is unknown. It is close to the laser time, with two differences: it includes time with the lasers off and sound on, and it misses the last session before a full shutdown. JMGO makes such a shutdown once every 30 times you turn the projector off.
 
 To read this value, the app uses the JMGO service that already sets its other permissions to give itself usage access and the `DUMP` permission. Both stay on the projector.
 
