@@ -7,13 +7,13 @@
 </p>
 <p align="center">
   <strong><a href="https://github.com/DominoLeChat/jmgo-settings-pro/releases/latest">Download the latest APK</a></strong> ·
-  <a href="#installation">Installation</a> · <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#installation">Installation</a> · <a href="#updates">Updates</a> ·
   <a href="#home-assistant">Home Assistant</a> · <a href="#building">Build from source</a>
 </p>
 
 **JMGO Setting Pro** is an upgraded, fully English version of the settings app of the Chinese **JMGO N5S Ultra Max**. It keeps your focus sharp as the lens warms up, watches the health of the projector, and lets you control it from your phone or Home Assistant. It installs next to JMGO's original Settings app, which stays in place.
 
-Built for **KD11CN running firmware 1.1.52.6**. Other models, international editions and firmware versions are unverified. Not every feature has been tried on a projector yet: the [changelog](CHANGELOG.md) says what was tested in each version.
+Built for **KD11CN running firmware 1.1.52.6**. Other models, international editions and firmware versions are unverified. Not every feature has been tried on a projector yet: the [release notes](https://github.com/DominoLeChat/jmgo-settings-pro/releases) say what was tested.
 
 ## ✨ What it adds
 
@@ -95,14 +95,6 @@ Android can reject downgrades. Keep your previous APK and record settings before
 To check immediately, go to **System → Check for app updates**, at the top of **System**. Choose **Download** or **Later**. Downloads started from 1.0.4 show the percentage and megabytes received, followed by a verification step. **Hide** or **Back** closes the window while the transfer continues in the app process. Open **Check for app updates** again to see progress. The app checks the download size, SHA-256, package name, version and signing certificate before handing the APK to Android. Confirm installation on the projector. Android may ask you to allow installations from JMGO Setting Pro.
 
 The check contacts GitHub without a GitHub account or token. It only updates this app. JMGO firmware updates remain separate. If the installer is unavailable, download the signed APK from the release page and use the USB instructions above.
-
-## 📝 What's new
-
-- **1.3.4** follows the lens temperature more closely, and adds focus controls to the phone page.
-- **1.3.3** turns focus tracking on by default, repairs the phone remote and adds the iris to the phone page.
-- **1.3.2** introduces focus that follows the lens temperature.
-
-Read the [full changelog](CHANGELOG.md) for every version.
 
 ## 📖 Guides
 
@@ -350,7 +342,7 @@ The output is an **unsigned** `work/JMGO-Setting-Pro.apk`. Sign personal builds 
 - `scripts/prepare.sh` verifies the input checksums, assembles the tool JARs and extracts the decoded source from `chunks/`. Commit edits in `overrides/` or the build scripts. Changes in `work/` are temporary.
 - `scripts/brand.py` applies the app identity and update hooks to a disposable copy. The [updater](java/com/jmgo/setting/update) and [MQTT code](java/com/jmgo/setting/mqtt) compile into classes7.dex.
 - The [release workflow](.github/workflows/release.yml) runs [update policy tests](tests/ReleaseTest.java), checks the package and label, and compares 3,728 APK entries with the L13 baseline. The build allows the seven original differences and one additional HTML asset. Existing static diagnostics are tracked against the baseline. The build rejects new linkage or type errors and missing manifest classes.
-- The release workflow publishes signed APKs only on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code, a matching stable tag, version name and APK filename, and a section in [CHANGELOG.md](CHANGELOG.md), which becomes the release notes.
+- The release workflow publishes signed APKs only on the upstream main branch. It checks the APK certificate before publication. Keep private keys, credentials and backups outside Git. New releases need a higher version code, a matching stable tag, version name and APK filename, and new [release notes](.github/release-notes.md), which become the text of the GitHub release.
 - For deeper checks, set `JMGO_FWSMALI` and `SWITCH_REF` before running `bash scripts/check.sh`. The external framework and decoded L2 reference are separate from the standard build.
 
 The original research is mostly in French. Start with the [firmware research index](docs/REPRISE.md), [HDR and iris study](docs/analysis/HDR_GAMING_IRIS_STUDY.fr.md), [firmware migration notes](docs/analysis/I1_NOTES.md), [L13 report](docs/reports/REPORT_L13.fr.md) and [backup checklist](docs/FIRMWARE.md).
