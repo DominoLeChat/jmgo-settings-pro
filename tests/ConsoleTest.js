@@ -130,9 +130,10 @@ async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();
  down=false;await q('#refresh').onclick();assert(q('#offline').hidden);
 
  // Power: one command, the page says why the projector went silent, and notices when it stayed on.
- const choose=async n=>{q('#powerOpen').onclick();assert(q('#power').open);q('#powerRows').children.find(b=>b.textContent===n).onclick();await idle();assert(!q('#power').open)};
+ const choose=async n=>{const before=powers.length;q('#powerOpen').onclick();assert(q('#power').open);q('#powerRows').children.find(b=>b.textContent===n).onclick();await idle();assert(!q('#power').open&&q('#sure').open);assert.equal(powers.length,before);assert.equal(q('#sureYes').textContent,n);q('#sureYes').onclick();await idle();assert(!q('#sure').open)};
  assert.deepEqual(q('#powerRows').children.map(b=>b.textContent),['Standby','Restart','Shut down']);assert(!q('#powerOpen').hidden);
- q('#powerOpen').onclick();q('#powerCancel').onclick();assert(!q('#power').open);assert.deepEqual(powers,[]);
+ q('#powerOpen').onclick();q('#powerCancel').onclick();assert(!q('#power').open);
+ q('#powerOpen').onclick();q('#powerRows').children[2].onclick();q('#sureNo').onclick();await idle();assert(!q('#sure').open);assert.deepEqual(powers,[]);
  for(const [n,op,said] of [['Standby','standby',/in standby/],['Restart','restart',/is restarting/],['Shut down','shutdown',/is shut down/]]){
   await choose(n);assert.deepEqual(powers.splice(0),[op]);run(6000);await idle();
   assert.match(q('#offline').textContent,said);assert(!q('#offline').hidden&&q('#powerOpen').hidden);run(25000);await idle();assert.match(q('#offline').textContent,said);

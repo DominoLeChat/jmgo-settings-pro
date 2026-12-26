@@ -25,7 +25,8 @@ header,main{max-width:640px;margin:auto;padding-inline:max(16px,env(safe-area-in
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
 .tools{display:flex;gap:8px}.tools button{width:48px;padding:0;display:grid;place-items:center;background:var(--row)}
 #power{width:100%;max-width:640px;margin:auto auto 0;border:0;border-radius:20px 20px 0 0;background:var(--ground);color:var(--text);padding:20px max(16px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-#power::backdrop{background:#0009}#power .list button{min-height:64px}#power .primary{width:100%;margin-top:12px}
+#power::backdrop,#sure::backdrop{background:#0009}#power .list button{min-height:64px}#power .primary{width:100%;margin-top:12px}
+#sure{width:calc(100% - 48px);max-width:360px;margin:auto;border:0;border-radius:20px;background:var(--ground);color:var(--text);padding:24px 20px 20px}#sure h2{font-size:20px;margin:0 0 8px}#sure p{font-size:17px}#sure div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 @media(min-width:700px){#power{max-width:440px;margin:auto;border-radius:20px;padding-bottom:16px}}
 #refresh[aria-busy=true] svg{animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
 main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
@@ -109,6 +110,7 @@ nav button[aria-current=page]{background:var(--chosen);color:var(--on-chosen);fo
 <button data-view="more"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
 </div></nav>
 <dialog id="power" aria-labelledby="powerTitle"><h2 id="powerTitle">Power</h2><div class="rows list" id="powerRows"></div><button class="primary" id="powerCancel">Cancel</button></dialog>
+<dialog id="sure" aria-labelledby="sureTitle" aria-describedby="sureText"><h2 id="sureTitle"></h2><p id="sureText"></p><div><button id="sureNo" autofocus>Cancel</button><button class="primary" id="sureYes"></button></div></dialog>
 <div id="notice" role="status" hidden></div>
 <script>
 'use strict';
@@ -158,7 +160,7 @@ function toast(s){q('#notice').textContent=s;q('#notice').hidden=false;clearTime
 function logout(){
  epoch++;try{localStorage.removeItem(storageKey)}catch{}
  token='';data=null;loading=null;queue=Promise.resolve();undo.clear();pending.clear();for(const t of timers.values())clearTimeout(t);timers.clear();historyRows.length=0;for(const t of taps.splice(0))t.done();steps.length=0;autoUntil=0;
- powered=null;q('#power').close();q('#powerOpen').hidden=true;
+ powered=null;q('#power').close();q('#sure').close();q('#powerOpen').hidden=true;
  q('#pair').hidden=false;q('#dash').hidden=q('nav').hidden=q('#refresh').hidden=q('#offline').hidden=true;
  for(const id of ['#home','#picture','#health','#facts','#inbox','#nativeRows','#found'])q(id).replaceChildren();
  q('#find').value='';q('#status').textContent='JMGO Setting Pro';q('#code').value='';q('#hint').textContent=''
@@ -193,7 +195,7 @@ function load(){
   }catch(e){
    if(seq!==epoch){q('#hint').textContent=e.message;return}
    if(!data){q('#hint').textContent='The projector does not answer. Check that it is on and that Web control is on.';return}
-   if(powered)powered.lost=true;q('#power').close();q('#powerOpen').hidden=true;
+   if(powered)powered.lost=true;q('#power').close();q('#sure').close();q('#powerOpen').hidden=true;
    q('#offline').hidden=false;q('#offline').textContent=powered?powered.text:'The projector does not answer. It may be asleep. These are the last readings, and the page keeps trying.'
   }finally{if(loading===job)loading=null;q('#refresh').setAttribute('aria-busy','false');status()}
  })();
@@ -413,19 +415,24 @@ for(const b of q('#tabs').children)b.onclick=()=>go(b.getAttribute('data-view'))
 document.addEventListener('pointerdown',()=>{held=true});
 for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{setTimeout(()=>{held=false;if(stale)render()},60)});
 
-/* Power. Opening the sheet, then choosing, is the confirmation. */
+/* Power. Nothing is sent before the answer to the confirmation. */
 let powered=null;
-for(const [op,label,note,sent,lost] of [
- ['standby','Standby','Same as the power button on the remote.','Going to standby…','The projector is in standby. Turn it on with its remote, and this page reconnects.'],
- ['restart','Restart','This page reconnects when the projector is back.','Restarting…','The projector is restarting. This page reconnects when it is back.'],
- ['shutdown','Shut down','Turns everything off. The next start takes longer.','Shutting down…','The projector is shut down. Turn it on with its remote, and this page reconnects.']]){
- const b=create('button',label);b.type='button';b.append(create('small',note));b.onclick=()=>power(op,sent,lost);q('#powerRows').append(b)
+for(const [op,label,note,ask,why,sent,lost] of [
+ ['standby','Standby','Same as the power button on the remote.','Put the projector in standby?','You will need the remote to turn it on again.','Going to standby…','The projector is in standby. Turn it on with its remote, and this page reconnects.'],
+ ['restart','Restart','This page reconnects when the projector is back.','Restart the projector?','The picture will be off until it has started again.','Restarting…','The projector is restarting. This page reconnects when it is back.'],
+ ['shutdown','Shut down','Turns everything off. The next start takes longer.','Shut down the projector?','You will need the remote to turn it on again, and the start will take longer.','Shutting down…','The projector is shut down. Turn it on with its remote, and this page reconnects.']]){
+ const b=create('button',label);b.type='button';b.append(create('small',note));q('#powerRows').append(b);
+ b.onclick=()=>{
+  q('#power').close();q('#sureTitle').textContent=ask;q('#sureText').textContent=why;q('#sureYes').textContent=label;
+  q('#sureYes').onclick=()=>power(op,sent,lost);q('#sure').showModal()
+ }
 }
 q('#powerOpen').onclick=()=>q('#power').showModal();
 q('#powerCancel').onclick=()=>q('#power').close();
+q('#sureNo').onclick=()=>q('#sure').close();
 q('#power').onclick=e=>{if(e.target===q('#power'))q('#power').close()};
 async function power(op,sent,text){
- q('#power').close();if(!data?.controls||powered)return;
+ q('#sure').close();if(!data?.controls||powered)return;
  const seq=epoch,mine=powered={text,lost:false};toast(sent);
  try{
   const r=await api('command','power='+op);if(seq!==epoch)return;
