@@ -155,6 +155,8 @@ final class LocalServer implements Runnable {
         // A reading can take seconds. The remote does not wait behind it.
         if(route.equals("command")&&payload.startsWith("menu="))
             return controls&&awake()&&active()?PhoneMenu.use(app,payload.substring(5),this::active):"{\"result\":\"denied\"}";
+        if(route.equals("command")&&payload.startsWith("focus="))
+            return new JSONObject().put("result",controls&&hardware&&awake()&&active()?Cmds.focus(app,payload.substring(6)):"denied").toString();
         Future<String> f=worker.submit(()-> {
             if (!active()) throw new IOException();
             return route.equals("state")?snapshot():command(payload);
