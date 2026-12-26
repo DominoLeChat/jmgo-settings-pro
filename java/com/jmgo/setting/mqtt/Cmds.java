@@ -127,6 +127,26 @@ final class Cmds {
                 Rf.call(Rf.kt("com.jmgo.setting.data.video.ApertureAdjustData", c), "setDAper", on ? 1 : 0);
                 return "ok";
             }
+            case "iris_position": {
+                Object dlp = Rf.single(DLP, c), data = Rf.kt("com.jmgo.setting.data.video.ApertureAdjustData", c);
+                if (v.equals("dynamic")) {
+                    if (Rf.i(Rf.call(dlp, "get", 0x3b1), -1) != 0) return "blocked: Contrast Auto is on";
+                    Rf.call(data, "setDAper", 1);
+                    return "ok";
+                }
+                // Same order as the stock page: leave the dynamic iris, then move once.
+                int gear = Integer.parseInt(v) * 100;
+                boolean offered = false;
+                int[] gears = (int[]) Rf.call(dlp, "getArray", 0x212);
+                if (gears != null) for (int g : gears) offered |= g == gear;
+                if (!offered) return "refused by firmware";
+                if (gear > 500 && Boolean.TRUE.equals(Rf.scall("com.jmgo.setting.ConfigParseKt", "parseSupportGlobalDimming"))
+                    && Rf.i(Rf.call(Rf.call(Rf.kt("com.jmgo.setting.data.video.PictureModeLivedata", c), "getPictureModeBean"), "getGlobalDimming"), 0) == 1)
+                    return "blocked: Dolby global dimming is on";
+                if (Rf.i(Rf.call(dlp, "get", 0x214), -1) != 0) Rf.call(data, "setDAper", 0);
+                Rf.call(data, "setApertureGear", gear);
+                return "ok";
+            }
             default: return "not supported";
         }
     }

@@ -152,6 +152,9 @@ final class LocalServer implements Runnable {
         }
     }
     private String call(String route,String payload) throws Exception {
+        // A reading can take seconds. The remote does not wait behind it.
+        if(route.equals("command")&&payload.startsWith("menu="))
+            return controls&&awake()&&active()?PhoneMenu.use(app,payload.substring(5),this::active):"{\"result\":\"denied\"}";
         Future<String> f=worker.submit(()-> {
             if (!active()) throw new IOException();
             return route.equals("state")?snapshot():command(payload);
@@ -200,7 +203,6 @@ final class LocalServer implements Runnable {
         Ent e=Ent.find(k);
         long now=SystemClock.elapsedRealtime();
         if (controls && awake() && active()) {
-            if(k.equals("menu"))return PhoneMenu.use(app,v,this::active);
             if(k.equals("hcfr"))return Hcfr.command(v,this::active);
             if (now-lastCommand<350) result="busy";
             else {
@@ -210,7 +212,7 @@ final class LocalServer implements Runnable {
                     result=Cmds.exec(app,e,v);
                     if ("ok".equals(result)) {
                         MqttService.get(app).changed(k);
-                        if("gaming_mode".equals(k) || "ai_dbl".equals(k)) settleUntil=now+12000;
+                        if("gaming_mode".equals(k) || "ai_dbl".equals(k) || k.startsWith("iris")) settleUntil=now+12000;
                         Sources.invalidate(k);
                         cache=null;
                         Thread.sleep(400);
