@@ -115,7 +115,7 @@ let queue=Promise.resolve();
 
 /* Words. The projector sends keys and raw values, the page shows what they mean. */
 const names={gaming_mode:'Gaming mode',input:'Current input',source:'Source',picture_mode:'Picture mode',cct:'Colour temperature',white_kelvin:'White point',white_duv:'Green / magenta (Duv)',
- ai_dbl:'AI dynamic black 2.0',ai_dbl_chip:'State read from the DLP chip',iris:'Dynamic iris',contrast_auto:'Auto contrast',aperture_f:'Iris opening',hdr_detected:'HDR signal',hdr_mode:'HDR mode',hdr_mapping:'HDR mapping level',memc:'Motion compensation',
+ ai_dbl:'AI dynamic black 2.0',ai_dbl_chip:'State read from the DLP chip',iris:'Dynamic iris',iris_position:'Iris position',contrast_auto:'Auto contrast',aperture_f:'Iris opening',hdr_detected:'HDR signal',hdr_mode:'HDR mode',hdr_mapping:'HDR mapping level',memc:'Motion compensation',
  low_latency:'Low latency',low_latency_active:'Low latency in use',high_refresh:'High refresh rate',laser_current:'Laser power',fan_duty:'Fan power',fan_mode:'Fan control',fan1_rpm:'Fan 1',fan2_rpm:'Fan 2',
  laser1_temp:'Laser 1',laser2_temp:'Laser 2',laser3_temp:'Laser 3',laser4_temp:'Laser 4',lens_temp:'Lens',system_temp:'Processor',dmd_temp:'DMD chip',laser_max:'Hottest laser',
  throttled:'Processor slowed by heat',cpu_usage:'Processor load',cpu_freq_pct:'Processor clock',memory_available:'Free memory',memory_total:'Total memory',storage_free:'Free storage',boot_time:'Running for',
@@ -123,12 +123,12 @@ const names={gaming_mode:'Gaming mode',input:'Current input',source:'Source',pic
  laser_hours:'Total',laser_hours_75:'At 75–100 % power',laser_hours_50:'At 50–75 % power',laser_hours_25:'At 25–50 % power',laser_hours_0:'Below 25 % power',cooling_check:'Cooling check',cooling_extra:'Extra cooling effort',cooling_dust:'Dust suspected',
  mcu_fault:'Controller fault',lsr_reported:'Speckle reduction (LSR)',wifi_rssi:'Wi-Fi signal',region_guard:'Region Guard',autorestore_memory:'AI dynamic black to restore',autorestore_pending:'Restore on hold',
  mqtt_publishes:'Messages sent',mqtt_reconnects:'Reconnections',mqtt_bytes:'Data sent',mqtt_cpu_ms:'Processor time used',power:'Display',firmware:'Firmware',dlp_version:'DLP version',dlp_model:'DLP model',apk_version:'App'};
-const words={ON:'On',OFF:'Off',on:'On',off:'Off',HDMI:'HDMI 1',HDMI2:'HDMI 2',STORAGE:'Storage'};
+const words={dynamic:'Dynamic',ON:'On',OFF:'Off',on:'On',off:'Off',HDMI:'HDMI 1',HDMI2:'HDMI 2',STORAGE:'Storage'};
 const motion=['Off','Low','Middle','High'];
 const reasons={busy:'The projector is busy. Try again in a moment.',denied:'The projector did not accept this change. Check that Read only is off.',expired:'The session closed. Refresh the page.',invalid:'This value is not accepted.',
  'leave Gaming first':'Turn off Gaming mode first.','unavailable in this mode':'Not available with the current signal or latency setting.','manual colour required':'Set the colour temperature to manual on the projector first.',
  unconfirmed:'Sent, but the projector did not confirm the new value.','rate limited':'Wait five seconds between iris changes.','iris MCU unavailable':'The iris controller is not responding.','blocked: Contrast Auto is on':'Turn off Auto contrast first.',
- 'blocked: dynamic iris is on':'Turn off Dynamic iris first.','blocked: office overlap picture mode':'Not available in the Office overlap picture mode.','refused by firmware':'The projector refused this change.',refused:'The projector refused this change.','unsupported or busy':'The projector is busy, or does not support this.',
+ 'blocked: Dolby global dimming is on':'Not available while Dolby global dimming is on.','blocked: dynamic iris is on':'Turn off Dynamic iris first.','blocked: office overlap picture mode':'Not available in the Office overlap picture mode.','refused by firmware':'The projector refused this change.',refused:'The projector refused this change.','unsupported or busy':'The projector is busy, or does not support this.',
  'Open All Settings or close any Android dialog':'No settings menu is on screen. Press Open first.','Finish on the projector':'Another window covers the menu. Finish there with the projector remote.','Refresh the menu':'The screen changed. Try again.','Confirm locally for this setting':'Use the projector remote for this setting.','Use Back to leave pairing settings':'Pairing settings stay on the projector. Press Back to leave them.'};
 const explain=r=>reasons[r]||String(r);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -142,8 +142,8 @@ function show(k,v){
  if(k==='mqtt_bytes')return v<1048576?Math.round(v/1024)+' KB':(v/1048576).toFixed(1)+' MB';
  if(k==='mqtt_cpu_ms')return (v/1000).toFixed(1)+' s';
  if(k==='wifi_rssi')return (v>=-60?'Strong':v>=-72?'Fair':'Weak')+' ('+v+' dBm)';
- if(k==='aperture_f')return 'F/'+v;
- if(/^(fan._rpm|iris_|laser_hours|mqtt_)/.test(k))v=Number(v).toLocaleString('en-US');
+ if(k==='aperture_f'||k==='iris_position'&&v!=='dynamic')return 'F/'+v;
+ if(/^(fan._rpm|iris_[ms]|laser_hours|mqtt_)/.test(k))v=Number(v).toLocaleString('en-US');
  const unit=by(k)?.unit||'';
  return (words[v]??(/^[a-z ]+$/.test(v)?cap(v):v))+(unit?' '+(unit==='rpm'?'RPM':unit):'')
 }
@@ -209,7 +209,7 @@ function command(k,v,restore=false){
    const r=await api('command',k+'='+v);if(seq!==epoch)return;
    if(r.result!=='ok'){toast(explain(r.result));return}
    if(by(k)?.type==='number'){if(restore)undo.delete(id);else undo.set(id,{before,after:String(v)})}
-   if(k==='gaming_mode'||k==='ai_dbl')for(const ms of [2200,6000,10500])setTimeout(()=>{if(seq===epoch)load()},ms);
+   if(k==='gaming_mode'||k==='ai_dbl'||k==='iris_position')for(const ms of [2200,6000,10500])setTimeout(()=>{if(seq===epoch)load()},ms);
    if(loading)await loading;
    await load();
    if(data&&!same(k,v))toast(nameOf(k)+': sent, waiting for the projector to confirm.')
@@ -225,8 +225,7 @@ function blocked(k){
  if((k==='memc'||k==='hdr_mode')&&on('gaming_mode'))return 'Turn off Gaming mode to change this.';
  if(k==='hdr_mode'&&!on('hdr_detected'))return 'Needs an HDR source.';
  if(k==='memc'&&on('low_latency_active'))return 'Not available while low latency is in use.';
- if(k==='iris'&&!on('iris')&&on('contrast_auto'))return 'Turn off Auto contrast to use this.';
- if(k==='contrast_auto'&&!on('contrast_auto')&&on('iris'))return 'Turn off Dynamic iris to use this.';
+ if(k==='contrast_auto'&&!on('contrast_auto')&&on('iris'))return 'Set the iris to a fixed position to use this.';
  return ''
 }
 function row(k,root,note){
@@ -248,7 +247,7 @@ function row(k,root,note){
   const g=create('div',null,'choices');g.setAttribute('role','radiogroup');if(e.options.length===4)g.classList.add('four');g.setAttribute('aria-label',nameOf(k));
   for(const o of e.options){
    const b=create('button',show(k,o)),yes=o===v;b.type='button';b.id='c-'+k+'-'+o;b.setAttribute('role','radio');b.setAttribute('aria-checked',String(yes));
-   b.disabled=!!why;b.onclick=()=>{if(!yes)command(k,o)};g.append(b)
+   b.disabled=!!why||k==='iris_position'&&o==='dynamic'&&!yes&&on('contrast_auto');b.onclick=()=>{if(!yes)command(k,o)};g.append(b)
   }
   if(!e.options.includes(v))r.append(create('span',show(k,v),'value'));
   r.append(g)
@@ -330,7 +329,8 @@ function home(root){
 }
 function picture(root){
  group(root,'Levels','brightness contrast saturation sharpness');
- group(root,'Black level and light','ai_dbl ai_dbl_chip iris contrast_auto aperture_f laser_current');
+ group(root,'Iris','iris_position aperture_f',!data.controls?'':on('contrast_auto')?'Turn off Auto contrast to use Dynamic.':val('iris_position')==='dynamic'?'A fixed position also turns AI dynamic black 2.0 off. You can turn it on again up to F/5.':'F/6 and F/7 lower the brightness and turn AI dynamic black 2.0 off.');
+ group(root,'Black level and light','ai_dbl ai_dbl_chip contrast_auto laser_current');
  group(root,'Colour','cct white_kelvin white_duv',data.controls?'The white point can be changed only when the colour temperature is set to manual on the projector.':'');
  group(root,'HDR','hdr_detected hdr_mode hdr_mapping');
  group(root,null,'memc');

@@ -134,7 +134,9 @@ final class Sources {
         switch(key){
             case "gaming_mode": case "picture_mode": case "source": states.clear();break;
             case "ai_dbl":states.remove(0x380);break;
-            case "iris":case "contrast_auto":states.remove(0x214);states.remove(0x3b1);break;
+            case "contrast_auto":states.remove(0x214);states.remove(0x3b1);break;
+            // The firmware switches AI DBL together with the dynamic iris.
+            case "iris":case "iris_position":states.remove(0x214);states.remove(0x3b1);states.remove(0x380);break;
         }
     }
     private int dlp(int idx) throws Exception {
@@ -236,6 +238,13 @@ final class Sources {
             case "low_latency_active": { int v = tv(0x40f); return v < 0 ? null : onOff(v > 0); }
             case "ai_dbl": { int v = dlp(0x380); return v < 0 ? null : onOff(v == 1); }
             case "iris": { int v = dlp(0x214); return v < 0 ? null : onOff(v == 1); }
+            case "iris_position": {
+                // The setting follows a change made with the remote at once, the cached reading does not.
+                int on=android.provider.Settings.System.getInt(c.getContentResolver(),"dynamic_aperture_enabled",-1);
+                if ((on<0?dlp(0x214):on)==1) return "dynamic";
+                int gear=direct(0x213);
+                return gear>0 && gear%100==0 ? Integer.toString(gear/100) : null;
+            }
             case "contrast_auto": { int v = dlp(0x3b1); return v < 0 ? null : onOff(v == 1); }
             case "picture_mode": return ((Enum<?>) Rf.call(Rf.single(PIC, c), "getPictureMode")).name().toLowerCase(Locale.US);
             case "hdr_mode": {int x=tv(0x3f9);return x>=0 && x<5?e.options[x]:null;}

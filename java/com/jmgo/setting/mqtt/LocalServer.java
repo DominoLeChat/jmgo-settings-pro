@@ -212,7 +212,7 @@ final class LocalServer implements Runnable {
                     result=Cmds.exec(app,e,v);
                     if ("ok".equals(result)) {
                         MqttService.get(app).changed(k);
-                        if("gaming_mode".equals(k) || "ai_dbl".equals(k)) settleUntil=now+12000;
+                        if("gaming_mode".equals(k) || "ai_dbl".equals(k) || k.startsWith("iris")) settleUntil=now+12000;
                         Sources.invalidate(k);
                         cache=null;
                         Thread.sleep(400);

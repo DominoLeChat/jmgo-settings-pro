@@ -20,9 +20,9 @@ for(const v of views){const b=new Element('button');b['data-view']=v;q('#tabs').
 const ent=fs.readFileSync('java/com/jmgo/setting/mqtt/Ent.java','utf8');
 const known=ent.split('\n').filter(x=>/add\(new Ent\("\w+",/.test(x)&&!x.includes('.sens()')).map(x=>x.match(/new Ent\("(\w+)"/)[1]).concat([1,2,3,4].map(i=>'laser'+i+'_temp'));
 assert(known.length>60);
-const values={dmd_temp:'62',laser_max:'50',thermal_fresh:'ON',dmd_margin:'13',laser_margin:'8',laser_shutdown_margin:'8.5',mcu_fault:'OFF',white_duv:'-0.006',white_kelvin:'6500',volume:'12',gaming_mode:'OFF',memc:'1',hdr_mode:'auto',hdr_detected:'ON',low_latency_active:'OFF',iris:'OFF',contrast_auto:'OFF',source:'HDMI',input:'HDMI',picture_mode:'cinema',fan1_rpm:'764',fan2_rpm:'930',boot_time:'2026-01-01T00:00:00+00:00'};
+const values={dmd_temp:'62',laser_max:'50',thermal_fresh:'ON',dmd_margin:'13',laser_margin:'8',laser_shutdown_margin:'8.5',mcu_fault:'OFF',white_duv:'-0.006',white_kelvin:'6500',volume:'12',gaming_mode:'OFF',memc:'1',hdr_mode:'auto',hdr_detected:'ON',low_latency_active:'OFF',iris:'OFF',iris_position:'dynamic',contrast_auto:'OFF',source:'HDMI',input:'HDMI',picture_mode:'cinema',fan1_rpm:'764',fan2_rpm:'930',boot_time:'2026-01-01T00:00:00+00:00'};
 const types={gaming_mode:{type:'switch'},iris:{type:'switch'},contrast_auto:{type:'switch'},volume:{type:'number',min:0,max:100,step:1},white_duv:{type:'number',min:-.032,max:.032,step:.002},
- picture_mode:{type:'select',options:['standard','cinema']},memc:{type:'select',options:['0','1','2','3']}};
+ iris_position:{type:'select',options:['dynamic','2','3','4','5','6','7']},picture_mode:{type:'select',options:['standard','cinema']},memc:{type:'select',options:['0','1','2','3']}};
 let keys=[],keyRunning=false,line=0,menu='ok';
 let commands=[],controls=true,reply='ok',down=false,sample=1000000,timers=[];
 const items=()=>known.map(key=>({key,name:key,unit:'',value:values[key]??'1',...(controls?types[key]:{})}));
@@ -60,7 +60,7 @@ async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();
  // Every reading is on a page, directly or through the heat scale.
  for(const v of views)await tab(v);
  const used=new Set([...script.matchAll(/group\(root,[^;]*?'([a-z0-9_ ]+)'/g)].flatMap(m=>m[1].split(' ')));
- const indirect=['input','input_signal','input_fps','dmd_temp','laser_max','dmd_margin','laser_margin','laser_shutdown_margin','thermal_fresh','sample_age','fan1_rpm','fan2_rpm'];
+ const indirect=['iris','input','input_signal','input_fps','dmd_temp','laser_max','dmd_margin','laser_margin','laser_shutdown_margin','thermal_fresh','sample_age','fan1_rpm','fan2_rpm'];
  assert.deepEqual(known.filter(k=>!used.has(k)&&!indirect.includes(k)),[]);
 
  // Heat: the alert starts 2.5 °C before laser dimming and 5 °C before DMD shutdown.
@@ -86,7 +86,15 @@ async function tab(n){q('#tabs').children.find(x=>x['data-view']===n).onclick();
  // A refusal is explained and the old value comes back.
  reply='manual colour required';f=field('#picture',name);f.value='0.01';await f.onchange();
  assert.match(q('#notice').textContent,/colour temperature to manual/);assert.equal(Number(field('#picture',name).value),0);reply='ok';commands=[];
- values.contrast_auto='ON';await q('#refresh').onclick();assert(field('#picture','Dynamic iris').disabled);assert(!field('#picture','Auto contrast').disabled);
+ values.contrast_auto='ON';await q('#refresh').onclick();assert(!field('#picture','Auto contrast').disabled);
+
+ // The iris: Dynamic or one fixed position, as in the projector menu.
+ const iris=()=>field('#picture','Iris position').children,stop=n=>iris().find(b=>b.textContent===n);
+ assert.deepEqual(iris().map(b=>b.textContent),['Dynamic','F/2','F/3','F/4','F/5','F/6','F/7']);assert.equal(stop('Dynamic')['aria-checked'],'true');
+ stop('F/4').onclick();await idle();assert.deepEqual(commands,['iris_position=4']);assert.equal(stop('F/4')['aria-checked'],'true');
+ assert(stop('Dynamic').disabled&&!stop('F/2').disabled);assert.match(text('#picture'),/Turn off Auto contrast to use Dynamic/);
+ values.contrast_auto='OFF';await q('#refresh').onclick();assert(!stop('Dynamic').disabled);
+ reply='rate limited';stop('F/2').onclick();await idle();assert.match(q('#notice').textContent,/five seconds/);assert.equal(stop('F/4')['aria-checked'],'true');reply='ok';commands=[];
 
  // Remote
  await tab('remote');assert.equal(q('#nativeRows').children[0].textContent,'Picture mode');
