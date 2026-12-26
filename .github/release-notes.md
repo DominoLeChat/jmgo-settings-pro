@@ -1,13 +1,9 @@
-## 1.3.4 · Focus that follows the lens more closely
+## 1.3.5 · Laser hours from before the app
 
 *2026-12-26 · Not tested on a projector at release.*
 
-### ✨ New
-- **Focus on the phone page:** small and large − / + steps and an **Autofocus** button. After a step by hand, the temperature is followed again from the next autofocus or start.
-
 ### ⚡ Improved
-- **Finer focus tracking.** The focus follows the lens about every two degrees instead of three to five, with at least two minutes between corrections.
-- **Nobody in front can disturb it.** Corrections reuse the distance of your last autofocus. The distance is only measured after a start, usually once, to notice that the wall is farther than before.
-- **Sharp sooner.** The first correction comes about one minute after a start.
-- **Motor zero kept out of films.** After 80 autofocuses JMGO sends the lens to its end stop to count its steps from zero again, which should blur the picture for a moment. The app does this at a start, once 60 are reached.
-- **Iris choices on two lines** on the phone page instead of three.
+- **Laser hours now include the time before 1.3.0.** The total starts with the screen-on time that Android has kept since the first setup or the last factory reset. JMGO's own lifetime counter exists in the firmware, but nothing ever fills it.
+- **New line: Screen on before counting,** in Projector health, on the phone page and in Home Assistant. It appears about 90 seconds after a start.
+
+The older hours have no power level, so the four power levels still cover only the time counted by the app.
